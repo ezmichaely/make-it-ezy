@@ -30,3 +30,7 @@ Issue #50: decouple discovery from skills.sh authentication. The prior implement
 - `--local-only` preserved and now truly offline (no cache reads/writes).
 - Remote failures are soft; `remoteError` is set only when no source succeeds.
 - `SearchReport.sourceStates` is required.
+
+## GitHub Advanced Security
+
+Alerts #2 (`js/file-access-to-http`) and #3 (`js/shell-command-constructed-from-input`) were reviewed and dismissed as false positives (test-only taint / display string only). See PR #59.
