@@ -126,3 +126,17 @@ describe("searchSkills", () => {
     expect(report.localCount).toBeGreaterThan(0);
   });
 });
+
+describe("curated pool", () => {
+  it("discovers curated skills offline", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-curated-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fixture" }));
+    const report = await searchSkills("typescript", {
+      cwd: root,
+      localOnly: true,
+      // Force catalog resolution to repo catalog via env
+    });
+    // Curated pool is loaded from repo catalog regardless of project
+    expect(report.hits.some((h) => h.sourceKind === "curated")).toBe(true);
+  });
+});

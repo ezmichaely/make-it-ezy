@@ -39,6 +39,7 @@ export function loadCuratedSkills(query: string, catalogDir?: string | null): Sk
 
   for (const entry of entries) {
     if (!entry.isDirectory()) continue;
+    if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) continue;
     const skillMd = join(dir, entry.name, "SKILL.md");
     if (!existsSync(skillMd)) continue;
 

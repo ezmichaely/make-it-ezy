@@ -56,7 +56,7 @@ Usage:
   ezy install --query "<topic>" [--yes] [--local-only]
 
 Commands:
-  doctor      Check Node, pnpm, Git, OS, and project root
+  doctor      Check Node, pnpm, Git, OS, project root, and remote skill sources (--skip-remote to skip network)
   analyze     Read-only project/environment inspection
   search      Discover skills (local + optional remote sources). Never installs.
   inspect     Inspect a skill (local files, provenance, risk; remote lookup unless --local-only)
@@ -428,7 +428,8 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command === "doctor") {
-    const report = await runDoctor();
+    const flags = new Set(args.slice(1).filter((a) => a.startsWith("--")));
+    const report = await runDoctor({ skipRemote: flags.has("--skip-remote") });
     process.stdout.write(formatDoctor(report) + "\n");
     return report.ok ? 0 : 1;
   }
