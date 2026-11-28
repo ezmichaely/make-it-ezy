@@ -19,4 +19,6 @@ Automated publishing is triggered only by a published GitHub Release (see `.gith
 
 ## Version consistency
 
-Root, `apps/cli`, and `packages/core` are kept at the same version (`0.1.6`). Root and core remain private/internal packages; only `apps/cli` is published. Release Please tracks `apps/cli`.
+`apps/cli` is the release-driving public package: Release Please tracks only `apps/cli`, and its release is the single source of the version. The root workspace package and `packages/core` stay private/internal and are version-synchronized with the CLI release through the `extra-files` entries in `release-please-config.json` (`/package.json` and `/packages/core/package.json`), which Release Please updates in the same Release PR. Only `apps/cli` is published.
+
+The root package and `@make-it-ezy/core` are not separate Release Please components, and their versions must not be bumped by hand; the Release Please PR performs the bump for all three `package.json` files together. Release Please only prepares a release from commits that touch `apps/cli/`, so docs/workflow-only changes do not create a public CLI release.
