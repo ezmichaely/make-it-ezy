@@ -1,0 +1,14 @@
+---
+description: Make It Ezy repository bootstrap and workflow
+alwaysApply: true
+---
+
+# Make It Ezy bootstrap
+
+This repository is Ezy-enabled. Before changing anything:
+
+1. Read `AGENTS.md` (canonical operating rules).
+2. Read `docs/AGENT-WORKFLOW.md`.
+3. Follow the mandatory start sequence in `AGENTS.md`.
+
+Do not create Cursor-specific product direction here; point back to `AGENTS.md`.
