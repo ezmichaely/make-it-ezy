@@ -45,6 +45,13 @@ if (!existsSync(licenseSrc)) {
 }
 cpSync(licenseSrc, licenseDst);
 
+const catalogSrc = resolve(repoRoot, "catalog");
+const catalogDst = resolve(distDir, "catalog");
+if (existsSync(catalogSrc)) {
+  rmSync(catalogDst, { recursive: true, force: true });
+  cpSync(catalogSrc, catalogDst, { recursive: true });
+}
+
 const source = readFileSync(entry, "utf8");
 const rewritten = source
   .replaceAll('"@make-it-ezy/core"', '"./core/index.js"')

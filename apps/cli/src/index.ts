@@ -428,7 +428,7 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command === "doctor") {
-    const report = runDoctor();
+    const report = await runDoctor();
     process.stdout.write(formatDoctor(report) + "\n");
     return report.ok ? 0 : 1;
   }

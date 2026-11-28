@@ -1,6 +1,6 @@
 import type { SourceState } from "./skill-source.js";
 
-export type SkillSourceKind = "local" | "skills.sh" | "github";
+export type SkillSourceKind = "local" | "skills.sh" | "github" | "curated";
 
 export type SkillHit = {
   id: string;
