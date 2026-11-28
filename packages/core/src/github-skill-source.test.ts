@@ -118,13 +118,15 @@ describe("GitHubSkillSource direct repository discovery", () => {
     expect(requested.some((u) => u.includes("api.github.com/repos/"))).toBe(false);
   });
 
-  it("falls back to code search when the repository does not exist (404)", async () => {
+  it("reports not found (no code-search rewrite) when an explicit repository does not exist", async () => {
     const fetchImpl = router([[`${API}/search/code`, () => jsonResponse({ total_count: 0, items: [] })]]);
     const source = new GitHubSkillSource({ token: "t" });
     const result = await source.discover("acme/does-not-exist", { fetchImpl });
-    expect(result.state).toBe("available");
-    const codeSearch = (fetchImpl as unknown as { requested: string[] }).requested.find((u) => u.includes("/search/code"));
-    expect(codeSearch).toBeDefined();
+    expect(result.state).toBe("error");
+    expect(result.error).toContain("repository not found");
+    expect(result.hits).toEqual([]);
+    // Must not have issued a code-search request for an explicit repo ref.
+    expect((fetchImpl as { requested: string[] }).requested.some((u) => u.includes("/search/code"))).toBe(false);
   });
 
   it("reports HTTP failures from repository metadata", async () => {

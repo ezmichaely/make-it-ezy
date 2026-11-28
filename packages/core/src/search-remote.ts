@@ -50,7 +50,7 @@ export async function searchSkillsSh(
     token?: string;
   } = {},
 ): Promise<RemoteSearchResult> {
-  const limit = options.limit ?? 10;
+  const limit = Math.min(Math.max(1, Math.trunc(options.limit ?? 10)), 50);
   const timeoutMs = options.timeoutMs ?? 8000;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
@@ -58,7 +58,9 @@ export async function searchSkillsSh(
   }
 
   const token = (options.token ?? process.env.VERCEL_OIDC_TOKEN ?? "").trim();
-  const url = `https://skills.sh/api/v1/skills/search?q=${encodeURIComponent(query)}&limit=${limit}`;
+  const url = new URL("https://skills.sh/api/v1/skills/search");
+  url.searchParams.set("q", query);
+  url.searchParams.set("limit", String(limit));
   const controller = new AbortController();
   const timer = setTimeout(() => {
     controller.abort();

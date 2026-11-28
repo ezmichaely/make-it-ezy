@@ -180,8 +180,16 @@ export class GitHubSkillSource implements SkillSource {
     const repo = parseRepoQuery(query);
     if (repo) {
       const direct = await this.discoverRepo(repo, query, limit, fetchImpl, token);
-      // null = the query does not name an existing repository → try code search.
+      // null = the query does not name an existing repository.
       if (direct) return direct;
+      // Do not silently rewrite an explicit repository reference into a
+      // free-text code search; report that the repository was not found.
+      return {
+        source: this.name,
+        state: "error",
+        hits: [],
+        error: `GitHub repository not found: ${repo.owner}/${repo.repo}`,
+      };
     }
     return this.discoverCodeSearch(query, limit, fetchImpl, token);
   }
@@ -284,6 +292,9 @@ export class GitHubSkillSource implements SkillSource {
     fetchImpl: typeof fetch,
     token: string | null,
   ): Promise<SkillHit | null> {
+    // Defense in depth: every component that reaches a URL must be allowlisted.
+    if (!isSkillMdPath(path)) return null;
+    if (!SEGMENT_RE.test(repo.owner) || !SEGMENT_RE.test(repo.repo) || !SEGMENT_RE.test(ref)) return null;
     const content = await requestRaw(`${RAW_BASE}/${repo.owner}/${repo.repo}/${ref}/${path}`, fetchImpl, token);
     if (content.kind !== "ok") return null;
     const fm = parseSkillFrontmatter(content.body);
