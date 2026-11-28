@@ -1,17 +1,45 @@
 import { findProjectRoot } from "./find-project-root.js";
 import { loadLocalSkills } from "./load-local-skills.js";
-import { searchSkillsSh } from "./search-remote.js";
+import { cachedHits, loadSearchCache, rememberHits, saveSearchCache } from "./search-cache.js";
 import type { SearchReport, SkillHit } from "./search-types.js";
+import type { SkillSource, SourceResult, SourceState } from "./skill-source.js";
+import { SkillsShSource } from "./skills-sh-source.js";
+import { GitHubSkillSource } from "./github-skill-source.js";
 
 export type SearchOptions = {
   cwd?: string;
-  /** Skip skills.sh network search. */
+  /** Skip remote skill discovery entirely (no network, no cache). */
   localOnly?: boolean;
   /** Skip local .agents/skills. */
   remoteOnly?: boolean;
   limit?: number;
   fetchImpl?: typeof fetch;
+  /** Discovery sources. Defaults to skills.sh (optional) + GitHub. */
+  sources?: SkillSource[];
 };
+
+function defaultSources(): SkillSource[] {
+  return [new SkillsShSource(), new GitHubSkillSource()];
+}
+
+/** A source must never reject — a broken provider degrades, it does not crash search. */
+async function runSource(
+  source: SkillSource,
+  query: string,
+  limit: number,
+  fetchImpl?: typeof fetch,
+): Promise<SourceResult> {
+  try {
+    return await source.discover(query, fetchImpl ? { limit, fetchImpl } : { limit });
+  } catch (err) {
+    return {
+      source: source.name,
+      state: "error",
+      hits: [],
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
 
 function mergeHits(local: SkillHit[], remote: SkillHit[]): SkillHit[] {
   const byKey = new Map<string, SkillHit>();
@@ -55,6 +83,7 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
       localCount: 0,
       remoteCount: 0,
       remoteError: null,
+      sourceStates: {},
       notes: [...notes, "Provide a search query, e.g. ezy search \"frontend design\"."],
     };
   }
@@ -65,20 +94,41 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
 
   const local = options.remoteOnly ? [] : loadLocalSkills(projectRoot, trimmed);
   let remote: SkillHit[] = [];
+  const sourceStates: Record<string, SourceState> = {};
   let remoteError: string | null = null;
 
   if (!options.localOnly) {
-    const remoteResult = await searchSkillsSh(trimmed, {
-      limit,
-      ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
-    });
-    remote = remoteResult.hits;
-    remoteError = remoteResult.error;
-    if (remoteError) {
-      notes.push(`Remote skills.sh search unavailable: ${remoteError}`);
+    const sources = options.sources ?? defaultSources();
+    const results = await Promise.all(sources.map((s) => runSource(s, trimmed, limit, options.fetchImpl)));
+
+    const cache = loadSearchCache(projectRoot);
+    let cacheChanged = false;
+    for (const r of results) {
+      sourceStates[r.source] = r.state;
+      if (r.state === "available") {
+        remote.push(...r.hits);
+        rememberHits(cache, trimmed, r.source, r.hits);
+        cacheChanged = true;
+        continue;
+      }
+      // Source failed — fall back to its previously discovered hits, if any.
+      const cached = cachedHits(cache, trimmed, r.source);
+      if (cached && cached.hits.length > 0) {
+        remote.push(...cached.hits);
+        notes.push(`Using cached ${r.source} results from ${cached.at} (source is ${r.state}).`);
+      }
+      if (r.error) {
+        notes.push(`${r.source} search: ${r.state} (${r.error})`);
+      }
+    }
+    if (cacheChanged) saveSearchCache(projectRoot, cache);
+
+    // remoteError reports whole-discovery degradation: set only when no source succeeded.
+    if (!results.some((r) => r.state === "available")) {
+      remoteError = results.find((r) => r.error)?.error ?? null;
     }
   } else {
-    notes.push("Local-only mode: skills.sh was not queried.");
+    notes.push("Local-only mode: remote sources were not queried.");
   }
 
   // Mark remote hits that are also installed locally
@@ -96,6 +146,7 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
     localCount: local.length,
     remoteCount: remote.length,
     remoteError,
+    sourceStates,
     notes,
   };
 }

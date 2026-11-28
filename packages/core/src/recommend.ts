@@ -12,7 +12,7 @@ function reasonFor(hit: SkillHit): string {
   if (hit.installedLocally || hit.sourceKind === "local") {
     parts.push("already installed locally");
   } else {
-    parts.push("skills.sh candidate");
+    parts.push(`${hit.sourceKind} candidate`);
   }
   if (hit.score >= STRONG_SCORE) {
     parts.push("strong match");
@@ -82,10 +82,10 @@ export async function recommendSkills(
 
   const notes = [...baseNotes];
   if (search.remoteError) {
-    notes.push(`Remote skills.sh search unavailable: ${search.remoteError}`);
+    notes.push(`Remote discovery degraded: ${search.remoteError}`);
   }
   if (options.localOnly) {
-    notes.push("Local-only mode: skills.sh was not queried.");
+    notes.push("Local-only mode: remote sources were not queried.");
   }
   if (!body.length) {
     notes.push("No skills matched — try a different query or install skills locally.");

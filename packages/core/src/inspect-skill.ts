@@ -5,7 +5,8 @@ import type { InspectFinding, SkillInspection } from "./inspect-types.js";
 import { loadSkillsLock } from "./load-local-skills.js";
 import { parseSkillFrontmatter } from "./parse-skill-frontmatter.js";
 import { sanitizeText } from "./brief.js";
-import { isExactRemoteSkillMatch, searchSkillsSh } from "./search-remote.js";
+import { isExactRemoteSkillMatch } from "./search-remote.js";
+import { SkillsShSource } from "./skills-sh-source.js";
 
 type LockEntry = {
   source?: string;
@@ -189,7 +190,7 @@ export async function inspectSkill(query: string, options: InspectOptions = {}):
   const skillDir = resolveLocalSkillDir(projectRoot, trimmed);
 
   if (!options.skipRemote) {
-    const remote = await searchSkillsSh(trimmed, {
+    const remote = await new SkillsShSource().discover(trimmed, {
       limit: 5,
       ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     });
@@ -199,7 +200,7 @@ export async function inspectSkill(query: string, options: InspectOptions = {}):
       remoteInstalls = match.installs;
     }
     if (remoteError) {
-      notes.push(`skills.sh lookup unavailable: ${remoteError}`);
+      notes.push(`skills.sh lookup ${remote.state}: ${remoteError}`);
     }
   }
 

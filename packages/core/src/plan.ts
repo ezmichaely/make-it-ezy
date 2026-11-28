@@ -163,7 +163,7 @@ export async function planOutcome(
     notes.push("Recommended exceeds 4 to cover all required requirements.");
   }
   if (options.localOnly) {
-    notes.push("Local-only mode: skills.sh was not queried.");
+    notes.push("Local-only mode: remote sources were not queried.");
   }
   if (project.projectRoot) {
     notes.push(
