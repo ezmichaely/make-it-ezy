@@ -11,7 +11,7 @@ export type BuildInstallPreviewOptions = {
   /** Explicit skills source, e.g. anthropics/skills */
   source?: string;
   fetchImpl?: typeof fetch;
-  /** Skip skills.sh network lookups when resolving source. */
+  /** Skip remote lookups when resolving source. */
   localOnly?: boolean;
 };
 
@@ -148,7 +148,7 @@ export async function buildInstallPreview(
       );
     }
     if (report.remoteError) {
-      notes.push(`skills.sh lookup unavailable: ${report.remoteError}`);
+      notes.push(`Remote source lookup unavailable: ${report.remoteError}`);
     }
   } else {
     url = source.includes("/") ? `https://github.com/${source}` : null;

@@ -11,15 +11,16 @@ type SkillsShHit = {
   installs?: number;
 };
 
-type SkillsShResponse = {
-  query?: string;
-  data?: SkillsShHit[];
-  skills?: SkillsShHit[];
-};
+/** Why a skills.sh call failed before producing hits. */
+export type RemoteFailure = "network" | "parse";
 
 export type RemoteSearchResult = {
   hits: SkillHit[];
   error: string | null;
+  /** HTTP status when the server responded with an error. */
+  status?: number;
+  /** Set when the call failed without an HTTP status (network / unparseable body). */
+  failure?: RemoteFailure;
 };
 
 /** Explicit exact-match condition for remote skill attribution. */
@@ -27,21 +28,36 @@ export function isExactRemoteSkillMatch(hitName: string, query: string): boolean
   return hitName.trim().toLowerCase() === query.trim().toLowerCase();
 }
 
+function errText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
 /**
  * Query the public skills.sh search API.
  * Network is optional — failures become soft errors, never crashes.
+ *
+ * Authentication (optional): skills.sh may require a Vercel OIDC token.
+ * When configured (options.token or the VERCEL_OIDC_TOKEN environment
+ * variable), it is sent as a bearer token. Missing credentials never break
+ * the call — the response simply maps to a structured failure.
  */
 export async function searchSkillsSh(
   query: string,
-  options: { limit?: number; fetchImpl?: typeof fetch; timeoutMs?: number } = {},
+  options: {
+    limit?: number;
+    fetchImpl?: typeof fetch;
+    timeoutMs?: number;
+    token?: string;
+  } = {},
 ): Promise<RemoteSearchResult> {
   const limit = options.limit ?? 10;
   const timeoutMs = options.timeoutMs ?? 8000;
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
   if (typeof fetchImpl !== "function") {
-    return { hits: [], error: "fetch is unavailable in this runtime" };
+    return { hits: [], error: "fetch is unavailable in this runtime", failure: "network" };
   }
 
+  const token = (options.token ?? process.env.VERCEL_OIDC_TOKEN ?? "").trim();
   const url = `https://skills.sh/api/v1/skills/search?q=${encodeURIComponent(query)}&limit=${limit}`;
   const controller = new AbortController();
   const timer = setTimeout(() => {
@@ -49,18 +65,40 @@ export async function searchSkillsSh(
   }, timeoutMs);
 
   try {
-    const res = await fetchImpl(url, {
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) {
-      return { hits: [], error: `skills.sh HTTP ${res.status}` };
+    let res: Response;
+    try {
+      res = await fetchImpl(url, {
+        signal: controller.signal,
+        headers: {
+          Accept: "application/json",
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+      });
+    } catch (err) {
+      return { hits: [], error: errText(err), failure: "network" };
     }
-    const data = (await res.json()) as SkillsShResponse;
+    if (!res.ok) {
+      return { hits: [], error: `skills.sh HTTP ${res.status}`, status: res.status };
+    }
+    let body: unknown;
+    try {
+      body = await res.json();
+    } catch (err) {
+      if (controller.signal.aborted) {
+        return { hits: [], error: errText(err), failure: "network" };
+      }
+      return { hits: [], error: errText(err), failure: "parse" };
+    }
+    const record: Record<string, unknown> =
+      typeof body === "object" && body !== null ? (body as Record<string, unknown>) : {};
+    const rawData = record.data ?? record.skills;
+    const items: unknown[] = Array.isArray(rawData) ? rawData : [];
     const tokens = tokenizeQuery(query);
     const hits: SkillHit[] = [];
 
-    for (const item of data.data ?? data.skills ?? []) {
+    for (const entry of items) {
+      if (typeof entry !== "object" || entry === null || Array.isArray(entry)) continue;
+      const item = entry as SkillsShHit;
       const name = sanitizeText(item.slug ?? item.name ?? item.skillId ?? "unknown");
       const source = sanitizeText(item.source ?? "unknown");
       const installs = typeof item.installs === "number" ? item.installs : null;
@@ -85,9 +123,6 @@ export async function searchSkillsSh(
       hits: hits.sort((a, b) => b.score - a.score || (b.installs ?? 0) - (a.installs ?? 0)).slice(0, limit),
       error: null,
     };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    return { hits: [], error: message };
   } finally {
     clearTimeout(timer);
   }

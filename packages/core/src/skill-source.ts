@@ -1,3 +1,5 @@
+import type { SkillHit } from "./search-types.js";
+
 /** Source status for a skill discovery provider. */
 export type SourceState =
   | "available"
@@ -9,11 +11,31 @@ export type SourceState =
 export type SourceResult = {
   source: string;
   state: SourceState;
-  hits: import("./search-types.js").SkillHit[];
+  hits: SkillHit[];
   error: string | null;
 };
 
+export type SourceDiscoverOptions = {
+  limit?: number;
+  fetchImpl?: typeof fetch;
+};
+
+/**
+ * A pluggable remote/local skill discovery provider.
+ *
+ * Implementations must never throw for remote failures — return a structured
+ * SourceResult instead. The search orchestrator treats every provider as
+ * optional: a failing provider must not break discovery.
+ */
 export type SkillSource = {
   readonly name: string;
-  discover(query: string, options?: { limit?: number; fetchImpl?: typeof fetch }): Promise<SourceResult>;
+  discover(query: string, options?: SourceDiscoverOptions): Promise<SourceResult>;
 };
+
+/** Map an HTTP status from any remote source onto the shared source states. */
+export function sourceStateFromHttp(status: number): SourceState {
+  if (status === 401 || status === 403) return "authentication_required";
+  if (status === 429) return "rate_limited";
+  if (status >= 500) return "unavailable";
+  return "error";
+}

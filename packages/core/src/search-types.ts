@@ -1,3 +1,5 @@
+import type { SourceState } from "./skill-source.js";
+
 export type SkillSourceKind = "local" | "skills.sh" | "github";
 
 export type SkillHit = {
@@ -18,8 +20,9 @@ export type SearchReport = {
   hits: SkillHit[];
   localCount: number;
   remoteCount: number;
+  /** First source error when no source succeeded; null when at least one source was available. */
   remoteError: string | null;
-  /** Per-source discovery state. */
-  sourceStates?: Record<string, import("./skill-source.js").SourceState>;
+  /** Per-source discovery state for this query (empty when local-only). */
+  sourceStates: Record<string, SourceState>;
   notes: string[];
 };

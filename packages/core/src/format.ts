@@ -84,7 +84,7 @@ export function formatSearch(report: SearchReport): string {
     lines.push("Results");
     lines.push("────────────────────────");
     report.hits.forEach((hit, index) => {
-      const where = hit.sourceKind === "local" ? "local" : "skills.sh";
+      const where = hit.sourceKind;
       const installs = hit.installs != null ? ` · ${hit.installs.toLocaleString()} installs` : "";
       const installed = hit.installedLocally ? " · installed" : "";
       lines.push(`${index + 1}. ${hit.name}`);
@@ -200,7 +200,7 @@ export function formatRecommend(report: RecommendReport): string {
     lines.push("(none)");
   } else {
     report.recommended.forEach((item, index) => {
-      const where = item.hit.sourceKind === "local" ? "local" : "skills.sh";
+      const where = item.hit.sourceKind;
       lines.push(`${index + 1}. ${item.hit.name} (${where}) — ${item.reason}`);
     });
   }
@@ -290,7 +290,7 @@ export function formatPlan(report: PlanReport): string {
     lines.push("(none)");
   } else {
     report.recommended.forEach((item, index) => {
-      const where = item.hit.sourceKind === "local" ? "local" : "skills.sh";
+      const where = item.hit.sourceKind;
       lines.push(`${index + 1}. ${item.hit.name} (${where}) — ${item.reason}`);
     });
   }

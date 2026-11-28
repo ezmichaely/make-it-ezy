@@ -1,33 +1,42 @@
 import { searchSkillsSh } from "./search-remote.js";
-import type { SkillSource, SourceResult, SourceState } from "./skill-source.js";
+import {
+  type SkillSource,
+  type SourceDiscoverOptions,
+  type SourceResult,
+  type SourceState,
+  sourceStateFromHttp,
+} from "./skill-source.js";
 
+/**
+ * skills.sh as an optional discovery provider.
+ *
+ * Authentication (when available): a Vercel OIDC token from the
+ * VERCEL_OIDC_TOKEN environment variable. Missing credentials, rate limits,
+ * and outages all map to structured source states — never a hard failure.
+ */
 export class SkillsShSource implements SkillSource {
   readonly name = "skills.sh";
 
-  async discover(
-    query: string,
-    options?: { limit?: number; fetchImpl?: typeof fetch },
-  ): Promise<SourceResult> {
+  async discover(query: string, options?: SourceDiscoverOptions): Promise<SourceResult> {
     const limit = options?.limit ?? 10;
-    const result = options?.fetchImpl
-      ? await searchSkillsSh(query, { limit, fetchImpl: options.fetchImpl })
-      : await searchSkillsSh(query, { limit });
-    let state: SourceState = "available";
-    if (result.error) {
-      const msg = result.error.toLowerCase();
-      if (msg.includes("401") || msg.includes("403") || msg.includes("auth")) {
-        state = "authentication_required";
-      } else if (msg.includes("429") || msg.includes("rate")) {
-        state = "rate_limited";
-      } else if (msg.includes("fetch is unavailable") || msg.includes("network") || msg.includes("aborted")) {
-        state = "unavailable";
-      } else if (/http 5\d\d/.test(msg) || /http 4\d\d/.test(msg)) {
-        // treat any non-2xx HTTP as unavailable-ish; 401/403/429 handled above
-        state = "unavailable";
-      } else {
-        state = "error";
-      }
+    const result = await searchSkillsSh(
+      query,
+      options?.fetchImpl ? { limit, fetchImpl: options.fetchImpl } : { limit },
+    );
+
+    let state: SourceState;
+    if (!result.error) {
+      state = "available";
+    } else if (result.failure === "network") {
+      state = "unavailable";
+    } else if (result.failure === "parse") {
+      state = "error";
+    } else if (result.status !== undefined) {
+      state = sourceStateFromHttp(result.status);
+    } else {
+      state = "error";
     }
+
     return { source: this.name, state, hits: result.hits, error: result.error };
   }
 }
