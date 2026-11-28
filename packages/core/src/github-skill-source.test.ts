@@ -115,7 +115,7 @@ describe("GitHubSkillSource direct repository discovery", () => {
     }
     const requested = (fetchImpl as unknown as { requested: string[] }).requested;
     expect(requested.every((u) => u.startsWith(`${API}/search/code`))).toBe(true);
-    expect(requested.some((u) => u.includes("api.github.com/repos/"))).toBe(false);
+    expect(requested.some((u) => new URL(u).pathname.startsWith("/repos/"))).toBe(false);
   });
 
   it("reports not found (no code-search rewrite) when an explicit repository does not exist", async () => {
@@ -126,7 +126,7 @@ describe("GitHubSkillSource direct repository discovery", () => {
     expect(result.error).toContain("repository not found");
     expect(result.hits).toEqual([]);
     // Must not have issued a code-search request for an explicit repo ref.
-    expect((fetchImpl as { requested: string[] }).requested.some((u) => u.includes("/search/code"))).toBe(false);
+    expect((fetchImpl as { requested: string[] }).requested.some((u) => new URL(u).pathname.startsWith("/search/code"))).toBe(false);
   });
 
   it("reports HTTP failures from repository metadata", async () => {
@@ -178,7 +178,15 @@ describe("GitHubSkillSource code search", () => {
     const result = await source.discover("frontend design", { fetchImpl });
     expect(result.state).toBe("available");
     expect(result.hits).toEqual([]);
-    expect((fetchImpl as unknown as { requested: string[] }).requested.some((u) => u.includes(RAW))).toBe(false);
+    expect(
+      (fetchImpl as { requested: string[] }).requested.some((u) => {
+        try {
+          return new URL(u).hostname === "raw.githubusercontent.com";
+        } catch {
+          return false;
+        }
+      }),
+    ).toBe(false);
   });
 
   it("maps network failure to unavailable", async () => {
