@@ -101,3 +101,22 @@ privacy-safe evidence
 ```
 
 Only the shipped portions should be described as current behavior.
+## Skill discovery sources (source-agnostic)
+
+```text
+Agent Skill / SKILL.md
+        ↓
+source-agnostic internal model (SkillHit)
+        ↓
+local source (.agents/skills)
+curated local pool (catalog/)
+GitHub source (direct SKILL.md / code search)
+skills.sh source (optional)
+        ↓
+ranking / planning
+```
+
+- skills.sh is optional; missing credentials map to `authentication_required`.
+- GitHub/direct `SKILL.md` discovery works without credentials for public repos.
+- Local discovery (including the curated pool) remains first-class and offline.
+- Remote source failures are non-fatal; source health is observable via `ezy doctor`.

@@ -30,7 +30,7 @@ Available commands:
 | Command | Default network behavior | `--local-only` |
 |---|---|---|
 | `doctor`, `analyze`, `brief`, `brain` | Local only | n/a |
-| `search`, `recommend`, `plan`, `next` | Queries skills.sh for remote discovery; reads local project/skills | Skips skills.sh lookup |
+| `search`, `recommend`, `plan`, `next` | Queries skills.sh when available, plus the repo-owned curated pool and local project/skills | Skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata by default when available | Skips remote metadata lookup |
 | `install` | Resolves missing source via skills.sh lookup by default; `npx skills add` performs the approved install | Skips skills.sh source lookup; approved install still runs |
 

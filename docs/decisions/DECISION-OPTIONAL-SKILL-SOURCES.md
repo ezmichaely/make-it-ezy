@@ -17,6 +17,7 @@ Issue #50: decouple discovery from skills.sh authentication. The prior implement
 - `SkillsShSource` wraps the skills.sh API; reads `VERCEL_OIDC_TOKEN` when present, omits auth otherwise.
 - `GitHubSkillSource` supports direct `owner/repo` / github.com-URL SKILL.md discovery without credentials, plus token-gated code search (`GITHUB_TOKEN` / `GH_TOKEN`).
 - Orchestrator (`searchSkills`) runs all providers via `Promise.all`, wraps each in try/catch, falls back to `.ezy/search-cache.json` only when a source fails, and skips cache entirely under `--local-only`.
+- Repo-owned curated pool (`catalog/`) is treated as a local source alongside `.agents/skills`; it is not a remote registry and does not change the "no new registry" non-goal.
 - No hardcoded credentials, no auth bypass, no scraping, no new dependencies.
 
 ## Non-goals

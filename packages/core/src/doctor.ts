@@ -2,6 +2,9 @@ import { execFileSync } from "node:child_process";
 import { platform, release } from "node:os";
 import { findProjectRoot } from "./find-project-root.js";
 import type { DoctorCheck, DoctorReport } from "./types.js";
+import type { SkillSource, SourceResult } from "./skill-source.js";
+import { SkillsShSource } from "./skills-sh-source.js";
+import { GitHubSkillSource } from "./github-skill-source.js";
 
 function tryVersion(command: string, args: string[]): string | null {
   try {
@@ -17,9 +20,22 @@ function tryVersion(command: string, args: string[]): string | null {
 
 export type DoctorOptions = {
   cwd?: string;
+  /** Skip remote source health checks (no network). */
+  skipRemote?: boolean;
+  fetchImpl?: typeof fetch;
+  /** Override the remote sources to probe. */
+  sources?: SkillSource[];
 };
 
-export function runDoctor(options: DoctorOptions = {}): DoctorReport {
+function defaultDoctorSources(): SkillSource[] {
+  return [new SkillsShSource(), new GitHubSkillSource()];
+}
+
+function sourceStatusToDoctorStatus(state: SourceResult["state"]): "ok" | "warn" {
+  return state === "available" ? "ok" : "warn";
+}
+
+export async function runDoctor(options: DoctorOptions = {}): Promise<DoctorReport> {
   const cwd = options.cwd ?? process.cwd();
   const checks: DoctorCheck[] = [];
 
@@ -61,6 +77,32 @@ export function runDoctor(options: DoctorOptions = {}): DoctorReport {
     status: projectRoot ? "ok" : "warn",
     detail: projectRoot ?? `no project markers found from ${cwd}`,
   });
+
+  if (!options.skipRemote) {
+    const sources = options.sources ?? defaultDoctorSources();
+    const results = await Promise.all(
+      sources.map(async (source) => {
+        try {
+          return await source.discover("skill", options.fetchImpl ? { fetchImpl: options.fetchImpl } : undefined);
+        } catch (err) {
+          return {
+            source: source.name,
+            state: "error" as const,
+            hits: [],
+            error: err instanceof Error ? err.message : String(err),
+          };
+        }
+      }),
+    );
+    for (const r of results) {
+      checks.push({
+        id: `source-${r.source}`,
+        label: `Skill source: ${r.source}`,
+        status: sourceStatusToDoctorStatus(r.state),
+        detail: r.state + (r.error ? ` (${r.error})` : ""),
+      });
+    }
+  }
 
   const ok = checks.every((c) => c.status !== "fail");
   return { checks, ok };

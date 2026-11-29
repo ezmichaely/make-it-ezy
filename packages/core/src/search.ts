@@ -1,5 +1,6 @@
 import { findProjectRoot } from "./find-project-root.js";
 import { loadLocalSkills } from "./load-local-skills.js";
+import { loadCuratedSkills } from "./load-curated-skills.js";
 import { cachedHits, loadSearchCache, rememberHits, saveSearchCache } from "./search-cache.js";
 import type { SearchReport, SkillHit } from "./search-types.js";
 import type { SkillSource, SourceResult, SourceState } from "./skill-source.js";
@@ -92,7 +93,7 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
   const projectRoot = findProjectRoot(cwd) ?? cwd;
   const limit = options.limit ?? 12;
 
-  const local = options.remoteOnly ? [] : loadLocalSkills(projectRoot, trimmed);
+  const local = options.remoteOnly ? [] : [...loadLocalSkills(projectRoot, trimmed), ...loadCuratedSkills(trimmed)];
   let remote: SkillHit[] = [];
   const sourceStates: Record<string, SourceState> = {};
   let remoteError: string | null = null;
