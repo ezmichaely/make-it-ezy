@@ -44,5 +44,13 @@ The shipped implementation moved to a self-contained CLI package instead: the CL
 ## Non-goals
 
 - Do not introduce a separate public core package as part of the current distribution work.
-- Do not publish to npm from this decision; publishing remains an explicit maintainer action.
-- Do not change packaging implementation, release automation, or package metadata as part of recording this decision.
+- Do not change packaging implementation or package metadata as part of recording this decision.
+
+## Revision (2026-11-29)
+
+Publishing automation was added after this decision was recorded (`.github/workflows/publish.yml`,
+issue #51): on `release: published`, the workflow builds, packs, verifies the version/tag, and
+publishes to npm and GitHub Packages (`@ezmichaely/make-it-ezy`). A maintainer still merges the
+Release Please PR and `NPM_TOKEN` (or npm trusted publishing/OIDC) must be configured. This does
+not change the single-package distribution decision. `docs/CI.md`, `docs/RELEASE-PUBLISHING.md`,
+and `docs/RELEASE-CHECKLIST.md` describe the current automation.

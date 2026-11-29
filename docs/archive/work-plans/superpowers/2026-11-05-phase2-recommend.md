@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, pnpm workspace, Vitest (no new deps).
 
-**Spec:** `docs/superpowers/specs/2026-11-05-phase2-recommend-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-05-phase2-recommend-design.md`
 
 ## Global Constraints
 

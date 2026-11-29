@@ -1,12 +1,10 @@
 # Archived conversations — summary
 
 > **Status:** historical context only. Not authority, not a work order.
->
-> The raw chat exports that used to live in this folder were removed on 2026-11-27.
-> This file preserves their durable content in one place, following the pattern set by
-> [`docs/convo/README.md`](../../convo/README.md).
->
-> Raw transcripts remain recoverable from git history if ever needed.
+
+Raw chat exports were removed on 2026-11-27. Durable content and policy live in
+[`docs/convo/README.md`](../../convo/README.md); this file is a shorter historical index.
+Raw transcripts remain recoverable from git history if ever needed.
 
 ## Why the raw exports were removed
 

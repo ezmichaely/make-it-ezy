@@ -9,7 +9,7 @@ Then read:
 4. [../ROADMAP.md](../ROADMAP.md)
 5. [../MVP-SPECIFICATION.md](../MVP-SPECIFICATION.md)
 6. [../HOW-IT-WORKS.md](../HOW-IT-WORKS.md)
-7. [../EXECUTION-PLAN.md](../EXECUTION-PLAN.md) and the current task under `../execution/`
+7. Current work: explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR (no `../EXECUTION-PLAN.md`)
 
 The long handoff [MAKE-IT-EZY-HANDOFF.md](./MAKE-IT-EZY-HANDOFF.md) is product intent/trust context, not a replacement for current implementation truth.
 

@@ -71,7 +71,7 @@ Read in this order:
 5. docs/MVP-SPECIFICATION.md
 6. docs/HOW-IT-WORKS.md
 7. accepted decisions in docs/decisions/
-8. docs/EXECUTION-PLAN.md and the current task under docs/execution/
+8. Current work: explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR (no `docs/EXECUTION-PLAN.md`)
 
 Then inspect implementation and tests relevant to the current objective.
 
@@ -88,4 +88,4 @@ When implementation changes materially:
 
 ## Last verified
 
-2026-11-28 — Tasks 016/017 reconciliation: 001–015 marked complete; `make-it-ezy@0.1.6` registry smoke verified; canonical audit open/fixed findings reconciled; remaining batch 018–019 queued.
+2026-11-29 — Documentation reconciliation: no active execution tasks; `pnpm check:ci` green (268 tests); `docs/execution/` removed from reading path; canonical audit stale vs `main` (reconcile separately). Phase 8 remains current.

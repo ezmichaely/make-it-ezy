@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Exempt integration/bot branches from workflow branch check",
+  "task": "docs reconciliation: Make It Ezy documentation system",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-11-29T07:42:24.501Z",
-  "branch": "task/fix-workflow-branch-exemption"
+  "completedAt": "2026-11-29T09:09:45.184Z",
+  "branch": "task/docs-reconciliation"
 }

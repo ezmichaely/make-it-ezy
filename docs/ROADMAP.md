@@ -2,7 +2,7 @@
 
 **This file owns phase order and current phase status.**
 
-## Current phase — 2026-11-25
+## Current phase — 2026-11-29
 
 **Phase 8 — Launch and Distribution is current.**
 

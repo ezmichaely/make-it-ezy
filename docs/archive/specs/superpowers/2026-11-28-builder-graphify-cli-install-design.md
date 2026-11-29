@@ -1,3 +1,5 @@
+> **HISTORICAL — archived/moved from active docs. Not current authority; not a work order. Code wins.**
+
 # Builder Graphify CLI Auto-Install
 
 **Status:** Approved direction B (contributors, not product users)
