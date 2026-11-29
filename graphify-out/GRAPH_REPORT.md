@@ -1,17 +1,17 @@
 # Graph Report - make-it-ezy  (2026-11-29)
 
 ## Corpus Check
-- 219 files · ~104,137 words
+- 220 files · ~105,017 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 6, .mdc 1)
 
 ## Summary
-- 1821 nodes · 2944 edges · 158 communities (122 shown, 36 thin omitted)
+- 1829 nodes · 2972 edges · 156 communities (121 shown, 35 thin omitted)
 - Extraction: 93% EXTRACTED · 7% INFERRED · 0% AMBIGUOUS · INFERRED: 203 edges (avg confidence: 0.95)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f60a9ffe`
+- Built from commit: `48f1a2e9`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,8 +20,8 @@
 - Follow-up work plan — proposal only
 - steps
 - package.json
-- golden.test.ts
-- main
+- inspect-skill.ts
+- planOutcome
 - Full-Scan Re-Analysis — 2026-11-24
 - brain.ts
 - README.md
@@ -31,26 +31,26 @@
 - cli/src/index.ts
 - check-workflow-completion.mjs
 - Roadmap
-- findProjectRoot
+- core/src/index.ts
 - cli/package.json
 - Shared Evidence & Self-Improvement
-- Phase 6 — Project Brain design
+- requirements.ts
 - steps
 - Archived audits — consolidated record
-- requirements.ts
 - brief.ts
+- plan.ts
 - lifecycle.ts
 - core/package.json
 - Make It Ezy — Agent Operating Guide
 - Changelog
-- analyze.ts
+- Global constraints
 - ref_node_fs
 - search.ts
-- install.test.ts
+- search-cache.ts
 - lifecycle.test.ts
 - make-it-ezy-final.xlsx - Analysis Summary
 - Broker-Orchestrated Skills Design
-- release-please-config.test.ts
+- PlanReport
 - release-please.yml
 - install.ts
 - Architecture
@@ -67,10 +67,10 @@
 - specs/README.md
 - Phase 2 — `ezy recommend` design
 - Phase 3 — `ezy plan` design
-- core/src/index.ts
+- plan.test.ts
 - formatRecommend
 - Dependabot Triage — 2026-11-28
-- plan.test.ts
+- Requirement
 - Tier 2 — make regressions visible (cheap compounding quality)
 - formatInstallPreview
 - Make It Ezy — Sequential Execution Plan
@@ -83,17 +83,16 @@
 - install-plan-once.test.ts
 - Release Publishing
 - Archived work plans — index
-- Review Focus
+- Decision: Optional, provider-agnostic skill sources
 - Make It Ezy — Integration Map
 - apps/cli
 - cli/tsconfig.json
 - Phase 4 — `ezy next` handoff design (slice 2 / approach A)
-- 2026-11-05-phase4-agent-skill.md
+- github-skill-source.test.ts
 - 30. Skill Bundle Selection
 - 47. Roadmap — Historical Direction
 - run-local.sh
 - Make It Ezy — Current Status
-- bootstrap-global-skills.mjs
 - prepare-package.mjs
 - Phase 4 — `ezy install` design (slice 1)
 - Research Inventory
@@ -102,7 +101,7 @@
 - stripe-subscriptions/project/package.json
 - core/tsconfig.json
 - Contributing
-- planOutcome
+- analyzeProject
 - Decision: Git as Shared Memory Across 3C Agents
 - 32. Security Threat Model
 - 75. What Would Make Ezy Useless?
@@ -137,7 +136,6 @@
 - Handoff
 - tsconfig.json
 - cli/README.md
-- CLAUDE.md
 - skill-eval/README.md
 - skill-repo/README.md
 - core/README.md
@@ -182,31 +180,31 @@
 4. `analyzeProject()` - 28 edges
 5. `searchSkills()` - 27 edges
 6. `findProjectRoot()` - 23 edges
-7. `sanitizeText()` - 18 edges
-8. `SkillHit` - 18 edges
+7. `SkillHit` - 18 edges
+8. `sanitizeText()` - 18 edges
 9. `buildHandoff()` - 18 edges
-10. `recommendSkills()` - 17 edges
+10. `scripts` - 17 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Constraints` --references--> `main()`  [INFERRED]
-  docs/archive/specs/superpowers/2026-11-05-phase4-install-design.md → apps/cli/src/index.ts
-- `Task 3: Push phase-2` --references--> `main()`  [INFERRED]
-  docs/archive/work-plans/superpowers/2026-11-05-phase2-recommend.md → apps/cli/src/index.ts
-- `1. Scope and baseline` --references--> `main()`  [INFERRED]
-  docs/skill-scan/REANALYSIS-2026-11-24.md → apps/cli/src/index.ts
-- `Structural validation performed` --references--> `main()`  [INFERRED]
-  docs/skill-scan/REANALYSIS-2026-11-24.md → apps/cli/src/index.ts
-- `Task 3: Agent slice parse + enrich instructions` --references--> `sanitizeText()`  [INFERRED]
-  docs/archive/work-plans/superpowers/2026-11-17-phase7-project-brain.md → packages/core/src/brief.ts
+- `Machine-readable completion evidence` --references--> `SharedEvidenceEvent`  [INFERRED]
+  docs/AGENT-WORKFLOW.md → packages/core/src/lifecycle-types.ts
+- `7. Typechecked tests + shared fixture factory` --references--> `SkillHit`  [INFERRED]
+  docs/archive/work-plans/FOLLOW-UP-WORK-PLAN-2026-11-25.md → packages/core/src/search-types.ts
+- `Decision` --references--> `SkillSource`  [INFERRED]
+  docs/decisions/DECISION-OPTIONAL-SKILL-SOURCES.md → packages/core/src/skill-source.ts
+- `What’s left to the builder` --references--> `HandoffReport`  [INFERRED]
+  docs/archive/specs/superpowers/2026-11-05-phase4-handoff-design.md → packages/core/src/handoff-types.ts
+- `4. Evaluation and selection` --references--> `preferRecommendItem()`  [INFERRED]
+  docs/archive/specs/superpowers/2026-11-06-phase6-agent-brief-design.md → packages/core/src/plan.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (158 total, 36 thin omitted)
+## Communities (156 total, 35 thin omitted)
 
 ### Community 0 - "MAKE-IT-EZY-HANDOFF.md"
 Cohesion: 0.03
-Nodes (69): 10. Security Must Be More Than a Score, 11. Ezy Must Be Able to Say "No", 12. Research Before Skill Selection, 14. Superpowers, 15. ECC, 16. Other Skill/Agent Sources Studied, 17. Research-Specific Sources, 18. Frameworks and Platforms Considered (+61 more)
+Nodes (70): Claude Code project instructions, 10. Security Must Be More Than a Score, 11. Ezy Must Be Able to Say "No", 12. Research Before Skill Selection, 14. Superpowers, 15. ECC, 16. Other Skill/Agent Sources Studied, 17. Research-Specific Sources (+62 more)
 
 ### Community 1 - "Follow-up work plan — proposal only"
 Cohesion: 0.12
@@ -218,26 +216,26 @@ Nodes (24): NODE_AUTH_TOKEN, jobs, publish, name, on, release, permissions, cont
 
 ### Community 3 - "package.json"
 Cohesion: 0.06
-Nodes (40): description, devDependencies, eslint@^10.14.0, @eslint/js@^10.0.1, globals@^17.14.0, tsx@^4.19.3, @types/node@^22.13.10, typescript@^5.8.2 (+32 more)
+Nodes (41): description, devDependencies, eslint@^10.14.0, @eslint/js@^10.0.1, globals@^17.14.0, tsx@^4.19.3, @types/node@^22.13.10, typescript@^5.8.2 (+33 more)
 
-### Community 4 - "golden.test.ts"
-Cohesion: 0.11
-Nodes (10): cases, Expectation, goldenDir, tempDirs, agents, repoRoot, globalSkills, localSkills (+2 more)
+### Community 4 - "inspect-skill.ts"
+Cohesion: 0.12
+Nodes (25): InspectOptions, inspectSkill(), listSkillFiles(), LockEntry, resolveLocalSkillDir(), scanFindings(), loadLocalSkills(), loadSkillsLock() (+17 more)
 
-### Community 5 - "main"
-Cohesion: 0.19
-Nodes (16): main(), Goals, Review Focus, Task 1: Core `buildHandoff` + format, Task 2: CLI `next` + post-install handoff + docs, Task 4: Format + CLI surface, Task 6: Explained output and handoff carry-through, 21. Existing Repository Direction (+8 more)
+### Community 5 - "planOutcome"
+Cohesion: 0.14
+Nodes (23): appendInstallHandoff(), Goals, Global Constraints, Phase 3 `ezy plan` Implementation Plan, Review Focus, Task 1: Capabilities + planOutcome, Task 2: CLI + docs, Global Constraints (+15 more)
 
 ### Community 6 - "Full-Scan Re-Analysis — 2026-11-24"
 Cohesion: 0.06
 Nodes (34): 10. Final assessment, 1. Scope and baseline, 2. Scan method, 3. Executive result, 4.2 Lifecycle contracts are not wired into the existing runtime, 4.3 Capability role taxonomy remains conceptual, 4.4 Skill discovery and skill evaluation remain separate, 4.5 Outcome verification remains Phase 9 (+26 more)
 
 ### Community 7 - "brain.ts"
-Cohesion: 0.07
-Nodes (50): Anti-goals, Approaches, Behavior — agent slice (host agent), Behavior — machine slice (CLI), Brief vs brain, Goals, Intent, JSON shape (version 1) (+42 more)
+Cohesion: 0.17
+Nodes (24): Task 1: Brain types, fingerprint, machine build, assertSize(), brainPath(), buildLastPlanDigest(), computeFingerprint(), isBrainStale(), isRecord(), loadBrainFile() (+16 more)
 
 ### Community 8 - "README.md"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (8): Current scope, Current status, Development, Distribution, Documentation map, For AI agents working in this repository, How it works, License
 
 ### Community 9 - "Make It Ezy — Future Ecosystem"
@@ -245,8 +243,8 @@ Cohesion: 0.07
 Nodes (27): 1. Domain capabilities, 2. Skills and reusable capabilities, 3. Context, evidence, and retrieval, 4. Agents, 5. Models and providers, 6. Tools and MCP, 7. Orchestration, Combined lesson (+19 more)
 
 ### Community 10 - "plan.ts"
-Cohesion: 0.15
-Nodes (25): Data (minimum), 5. Output changes, Task 1: Types for snapshot + decisions, Task 3: Coverage scoring and greedy selection, Task 5: Plan integration, buildProjectSummary(), PlanOptions, preferRecommendItem() (+17 more)
+Cohesion: 0.24
+Nodes (14): Task 3: Coverage scoring and greedy selection, Task 5: Plan integration, nameTokens(), requirementRelevance(), significantTokens(), Candidate, coverageReason(), greedy() (+6 more)
 
 ### Community 11 - "analyze"
 Cohesion: 0.08
@@ -254,19 +252,19 @@ Nodes (23): name, permissions, runs-on, steps, timeout-minutes, jobs, analyze, n
 
 ### Community 12 - "cli/src/index.ts"
 Cohesion: 0.10
-Nodes (12): extractBriefPath(), handleInstall(), InstallArgs, loadBriefOrFail(), parseInstallArgs(), ParseInstallArgsResult, reportMissingBriefPath(), resolveInstallTarget() (+4 more)
+Nodes (13): extractBriefPath(), handleInstall(), InstallArgs, loadBriefOrFail(), main(), parseInstallArgs(), ParseInstallArgsResult, reportMissingBriefPath() (+5 more)
 
 ### Community 13 - "check-workflow-completion.mjs"
-Cohesion: 0.18
-Nodes (15): checkWorkflowCompletion(), currentBranch(), gitBranch(), isNonEmptyString(), isRecord(), main(), sameStages(), validateWorkflowCompletion() (+7 more)
+Cohesion: 0.16
+Nodes (20): checkWorkflowCompletion(), currentBranch(), gitBranch(), isNonEmptyString(), isRecord(), main(), sameStages(), validateWorkflowCompletion() (+12 more)
 
 ### Community 14 - "Roadmap"
 Cohesion: 0.09
 Nodes (23): Adding roadmap work, Beyond Phase 14 — unscheduled / decision-gated, Current phase — 2026-11-25, Deliberately not current, Future horizon — directional roadmap, Phase 0 — Research, Phase 10 — Web UI, Phase 11 — Capability Ecosystem (+15 more)
 
-### Community 15 - "findProjectRoot"
-Cohesion: 0.16
-Nodes (12): DoctorOptions, runDoctor(), tryVersion(), findProjectRoot(), hasProjectMarker(), hasWorkspaceSkillsRoot(), MARKERS, Confidence (+4 more)
+### Community 15 - "core/src/index.ts"
+Cohesion: 0.18
+Nodes (17): DoctorOptions, runDoctor(), tryVersion(), formatAnalysis(), formatDoctor(), formatInspect(), formatSearch(), InspectFinding (+9 more)
 
 ### Community 16 - "cli/package.json"
 Cohesion: 0.10
@@ -276,9 +274,9 @@ Nodes (20): bin, ezy, description, devDependencies, @make-it-ezy/core@workspace:
 Cohesion: 0.10
 Nodes (19): Architecture, Core Principle, Dogfooding Across Users, Evidence Events, Future Direction, Implementation status, Important Non-Goals, Learning Loop (+11 more)
 
-### Community 18 - "Phase 6 — Project Brain design"
-Cohesion: 0.18
-Nodes (11): Anti-goals, Approaches considered, Behavior (target), Data / code touchpoints, Goals, Intent, Non-goals (this phase), Phase 6 — Project Brain design (+3 more)
+### Community 18 - "requirements.ts"
+Cohesion: 0.16
+Nodes (15): Task 2: Requirements from outcome + project, CapabilityMatch, extractCapabilities(), extractCapabilityMatches(), LEXICON, LexiconEntry, baseSkipHints(), DOMAIN_LABELS (+7 more)
 
 ### Community 19 - "steps"
 Cohesion: 0.07
@@ -288,13 +286,13 @@ Nodes (35): name, runs-on, steps, strategy, timeout-minutes, concurrency, cancel
 Cohesion: 0.10
 Nodes (20): 1. Audit baseline — OPUS 5.5 (2026-11-26), 2. Direction audit, 3. Full repository audit — 2026-11-25, 4. Docs sync audit — 2026-11-25, 5. Iceman full audit — 2026-11-27, 6. Iceman repo-audit handoff — 2026-11-27, 7. Codebase gaps — 2026-11-07, Archived audits — consolidated record (+12 more)
 
-### Community 21 - "requirements.ts"
+### Community 21 - "brief.ts"
 Cohesion: 0.05
-Nodes (43): 1. Division of labor, 2. Brief contract (v1), 3. `ezy brief "<outcome>"`, 4. Evaluation and selection, 6. Heuristic fallback fixes (no brief), 7. Golden cases, 8. Adapter (`skills/ezy/SKILL.md`), 9. CLI surface (+35 more)
+Nodes (51): 1. Division of labor, 2. Brief contract (v1), 3. `ezy brief "<outcome>"`, 4. Evaluation and selection, 6. Heuristic fallback fixes (no brief), 7. Golden cases, 8. Adapter (`skills/ezy/SKILL.md`), 9. CLI surface (+43 more)
 
-### Community 22 - "brief.ts"
-Cohesion: 0.19
-Nodes (19): Task 2: Brief types, validation, sanitizing, loading, compact(), isRecord(), KNOWN_KEYS, parseBrief(), parseExclusion(), parseFinding(), parseRequirement() (+11 more)
+### Community 22 - "plan.ts"
+Cohesion: 0.23
+Nodes (12): Brief, Exclusion, ResearchFinding, ContractorRecommendation, shouldUseSuperpowers(), SUPERPOWERS_CONTRACTOR, SUPERPOWERS_TASK_TYPES, buildProjectSummary() (+4 more)
 
 ### Community 23 - "lifecycle.ts"
 Cohesion: 0.24
@@ -312,21 +310,21 @@ Nodes (19): 10. Final rule, 1. Mandatory start sequence, 2. Source-of-truth hier
 Cohesion: 0.11
 Nodes (18): [0.1.0](https://github.com/ezmichaely/make-it-ezy/releases/tag/v0.1.0) (2026-11-05), [0.1.1](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.0...v0.1.1) (2026-11-05), [0.1.2](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.1...v0.1.2) (2026-11-05), [0.1.3](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.2...v0.1.3) (2026-11-05), [0.1.4](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.3...v0.1.4) (2026-11-06), [0.1.5](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.4...v0.1.5) (2026-11-18), Bug Fixes, Bug Fixes (+10 more)
 
-### Community 27 - "analyze.ts"
-Cohesion: 0.27
-Nodes (7): AnalyzeOptions, allDeps(), detectFrameworks(), hasDep(), PackageJsonLike, readPackageJson(), isGitRepository()
+### Community 27 - "Global constraints"
+Cohesion: 0.17
+Nodes (12): Touchpoints, Global constraints, Out of scope (v1), Phase 7 — Project Brain Implementation Plan (Hybrid B), Task 2: Load, merge-save, format display, Task 3: Agent slice parse + enrich instructions, Task 4: Wire `planOutcome`, Task 5: CLI `brain`, `brain refresh`, `brain enrich` (+4 more)
 
 ### Community 28 - "ref_node_fs"
-Cohesion: 0.19
-Nodes (4): detectPackageManager(), PackageManagerId, vitest, root
+Cohesion: 0.10
+Nodes (15): cliEntry, repoRoot, tsx, AnalyzeOptions, allDeps(), detectFrameworks(), hasDep(), PackageJsonLike (+7 more)
 
 ### Community 29 - "search.ts"
-Cohesion: 0.05
-Nodes (69): Chosen direction, Consequences, Context, Decision, Decision: Optional, provider-agnostic skill sources, GitHub Advanced Security, Non-goals, isInvisible() (+61 more)
+Cohesion: 0.14
+Nodes (26): Chosen direction, errText(), failureResult(), FetchOutcome, GitHubSkillSource, GitHubSkillSourceOptions, invalidJsonResult(), isSkillMdPath() (+18 more)
 
-### Community 30 - "install.test.ts"
-Cohesion: 0.18
-Nodes (3): cliEntry, repoRoot, tsx
+### Community 30 - "search-cache.ts"
+Cohesion: 0.26
+Nodes (11): CachedSourceHits, isValidHit(), loadSearchCache(), normalizeQuery(), prune(), rememberHits(), sanitizeCachedHits(), saveSearchCache() (+3 more)
 
 ### Community 31 - "lifecycle.test.ts"
 Cohesion: 0.36
@@ -337,20 +335,20 @@ Cohesion: 0.12
 Nodes (16): All 36 Verified ✅:, Coverage:, Domains Completed:, Key Findings, Major Domains Found:, make-it-ezy-final.xlsx - Analysis Summary, Overview, Recommendations (+8 more)
 
 ### Community 33 - "Broker-Orchestrated Skills Design"
-Cohesion: 0.11
-Nodes (17): Broker Workflow Implementation Plan, Global Constraints, Implementation status (2026-11-19), Review Focus, Task 3: Make `/ezy` follow the routed workflow and sync docs, Acceptance criteria for a future implementation, Approaches considered, Broker-Orchestrated Skills Design (+9 more)
+Cohesion: 0.12
+Nodes (15): Broker Workflow Implementation Plan, Global Constraints, Implementation status (2026-11-19), Acceptance criteria for a future implementation, Approaches considered, Broker-Orchestrated Skills Design, Catalog and discovery, Constraints and trust (+7 more)
 
-### Community 34 - "release-please-config.test.ts"
-Cohesion: 0.20
-Nodes (8): cliPackage, config, corePackage, manifest, PackageJson, ReleasePleaseConfig, repoRoot, rootPackage
+### Community 34 - "PlanReport"
+Cohesion: 0.22
+Nodes (9): 5. Output changes, 2. Machine-readable plan receipt (`--json`, `.ezy/plan.json`) **[new]**, Review Focus, Task 1: Add contractor catalog and plan routing, Task 2: Produce an ordered workflow in the handoff, Task 3: Make `/ezy` follow the routed workflow and sync docs, Contractor, HandoffReport (+1 more)
 
 ### Community 35 - "release-please.yml"
 Cohesion: 0.12
 Nodes (16): jobs, release-please, name, on, push, permissions, contents, issues (+8 more)
 
 ### Community 36 - "install.ts"
-Cohesion: 0.26
-Nodes (13): buildCommand(), buildInstallPreview(), BuildInstallPreviewOptions, isSkillInstalledLocally(), runInstall(), RunInstallOptions, runSpawn(), skillsDir() (+5 more)
+Cohesion: 0.19
+Nodes (14): findProjectRoot(), hasProjectMarker(), hasWorkspaceSkillsRoot(), MARKERS, buildCommand(), buildInstallPreview(), BuildInstallPreviewOptions, isSkillInstalledLocally() (+6 more)
 
 ### Community 37 - "Architecture"
 Cohesion: 0.17
@@ -405,24 +403,24 @@ Cohesion: 0.17
 Nodes (12): Anti-goals, Approaches considered, Behavior, Builder calls (settled), Constraints, Goals, Intent, Non-goals (+4 more)
 
 ### Community 50 - "Phase 3 — `ezy plan` design"
-Cohesion: 0.17
-Nodes (12): Anti-goals, Approaches considered, Behavior, Builder calls (settled), Constraints, Goals, Intent, Non-goals (+4 more)
+Cohesion: 0.18
+Nodes (11): Anti-goals, Approaches considered, Behavior, Constraints, Goals, Intent, Non-goals, Out of scope for builder (+3 more)
 
-### Community 51 - "core/src/index.ts"
-Cohesion: 0.16
-Nodes (16): Global Constraints, Phase 3 `ezy plan` Implementation Plan, BuildHandoffOptions, HandoffItemInput, InspectFinding, InspectRiskLevel, SkillInspection, notNeededForQuery() (+8 more)
+### Community 51 - "plan.test.ts"
+Cohesion: 0.23
+Nodes (9): fixtureProject(), hit(), item(), stripeFixture(), RecommendItem, RecommendReport, SearchOptions, SkillHit (+1 more)
 
 ### Community 52 - "formatRecommend"
-Cohesion: 0.32
-Nodes (7): Global Constraints, Phase 2 `ezy recommend` Implementation Plan, Review Focus, Task 1: Core recommend + format, Task 2: CLI + docs, Task 3: Push phase-2, formatRecommend()
+Cohesion: 0.25
+Nodes (10): Builder calls (settled), Global Constraints, Phase 2 `ezy recommend` Implementation Plan, Review Focus, Task 1: Core recommend + format, Task 2: CLI + docs, Task 3: Push phase-2, formatRecommend() (+2 more)
 
 ### Community 53 - "Dependabot Triage — 2026-11-28"
 Cohesion: 0.25
 Nodes (7): 1. Test fixture — Next.js (41 alerts), 2. Dev tooling — transitive (7 alerts), Classification detail, Dependabot Triage — 2026-11-28, Recommended next atomic tasks (not implemented here), Summary, Verification
 
-### Community 54 - "plan.test.ts"
-Cohesion: 0.32
-Nodes (5): Brief, fixtureProject(), hit(), item(), stripeFixture()
+### Community 54 - "Requirement"
+Cohesion: 0.33
+Nodes (7): Data (minimum), Sequencing (do in this order), Task 0: Lock the phase map in docs, Task 1: Types for snapshot + decisions, Task 5: Verification gate before claiming done, CapabilityDecision, Requirement
 
 ### Community 55 - "Tier 2 — make regressions visible (cheap compounding quality)"
 Cohesion: 0.29
@@ -457,8 +455,8 @@ Cohesion: 0.23
 Nodes (13): Builder Graphify CLI Auto-Install Implementation Plan, Builder Task 1: Write failing tests for `hasGraphify` and `ensureGraphify`, Builder Task 2: Implement `scripts/ensure-graphify.mjs`, Builder Task 3: Add tests for missing-CLI installer order and non-fatal fallback, Builder Task 4: Docs + full verification, Execution Handoff, Global Constraints, Review Focus (+5 more)
 
 ### Community 63 - "handoff.ts"
-Cohesion: 0.13
-Nodes (26): appendInstallHandoff(), 2. Machine-readable plan receipt (`--json`, `.ezy/plan.json`) **[new]**, 4. Confirmed fixed / no longer applicable, Task 1: Add contractor catalog and plan routing, Task 2: Produce an ordered workflow in the handoff, Implementation status vs plan (2026-11-19), Exclusion, ResearchFinding (+18 more)
+Cohesion: 0.19
+Nodes (15): Implementation status vs plan (2026-11-19), appendWorkflowToPrompt(), BASE_NOTES, BuildHandoffOptions, buildPrompt(), buildWorkflow(), composeHandoffFromItems(), dedupeItems() (+7 more)
 
 ### Community 64 - "install-plan-once.test.ts"
 Cohesion: 0.17
@@ -469,12 +467,12 @@ Cohesion: 0.40
 Nodes (4): Flow, Release Publishing, Required configuration, Version consistency
 
 ### Community 66 - "Archived work plans — index"
-Cohesion: 0.67
-Nodes (3): Archived work plans — index, Index, Reading rule
+Cohesion: 0.27
+Nodes (5): Archived work plans — index, Index, Reading rule, Phase 4 Agent Skill `ezy` Implementation Plan, Task 1 — SKILL.md + docs
 
-### Community 67 - "Review Focus"
-Cohesion: 0.67
-Nodes (3): Review Focus, Task 1: Capabilities + planOutcome, Task 2: CLI + docs
+### Community 67 - "Decision: Optional, provider-agnostic skill sources"
+Cohesion: 0.29
+Nodes (6): Consequences, Context, Decision, Decision: Optional, provider-agnostic skill sources, GitHub Advanced Security, Non-goals
 
 ### Community 68 - "Make It Ezy — Integration Map"
 Cohesion: 0.18
@@ -508,13 +506,9 @@ Nodes (9): run-local.sh script, SKILL_EVAL_EMBEDDING_API_KEY, SKILL_EVAL_EMBEDDI
 Cohesion: 0.20
 Nodes (10): Current focus, Current state, Current-state discipline, Deliberately not current, If I come back after six months, Last verified, Later, Make It Ezy — Current Status (+2 more)
 
-### Community 82 - "bootstrap-global-skills.mjs"
-Cohesion: 0.20
-Nodes (7): expected, globalLock, globalSkills, lock, repoLock, repoRoot, repoSkills
-
 ### Community 83 - "prepare-package.mjs"
-Cohesion: 0.14
-Nodes (12): bundledCore, coreDist, distDir, entry, here, licenseDst, licenseSrc, packageRoot (+4 more)
+Cohesion: 0.04
+Nodes (33): bundledCore, coreDist, distDir, entry, here, licenseDst, licenseSrc, packageRoot (+25 more)
 
 ### Community 84 - "Phase 4 — `ezy install` design (slice 1)"
 Cohesion: 0.20
@@ -544,9 +538,9 @@ Nodes (8): compilerOptions, composite, outDir, rootDir, exclude, extends, includ
 Cohesion: 0.25
 Nodes (8): AI assistants (Codex, Cursor, Claude Code), Contributing, Develop, Principles, Pull requests, Scope, Shipping a roadmap phase (doc sync), Tests
 
-### Community 91 - "planOutcome"
-Cohesion: 0.10
-Nodes (25): Anti-goals, Approaches considered, Behavior (target), Goals, Intent, Non-goals (this phase), Phase 5 — Project Capability Planner design, Spec lock before coding (+17 more)
+### Community 91 - "analyzeProject"
+Cohesion: 0.05
+Nodes (43): Anti-goals, Approaches considered, Behavior (target), Goals, Intent, Non-goals (this phase), Phase 5 — Project Capability Planner design, Spec lock before coding (+35 more)
 
 ### Community 93 - "Decision: Git as Shared Memory Across 3C Agents"
 Cohesion: 0.25
@@ -695,21 +689,21 @@ Nodes (4): [0.1.6](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.5...v0
 ## Knowledge Gaps
 - **11 isolated node(s):** `./tsconfig.base.json`, `../../tsconfig.base.json`, `SKILL_EVAL_EMBEDDING_API_KEY`, `SKILL_EVAL_EMBEDDING_BASE_URL`, `SKILL_EVAL_EMBEDDING_MODEL` (+6 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1101 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **35 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `main()` connect `main` to `Full-Scan Re-Analysis — 2026-11-24`, `brain.ts`, `plan.ts`, `cli/src/index.ts`, `findProjectRoot`, `Phase 3 — `ezy plan` design`, `core/src/index.ts`, `formatRecommend`, `Phase 4 — Make It Ezy Agent Skill (adapter #1 / approach A)`, `Phase 4 — `ezy install` design (slice 1)`, `planOutcome`, `search.ts`, `handoff.ts`?**
-  _High betweenness centrality (0.203) - this node is a cross-community bridge._
+- **Why does `main()` connect `cli/src/index.ts` to `install.ts`, `planOutcome`, `inspect-skill.ts`, `brain.ts`, `Full-Scan Re-Analysis — 2026-11-24`, `analyzeProject`, `core/src/index.ts`, `Phase 4 — Make It Ezy Agent Skill (adapter #1 / approach A)`, `formatRecommend`, `brief.ts`, `plan.ts`, `Phase 4 — `ezy install` design (slice 1)`, `Global constraints`, `search.ts`?**
+  _High betweenness centrality (0.205) - this node is a cross-community bridge._
 - **Are the 19 inferred relationships involving `planOutcome()` (e.g. with `Index` and `Goals`) actually correct?**
   _`planOutcome()` has 19 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `./tsconfig.base.json`, `../../tsconfig.base.json`, `SKILL_EVAL_EMBEDDING_API_KEY` to the rest of the system?**
   _11 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `MAKE-IT-EZY-HANDOFF.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.02857142857142857 - nodes in this community are weakly interconnected._
-- **Why does `21. Existing Repository Direction` connect `main` to `MAKE-IT-EZY-HANDOFF.md`?**
-  _High betweenness centrality (0.166) - this node is a cross-community bridge._
+  _Cohesion score 0.027777777777777776 - nodes in this community are weakly interconnected._
+- **Why does `21. Existing Repository Direction` connect `cli/src/index.ts` to `MAKE-IT-EZY-HANDOFF.md`?**
+  _High betweenness centrality (0.164) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `main()` (e.g. with `Builder calls (settled)` and `Phase 4 — Make It Ezy Agent Skill (adapter #1 / approach A)`) actually correct?**
   _`main()` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **Should `Follow-up work plan — proposal only` be split into smaller, more focused modules?**

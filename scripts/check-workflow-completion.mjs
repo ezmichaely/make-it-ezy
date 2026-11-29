@@ -79,7 +79,7 @@ function gitBranch(repoRoot) {
   }
 }
 
-function currentBranch(repoRoot) {
+export function currentBranch(repoRoot) {
   return process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || gitBranch(repoRoot);
 }
 

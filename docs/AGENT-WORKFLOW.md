@@ -131,7 +131,22 @@ A task is not fully delivered merely because code/tests pass locally. Unless an 
 
 ### Machine-readable completion evidence
 
-A task with repository changes is not complete until a tracked `.ezy/workflow-completed.json` artifact is added. The artifact is **not** an Ezy handoff, not a fake `/ezy` invocation, not a `Phase 9` outcome `PASS`, and not a telemetry event. The host agent records actual completion after `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN`; CI independently reruns verification and enforces the minimum contract.
+A task with repository changes is not complete until a tracked `.ezy/workflow-completed.json` artifact is added. The artifact is **not** an Ezy handoff, not a fake `/ezy` invocation, not a `Phase 9` outcome `PASS`, and not a telemetry event. The host agent must invoke the repository completion helper **only after** `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN` have actually been completed; the helper cannot infer workflow completion merely because it was invoked. CI independently reruns verification and enforces the minimum contract.
+
+Ordering (avoid self-reference):
+
+```text
+workflow completed
+→ run pnpm workflow:complete --task "<task identity>"  (or WORKFLOW_TASK=...; --repo <path> optional)
+→ .ezy/workflow-completed.json generated
+→ run pnpm check:ci as final verification  (pnpm check + pnpm audit --prod --audit-level=high + pnpm workflow:check; pnpm check:ci does NOT generate the artifact)
+→ pnpm workflow:check validates generated artifact before committing
+→ include artifact in final commit
+→ push task branch
+→ CI validates submitted repository independently; CI does NOT generate artifact
+```
+
+`pnpm workflow:complete` (`scripts/workflow-complete.mjs`) determines current branch when possible (`git rev-parse --abbrev-ref HEAD`, `GITHUB_HEAD_REF`, `GITHUB_REF_NAME`; rejects `HEAD`), derives canonical `workflowName`, `workflow`, `version`, `status`, generates `completedAt`, writes only `.ezy/workflow-completed.json`, preserves unrelated `.ezy` data, validates result, refuses missing task/branch or invalid generated context, and does not run `Ezy`, CI, tests, or infer completion. `workflow-completed.json` must not be required before generating it.
 
 Minimal schema:
 
@@ -147,9 +162,7 @@ Minimal schema:
 }
 ```
 
-`workflowName` must be exactly `AGENTS.md + docs/AGENT-WORKFLOW.md`; `workflow` must contain exactly those eight stages in order; `status` must be `completed`; `completedAt` must be a valid timestamp; `task` and `branch` must be non-empty; `branch` must match current branch context when Git/`GITHUB_HEAD_REF`/`GITHUB_REF_NAME` can establish it. The artifact contains only what proves process completion; verification evidence remains `pnpm check:ci` + CI/CodeQL + tests + docs sync, not asserted by the artifact. `.ezy/brief.json` and `.ezy/brain.json` do not satisfy this requirement. `Ezy` invocation is separate; `Ezy` does not create or verify this artifact.
-
-`pnpm workflow:check` validates `.ezy/workflow-completed.json`. `.gitignore` ignores `.ezy/*` except this artifact. CI job `workflow-completion` runs `node scripts/check-workflow-completion.mjs`. `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`. PR template checkboxes/prose are not machine-readable proof. This is not a new `ezy verify`, `lifecycle` wiring, `Phase 9`, `SharedEvidenceEvent`, telemetry, or `WorkflowReceipt` subsystem.
+`workflowName` must be exactly `AGENTS.md + docs/AGENT-WORKFLOW.md`; `workflow` must contain exactly those eight stages in order; `status` must be `completed`; `completedAt` must be a valid timestamp; `task` and `branch` must be non-empty; `branch` must match current branch context when Git/`GITHUB_HEAD_REF`/`GITHUB_REF_NAME` can establish it. `pnpm workflow:complete` generates this schema; hand-authoring is not required but CI validates the submitted file regardless. The artifact contains only what proves process completion; verification evidence remains `pnpm check:ci` + CI/CodeQL + tests + docs sync, not asserted by the artifact. `.ezy/brief.json` and `.ezy/brain.json` do not satisfy this requirement. `Ezy` invocation is separate; `Ezy` does not create or verify this artifact. `pnpm workflow:check` validates `.ezy/workflow-completed.json`. `.gitignore` ignores `.ezy/*` except this artifact. CI job `workflow-completion` runs `node scripts/check-workflow-completion.mjs`. `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`. PR template checkboxes/prose are not machine-readable proof. This is not a new `ezy verify`, `lifecycle` wiring, `Phase 9`, `SharedEvidenceEvent`, telemetry, or `WorkflowReceipt` subsystem.
 
 **Blocked / unresolved tasks**
 

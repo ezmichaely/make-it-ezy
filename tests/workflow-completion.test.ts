@@ -1,4 +1,4 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,6 +9,7 @@ import {
   WORKFLOW_STAGES,
   validateWorkflowCompletion,
 } from "../scripts/check-workflow-completion.mjs";
+import { completeWorkflow } from "../scripts/workflow-complete.mjs";
 
 const tempDirs: string[] = [];
 
@@ -37,39 +38,90 @@ describe("workflow completion evidence", () => {
     expect(validateWorkflowCompletion(validEvidence)).toEqual({ ok: true, errors: [] });
   });
 
-  it("rejects missing, malformed, incomplete, or wrong-workflow evidence", () => {
-    expect(validateWorkflowCompletion(null).ok).toBe(false);
-    expect(validateWorkflowCompletion({ ...validEvidence, status: "in-progress" }).ok).toBe(false);
-    expect(validateWorkflowCompletion({ ...validEvidence, workflow: [...WORKFLOW_STAGES].reverse() }).ok).toBe(false);
-    expect(validateWorkflowCompletion({ ...validEvidence, workflowName: "other workflow" }).ok).toBe(false);
-    expect(validateWorkflowCompletion({ ...validEvidence, completedAt: "not a date" }).ok).toBe(false);
+  it("rejects missing task", () => {
     expect(validateWorkflowCompletion({ ...validEvidence, task: "" }).ok).toBe(false);
-    expect(validateWorkflowCompletion({ ...validEvidence, branch: "" }).ok).toBe(false);
-    expect(validateWorkflowCompletion({ ...validEvidence, version: 2 }).ok).toBe(false);
   });
 
-  it("rejects branch context mismatch", () => {
+  it("rejects missing branch", () => {
+    expect(validateWorkflowCompletion({ ...validEvidence, branch: "" }).ok).toBe(false);
+  });
+
+  it("rejects invalid workflow", () => {
+    expect(validateWorkflowCompletion({ ...validEvidence, workflow: [...WORKFLOW_STAGES].reverse() }).ok).toBe(false);
+    expect(validateWorkflowCompletion({ ...validEvidence, workflowName: "other workflow" }).ok).toBe(false);
+    expect(validateWorkflowCompletion({ ...validEvidence, workflow: [...WORKFLOW_STAGES, "EXTRA"] }).ok).toBe(false);
+  });
+
+  it("rejects invalid status", () => {
+    expect(validateWorkflowCompletion({ ...validEvidence, status: "in-progress" }).ok).toBe(false);
+    expect(validateWorkflowCompletion({ ...validEvidence, status: "PASS" }).ok).toBe(false);
+  });
+
+  it("rejects invalid timestamp", () => {
+    expect(validateWorkflowCompletion({ ...validEvidence, completedAt: "not a date" }).ok).toBe(false);
+    expect(validateWorkflowCompletion({ ...validEvidence, completedAt: "" }).ok).toBe(false);
+  });
+
+  it("rejects branch mismatch when branch context is available", () => {
     const result = validateWorkflowCompletion(validEvidence, { branch: "other-branch" });
     expect(result.ok).toBe(false);
     expect(result.errors.some((e) => e.includes("branch must match"))).toBe(true);
   });
 
-  it("fails when the artifact is missing or invalid JSON", () => {
+  it("rejects missing, malformed, or wrong-version evidence", () => {
+    expect(validateWorkflowCompletion(null).ok).toBe(false);
+    expect(validateWorkflowCompletion({ ...validEvidence, version: 2 }).ok).toBe(false);
+
     const repo = makeRepo();
     expect(checkWorkflowCompletion(repo).ok).toBe(false);
-
     const evidenceDir = join(repo, ".ezy");
     mkdirSync(evidenceDir, { recursive: true });
     writeFileSync(join(evidenceDir, "workflow-completed.json"), "{not json", "utf8");
     expect(checkWorkflowCompletion(repo).ok).toBe(false);
   });
 
-  it("reads the tracked artifact location", () => {
+  it("completion helper generates expected artifact and passes validation", () => {
     const repo = makeRepo();
     const evidenceDir = join(repo, ".ezy");
     mkdirSync(evidenceDir, { recursive: true });
-    writeFileSync(join(evidenceDir, "workflow-completed.json"), JSON.stringify(validEvidence), "utf8");
-    expect(checkWorkflowCompletion(repo)).toEqual({ ok: true, errors: [] });
-    expect(WORKFLOW_COMPLETED_PATH).toBe(".ezy/workflow-completed.json");
+    writeFileSync(join(evidenceDir, "brain.json"), JSON.stringify({ version: 1, lastPlan: { outcome: "keep" } }), "utf8");
+    writeFileSync(join(evidenceDir, "brief.json"), JSON.stringify({ keep: true }), "utf8");
+
+    const result = completeWorkflow({
+      repoRoot: repo,
+      task: "Fix Ezy Bootstrap + Workflow Enforcement",
+      branch: "task/fix-ezy-bootstrap-workflow-enforcement",
+      now: Date.parse("2026-11-29T00:00:00.000Z"),
+    });
+
+    expect(result.evidencePath).toBe(join(repo, WORKFLOW_COMPLETED_PATH));
+    expect(existsSync(result.evidencePath)).toBe(true);
+    expect(JSON.parse(readFileSync(result.evidencePath, "utf8"))).toEqual(result.artifact);
+    expect(result.artifact).toEqual({
+      version: 1,
+      task: "Fix Ezy Bootstrap + Workflow Enforcement",
+      workflowName: WORKFLOW_NAME,
+      workflow: [...WORKFLOW_STAGES],
+      status: "completed",
+      completedAt: "2026-11-29T00:00:00.000Z",
+      branch: "task/fix-ezy-bootstrap-workflow-enforcement",
+    });
+    expect(checkWorkflowCompletion(repo, { branch: result.artifact.branch })).toEqual({ ok: true, errors: [] });
+    expect(readFileSync(join(evidenceDir, "brain.json"), "utf8")).toContain("keep");
+    expect(readFileSync(join(evidenceDir, "brief.json"), "utf8")).toContain("keep");
+  });
+
+  it("completion helper refuses missing or invalid required context", () => {
+    const repo = makeRepo();
+    expect(() => completeWorkflow({ repoRoot: repo, task: "", branch: "task/example" })).toThrow(/task is required/);
+    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "" })).toThrow(/branch is required/);
+    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "HEAD" })).toThrow(/branch is required/);
+  });
+
+  it("existing repository behavior remains unaffected when artifact is valid", () => {
+    const repo = makeRepo();
+    completeWorkflow({ repoRoot: repo, task: "example", branch: "task/example" });
+    expect(checkWorkflowCompletion(repo, { branch: "task/example" }).ok).toBe(true);
+    expect(checkWorkflowCompletion(repo, { branch: "other" }).ok).toBe(false);
   });
 });
