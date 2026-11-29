@@ -8,7 +8,7 @@ Do not start here. Start with [`AGENTS.md`](../../AGENTS.md), then
 [`docs/STATUS.md`](../STATUS.md), [`docs/PRODUCT-DIRECTION.md`](../PRODUCT-DIRECTION.md),
 [`docs/ROADMAP.md`](../ROADMAP.md), [`docs/MVP-SPECIFICATION.md`](../MVP-SPECIFICATION.md),
 current architecture, and accepted decisions. For active work, follow
-[`docs/EXECUTION-PLAN.md`](../EXECUTION-PLAN.md).
+historical execution records only (`docs/archive/EXECUTION-HISTORY.md`).
 
 The canonical current audit lives at
 [`docs/audits/`](../audits/) — **not** in this folder.

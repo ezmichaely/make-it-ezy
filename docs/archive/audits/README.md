@@ -29,7 +29,7 @@ the relevant section below first, then recover the original from git history.
 **Mode:** read-only; build/test/pack/install verified in isolated clone.
 
 **Why it matters:** This is the audit baseline that produced **Tasks 001–015** in
-[`docs/EXECUTION-PLAN.md`](../../EXECUTION-PLAN.md). Task 016 reconciliation must read it
+Historical execution records (`docs/archive/EXECUTION-HISTORY.md`). Task 016 reconciliation must read it
 (from git history) when comparing the batch outcome against the baseline.
 
 ### Verdict (OPUS)
@@ -61,7 +61,7 @@ the relevant section below first, then recover the original from git history.
 ### OPUS master TODO (historical)
 
 The OPUS audit proposed a larger Phase 0–8 plan. The repo did **not** adopt it as-is. The
-canonical audit and `docs/EXECUTION-PLAN.md` reduced it to the current 001–016 batch. Do not
+canonical audit reduced it to the current 001–016 batch. Do not
 re-open the larger OPUS plan without a new decision.
 
 ---
@@ -161,7 +161,7 @@ current handoff as historical audit evidence.
 - **Removed on 2026-11-27:** the 7 individual audit files above. Full text remains in git history.
 - **Also removed earlier:** `convo-qwen3-span-notes.md` (generated artifact; broken source refs).
 - **Kept active:** [`docs/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`](../../audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md) — the only current audit.
-- **Execution authority:** [`docs/EXECUTION-PLAN.md`](../../EXECUTION-PLAN.md). Audits are evidence, not work orders.
+- **Execution authority:** none in docs; current work comes from explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR. Audits are evidence, not work orders.
 
 ## Reading rule
 

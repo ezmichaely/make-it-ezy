@@ -3,7 +3,7 @@
 > **Status:** historical implementation plans. Completed or superseded. Not authority, not a work order.
 
 These are the task-by-task plans that built Phases 2–8. They are kept as the "how it was built"
-record. Current work is driven by [`docs/EXECUTION-PLAN.md`](../../EXECUTION-PLAN.md).
+record. Current work is driven by explicit user instruction, accepted decisions, approved roadmap items, approved micro-tasks, or active/approved GitHub tasks/PRs.
 
 ## Index
 
@@ -20,7 +20,7 @@ record. Current work is driven by [`docs/EXECUTION-PLAN.md`](../../EXECUTION-PLA
 | [`superpowers/2026-11-18-phase8-launch.md`](./superpowers/2026-11-18-phase8-launch.md) | 8 | Early launch plan for publishing two packages. Superseded by shipped single-package `make-it-ezy` distribution; kept for history. |
 | [`2026-11-18-broker-workflow.md`](./superpowers/2026-11-18-broker-workflow.md) | 8 | Broker workflow implementation plan. First slice shipped; kept for history. |
 | [`2026-11-28-builder-graphify-cli-install.md`](./superpowers/2026-11-28-builder-graphify-cli-install.md) | — | Builder-only graphify CLI auto-install plan. Implemented; kept for history. |
-| [`FOLLOW-UP-WORK-PLAN-2026-11-25.md`](./FOLLOW-UP-WORK-PLAN-2026-11-25.md) | — | **Proposal only — nothing was started.** Superseded by the canonical audit and `docs/EXECUTION-PLAN.md`. |
+| [`FOLLOW-UP-WORK-PLAN-2026-11-25.md`](./FOLLOW-UP-WORK-PLAN-2026-11-25.md) | — | **Proposal only — nothing was started.** Superseded by the canonical audit. |
 
 ## Reading rule
 
@@ -28,6 +28,6 @@ These describe how shipped behavior was built. They are not a queue. Do not reop
 because it still has unchecked boxes — verify the current code and the execution plan first.
 
 Historical files below may contain stale paths or line numbers (for example, references to
-`docs/superpowers/specs/...`, `docs/superpowers/plans/...`, or removed `docs/convo/...`
+`docs/archive/specs/superpowers/...`, `docs/archive/work-plans/superpowers/...`, or removed `docs/convo/...`
 transcripts). Those are provenance artifacts. If a historical path disagrees with the current
 tree, current authority and the current tree win.

@@ -16,17 +16,15 @@ AGENTS.md
   → docs/MVP-SPECIFICATION.md (shipped behavior)
   → accepted decisions in docs/decisions/
   → relevant architecture
-  → docs/EXECUTION-PLAN.md (current work queue)
   → implementation + callers + tests
 ```
 
 In words:
 
-`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → `README.md` → `docs/STATUS.md` + `docs/PRODUCT-DIRECTION.md` → `docs/HOW-IT-WORKS.md` + `docs/ROADMAP.md` + `docs/MVP-SPECIFICATION.md` → accepted decisions → relevant architecture → `docs/EXECUTION-PLAN.md` (current work queue) → implementation + callers + tests.
+`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → `README.md` → `docs/STATUS.md` + `docs/PRODUCT-DIRECTION.md` → `docs/HOW-IT-WORKS.md` + `docs/ROADMAP.md` + `docs/MVP-SPECIFICATION.md` → accepted decisions → relevant architecture → implementation + callers + tests. Current work must come from an explicit user instruction, an accepted decision, an approved roadmap item, an approved micro-task, or an active/approved GitHub task or PR.
 
 - `AGENTS.md` is the first operating guide.
-- `docs/EXECUTION-PLAN.md` is the current work queue; there is **no** `docs/execution/` directory.
-- The execution plan does **not** override `docs/ROADMAP.md` or `docs/MVP-SPECIFICATION.md`.
+- There is **no** `docs/EXECUTION-PLAN.md` and no `docs/execution/` directory. Current work comes from explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task or PR.
 - `docs/STATUS.md` = current state; `docs/PRODUCT-DIRECTION.md` = product direction; `docs/handoff/` = context, not current authority.
 
 Do not start coding before this sequence is complete enough to establish current state.
@@ -118,7 +116,7 @@ A task is not fully delivered merely because code/tests pass locally. Unless an 
 
 1. Verify task acceptance criteria.
 2. Run required tests/checks; for this repo run `pnpm check:ci` before push/PR (and before merge when CI gate applies), inspect output, and do not push red. `pnpm check:ci` includes `pnpm workflow:check` for machine-readable completion evidence.
-3. Synchronize authoritative docs when required. If the task comes from `docs/EXECUTION-PLAN.md`, update its checkbox/status in `docs/EXECUTION-PLAN.md` in the same PR.
+3. Synchronize authoritative docs when required.
 4. Inspect final diff (`git diff`, staged diff, `git status`) and confirm no unrelated changes.
 5. Commit coherent task work; no empty/unrelated commit. Preserve existing commit conventions (Conventional Commits style such as `docs:`, `feat:`, `fix:`, `test:` where used); verify working tree before committing.
 6. Push task branch to remote (`git push -u origin <task-branch>` by default); verify pushed branch contains intended commit(s). Never push normal task work directly to `main`; preserve repository protections.

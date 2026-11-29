@@ -16,11 +16,11 @@ Before changing code, docs, tests, or configuration:
 7. Read `docs/MVP-SPECIFICATION.md` for behavior that is actually shipped.
 8. Read relevant accepted decisions in `docs/decisions/`.
 9. Read the relevant architecture document.
-10. For active work, read `docs/EXECUTION-PLAN.md` (current work queue). There is **no** `docs/execution/` directory; do not look for task files there.
+10. For active work, there is no `docs/EXECUTION-PLAN.md` and no `docs/execution/` directory. Current work must come from an explicit user instruction, an accepted decision, an approved roadmap item, an approved micro-task, or an active/approved GitHub task or PR. Do not infer current work from archived plans, old conversations, branch names, commit messages, or unchecked TODOs.
 11. Read the relevant implementation under `apps/`, `packages/`, or `skills/`.
 12. Read relevant callers and tests before editing behavior.
 
-`docs/EXECUTION-PLAN.md` is the current work queue; it does **not** override `docs/ROADMAP.md` or `docs/MVP-SPECIFICATION.md`. Current phase is `docs/ROADMAP.md`; shipped behavior is `docs/MVP-SPECIFICATION.md`. `docs/handoff/` is context, not current authority. Completed task history is `docs/archive/EXECUTION-HISTORY.md`.
+There is no `docs/EXECUTION-PLAN.md`. Current phase is `docs/ROADMAP.md`; shipped behavior is `docs/MVP-SPECIFICATION.md`. `docs/handoff/` is context, not current authority. Completed task history is `docs/archive/EXECUTION-HISTORY.md`.
 
 Before implementation, you must be able to state:
 

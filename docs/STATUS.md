@@ -71,7 +71,7 @@ Read in this order:
 5. docs/MVP-SPECIFICATION.md
 6. docs/HOW-IT-WORKS.md
 7. accepted decisions in docs/decisions/
-8. docs/EXECUTION-PLAN.md (current work queue; there is no docs/execution/ directory)
+8. Current work: explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR (no `docs/EXECUTION-PLAN.md`)
 
 Then inspect implementation and tests relevant to the current objective.
 

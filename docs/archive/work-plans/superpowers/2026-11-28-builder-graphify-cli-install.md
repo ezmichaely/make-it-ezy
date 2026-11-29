@@ -10,7 +10,7 @@
 
 **Tech Stack:** Node.js >=20 ESM, `node:child_process.spawnSync`, `node:url`, Vitest; optional Python/uv/pipx at runtime; `graphifyy` pip package.
 
-**Spec:** `docs/superpowers/specs/2026-11-28-builder-graphify-cli-install-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-28-builder-graphify-cli-install-design.md`
 
 ## Global Constraints
 

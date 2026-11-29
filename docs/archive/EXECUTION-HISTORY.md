@@ -3,15 +3,16 @@
 > **Status: HISTORICAL. Not current authority. Not a work order. Not an active queue.**
 >
 > This file preserves the completed audit-reconciliation task log that previously lived in
-> `docs/EXECUTION-PLAN.md`. Full task instructions, PRs, commits, and review history
-> remain in git. Current work is owned by `docs/EXECUTION-PLAN.md` (current work queue)
-> and `docs/ROADMAP.md` (phase/status).
+> `docs/EXECUTION-PLAN.md` (now removed). Full task instructions, PRs, commits, and review
+> history remain in git. There is no `docs/EXECUTION-PLAN.md`; current work comes from explicit
+> user instruction, accepted decision, approved roadmap item, approved micro-task, or
+> active/approved GitHub task/PR. Phase/status authority: `docs/ROADMAP.md`.
 
 ## Completed audit-reconciliation tasks
 
-Tasks 001–022 (per `docs/EXECUTION-PLAN.md` history) plus later merged tasks
+Tasks 001–022 (per prior `docs/EXECUTION-PLAN.md` history, now removed) plus later merged tasks
 023, 050–052, release-please/workflow/bootstrap/graphify tasks, and dependabot PR #22.
-Provenance: commits and PRs on `main`; `docs/EXECUTION-PLAN.md` prior revisions;
+Provenance: commits and PRs on `main`; prior `docs/EXECUTION-PLAN.md` revisions (removed);
 `docs/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`.
 
 | Task | Summary | Status |
@@ -44,4 +45,4 @@ Provenance: commits and PRs on `main`; `docs/EXECUTION-PLAN.md` prior revisions;
 ## Reading rule
 
 Do not use this history as a task list or work order. Current phase: `docs/ROADMAP.md`.
-Current shipped behavior: `docs/MVP-SPECIFICATION.md`. Current work: `docs/EXECUTION-PLAN.md`.
+Current shipped behavior: `docs/MVP-SPECIFICATION.md`. Current work: explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR.

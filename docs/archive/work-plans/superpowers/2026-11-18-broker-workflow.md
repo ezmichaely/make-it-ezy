@@ -10,7 +10,7 @@
 
 **Tech Stack:** TypeScript, Node.js, pnpm workspace, existing local + skills.sh discovery.
 
-**Spec:** `docs/superpowers/specs/2026-11-18-broker-orchestrated-skills-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-18-broker-orchestrated-skills-design.md`
 
 ## Implementation status (2026-11-19)
 

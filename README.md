@@ -108,7 +108,7 @@ pnpm ezy next "<outcome>" --local-only
 | One-page current workflow | [`docs/HOW-IT-WORKS.md`](./docs/HOW-IT-WORKS.md) |
 | Current phase | [`docs/ROADMAP.md`](./docs/ROADMAP.md) |
 | Shipped behavior | [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md) |
-| Current work queue | [`docs/EXECUTION-PLAN.md`](./docs/EXECUTION-PLAN.md) |
+| Current work | Explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR (no `docs/EXECUTION-PLAN.md`) |
 | Accepted decisions | [`docs/decisions/`](./docs/decisions/) |
 | Current architecture | [`docs/architecture/ARCHITECTURE.md`](./docs/architecture/ARCHITECTURE.md) |
 | Product intent/trust | [`docs/handoff/MAKE-IT-EZY-HANDOFF.md`](./docs/handoff/MAKE-IT-EZY-HANDOFF.md) (context, not current authority) |

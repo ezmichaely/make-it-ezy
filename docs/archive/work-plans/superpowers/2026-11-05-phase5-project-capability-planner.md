@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript, pnpm, Vitest, existing `@make-it-ezy/core` + `apps/cli` (no new deps).
 
-**Spec:** `docs/superpowers/specs/2026-11-05-phase5-project-capability-planner-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-05-phase5-project-capability-planner-design.md`
 
 ## Global Constraints
 

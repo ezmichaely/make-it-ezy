@@ -13,7 +13,7 @@ Do not start here. Use:
 1. [`AGENTS.md`](../../../AGENTS.md) — agent entry point
 2. [`docs/AGENT-WORKFLOW.md`](../../AGENT-WORKFLOW.md) — working protocol
 3. [`docs/STATUS.md`](../../STATUS.md) — current state
-4. [`docs/EXECUTION-PLAN.md`](../../EXECUTION-PLAN.md) — active queue
+4. (no execution plan) — current work comes from explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR
 5. [`docs/handoff/MAKE-IT-EZY-HANDOFF.md`](../../handoff/MAKE-IT-EZY-HANDOFF.md) — current product intent and trust boundary
 6. [`docs/decisions/`](../../decisions/) — durable decisions
 7. [`docs/architecture/`](../../architecture/) — current architecture

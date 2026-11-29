@@ -9,7 +9,7 @@
 - **Branch:** `analysis/full-scan-reconciliation`
 - **HEAD at audit:** `d4c82f9 audit:collection`
 - **Auditor / consolidator:** `opencode/deepseek-v4.1-flash-free`
-- **Verification basis:** source inspection, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (snapshot counts at audit time), CLI smoke commands, and reconciliation against `docs/EXECUTION-PLAN.md`. (Counts and remaining-task claims below are historical snapshots; re-verify against current `main`.)
+- **Verification basis:** source inspection, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (snapshot counts at audit time), CLI smoke commands. (Counts and remaining-task claims below are historical snapshots; re-verify against current `main`.)
 
 ## 1. Current repository state
 
@@ -105,7 +105,7 @@ These require explicit decisions before implementation. They are not authorized 
 
 ## 6. Relationship to execution plan
 
-- `docs/EXECUTION-PLAN.md` is the active execution queue.
+- There is no `docs/EXECUTION-PLAN.md`; current work comes from explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR.
 - **Tasks 001–015** completed and merged to `main` on 2026-11-28 (PRs #31–#46; current `main` includes release-please PR #25). Task 001 closed as not reproducible/no justified fix. `make-it-ezy@0.1.6` is published; registry metadata and outside-repo install smoke verified.
 - **Task 016** reconciliation completed on 2026-11-28 (execution queue updated; next batch 017–019 created). This was a reconciliation pass, not a full re-audit.
 - **Task 017** reconciliation completed on 2026-11-28: open/fixed sections reconciled against post-015 `main`; no full re-audit and no implementation changes.

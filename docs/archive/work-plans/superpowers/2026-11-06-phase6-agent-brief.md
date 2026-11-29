@@ -8,7 +8,7 @@
 
 **Tech Stack:** TypeScript (ESM, `.js` import suffixes), Node built-ins only, Vitest, pnpm workspace (`packages/core`, `apps/cli`).
 
-**Spec:** `docs/superpowers/specs/2026-11-06-phase6-agent-brief-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-06-phase6-agent-brief-design.md`
 
 ## Global Constraints
 
