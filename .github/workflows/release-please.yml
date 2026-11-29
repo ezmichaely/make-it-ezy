@@ -86,7 +86,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist-pack
           pnpm --filter ./apps/cli pack --pack-destination dist-pack
-          tarball="$(find dist-pack -maxdepth 1 -name 'make-it-ezy-*.tgz' -print -quit)"
+          tarball="$(find "$PWD/dist-pack" -maxdepth 1 -name 'make-it-ezy-*.tgz' -print -quit)"
           if [ -z "$tarball" ]; then
             echo "No tarball produced" >&2
             exit 1
@@ -179,7 +179,7 @@ jobs:
           set -euo pipefail
           mkdir -p dist-pack
           pnpm --filter ./apps/cli pack --pack-destination dist-pack
-          tarball="$(find dist-pack -maxdepth 1 -name 'make-it-ezy-*.tgz' -print -quit)"
+          tarball="$(find "$PWD/dist-pack" -maxdepth 1 -name 'make-it-ezy-*.tgz' -print -quit)"
           if [ -z "$tarball" ]; then
             echo "No tarball produced" >&2
             exit 1
