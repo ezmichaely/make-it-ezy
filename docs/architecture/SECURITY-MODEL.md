@@ -8,10 +8,11 @@ External skills, MCP servers, install scripts, and catalogs are **untrusted** un
 
 | Surface | Behavior |
 |---|---|
-| `doctor` / `analyze` | Local filesystem / PATH only |
+| `analyze` | Local filesystem / PATH only |
+| `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default; `--skip-remote` disables network |
 | `search` / `recommend` / `plan` / `next` | Query skills.sh by default + read local project; **never installs or executes** skills; `--local-only` skips skills.sh lookup |
 | `inspect` | Local skill read + risk notes; remote metadata fetched by default when available; `--local-only` skips remote metadata lookup |
-| `install` | Resolves missing source via skills.sh lookup by default; preview + explicit approval (`--yes` or TTY confirm) before `npx skills add`; `--local-only` skips skills.sh source lookup |
+| `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; preview + explicit approval (`--yes` or TTY confirm) before pinned `npx --yes skills@1.9.1 add`; `--local-only` skips remote source lookup |
 | Agent Skill `ezy` | Must ask before install; must not invent `--yes` |
 
 ## Install gate (Phase 4 — partial)
@@ -21,7 +22,7 @@ Shipped today:
 1. Resolve source + destination  
 2. Show preview (command, path, thin risk notes)  
 3. Require explicit approval  
-4. Install via `npx skills add` into `.agents/skills`
+4. Install via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` into `.agents/skills`
 
 **Not shipped yet (deep verify):** full license/deps/scripts static analysis, Verified vs Unverified badges, trusted-auto allowlist.
 

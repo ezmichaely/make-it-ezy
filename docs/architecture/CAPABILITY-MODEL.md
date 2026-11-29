@@ -5,7 +5,7 @@ Do not collapse everything into “agent.”
 | Concept | Meaning | Product status |
 |---|---|---|
 | Specialist | Logical domain role | Schema later; Agency Agents = STUDY |
-| Capability | Task that must be done | `ezy plan` / `ezy next` — requirements from the agent brief (Phase 6), heuristic fallback otherwise |
+| Capability | Task that must be done | `ezy plan` / `ezy next` — requirements from the agent brief (Phase 6), heuristic fallback otherwise; auto-writes `.ezy/brain.json` machine slice |
 | Skill | Reusable `SKILL.md` knowledge/scripts | Discovery + gated install; Agent Skills format |
 | Tool | Software that acts (CLI, MCP, FFmpeg) | Optional INTEGRATE |
 | Workflow | Ordered process | Superpowers = shipped first-slice contractor (optional, not mandatory); BMAD/gstack = STUDY/OPTIONAL |

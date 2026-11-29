@@ -1,8 +1,10 @@
-# Re-analysis summary — 2026-11-05
+# Re-analysis summary — 2026-11-05 (historical snapshot)
+
+> **Historical evidence only.** Status claims below reflect 2026-11-05. Current phase/status: `docs/ROADMAP.md` (Phase 8) and `docs/STATUS.md`.
 
 ## Verdict
 
-Phase 0 research is now **live-verified for priority projects**. Phase 1 CLI is **done and green**. Next real product work is **Phase 2 discovery** (`ezy search`), not more empty architecture packages.
+Historical: Phase 0 research live-verified; Phase 1 CLI done. Later phases (2–8) shipped. Do not read status lines as current.
 
 ## Repo vs master handoff
 

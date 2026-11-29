@@ -6,7 +6,7 @@
 
 **Architecture:** `brain.ts` mirrors `brief.ts` split: deterministic merge-save for machine fields; `parseAgentSlice` / sanitize for agent JSON; `formatBrainEnrichInstructions` like `formatBriefInstructions`. `planOutcome` → `persistBrainAfterPlan` (merge, don’t wipe `agent`).
 
-**Spec:** [`docs/superpowers/specs/2026-11-17-phase7-project-brain-design.md`](../../specs/superpowers/2026-11-17-phase7-project-brain-design.md)
+**Spec:** [`docs/archive/specs/superpowers/2026-11-17-phase7-project-brain-design.md`](../../specs/superpowers/2026-11-17-phase7-project-brain-design.md)
 
 ## Global constraints
 

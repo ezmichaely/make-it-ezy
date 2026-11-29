@@ -1,3 +1,5 @@
+> **HISTORICAL — archived/moved from active docs. Not current authority; not a work order. Code wins.**
+
 # Builder Graphify CLI Auto-Install Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
@@ -8,7 +10,7 @@
 
 **Tech Stack:** Node.js >=20 ESM, `node:child_process.spawnSync`, `node:url`, Vitest; optional Python/uv/pipx at runtime; `graphifyy` pip package.
 
-**Spec:** `docs/superpowers/specs/2026-11-28-builder-graphify-cli-install-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-28-builder-graphify-cli-install-design.md`
 
 ## Global Constraints
 

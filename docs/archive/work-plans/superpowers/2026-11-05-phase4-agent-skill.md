@@ -6,7 +6,7 @@
 
 **Architecture:** Markdown Agent Skill only; wraps existing CLI. Docs for install into target repos.
 
-**Spec:** `docs/superpowers/specs/2026-11-05-phase4-agent-skill-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-05-phase4-agent-skill-design.md`
 
 ## Task 1 — SKILL.md + docs
 

@@ -27,12 +27,13 @@ Available commands:
 
 ### Network and local-only behavior
 
-| Command | Default network behavior | `--local-only` |
+| Command | Default network behavior | `--local-only` / `--skip-remote` |
 |---|---|---|
-| `doctor`, `analyze`, `brief`, `brain` | Local only | n/a |
-| `search`, `recommend`, `plan`, `next` | Queries skills.sh when available, plus the repo-owned curated pool and local project/skills | Skips remote lookup; curated pool + local skills remain |
-| `inspect` | Reads local skill; fetches remote metadata by default when available | Skips remote metadata lookup |
-| `install` | Resolves missing source via skills.sh lookup by default; `npx skills add` performs the approved install | Skips skills.sh source lookup; approved install still runs |
+| `analyze`, `brief`, `brain` | Local only | n/a |
+| `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default | `--skip-remote` skips remote checks (no network) |
+| `search`, `recommend`, `plan`, `next` | Queries skills.sh + GitHub when available, plus the repo-owned curated pool (`catalog/`) and local project/skills | `--local-only` skips remote lookup; curated pool + local skills remain |
+| `inspect` | Reads local skill; fetches remote metadata via skills.sh by default when available | `--local-only` skips remote metadata lookup |
+| `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; installs via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` after preview + approval | `--local-only` skips remote source lookup; approved install still runs |
 
 Network is the default for discovery/source resolution. `--local-only` keeps lookups local; it does not silently install or execute skills.
 

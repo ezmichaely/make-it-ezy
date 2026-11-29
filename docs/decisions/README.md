@@ -24,6 +24,7 @@ Keep it concise. Do not copy conversations here.
 | Decision | Status |
 |---|---|
 | `DECISION-SINGLE-PACKAGE-DISTRIBUTION.md` | Accepted; matches shipped distribution |
+| `DECISION-AGENT-BOOTSTRAP.md` | Accepted; thin host adapters (Claude/Cursor/Codex/Qwen/OpenCode); no new master document |
 | `DECISION-SHARED-MEMORY-3C.md` | Accepted direction; implementation details remain separate |
 | `DECISION-WINDOWS-SUPPORT.md` | Accepted; focused Windows install-spawn CI verification added; full Windows support not claimed |
 | `DECISION-OPTIONAL-SKILL-SOURCES.md` | Accepted; provider-agnostic, optional skill discovery (Issue #50) |
@@ -31,7 +32,7 @@ Keep it concise. Do not copy conversations here.
 
 ## Precedence
 
-The authoritative source-of-truth hierarchy is [`AGENTS.md`](../AGENTS.md) §2. **This directory does not define a second ordering.**
+The authoritative source-of-truth hierarchy is [`AGENTS.md`](../../AGENTS.md) §2. **This directory does not define a second ordering.**
 
 Scoped notes:
 

@@ -26,7 +26,7 @@ Vendored builder skills: see [`docs/BUILDER-SKILLS.md`](./docs/BUILDER-SKILLS.md
 
 ## Scope
 
-Prefer thin, tested slices with a short design under `docs/superpowers/specs/` when behavior changes.
+Prefer thin, tested slices with a short design under `docs/archive/specs/superpowers/` (or a new `docs/superpowers/specs/` directory created as needed; completed designs move to `docs/archive/specs/superpowers/`) when behavior changes. That area is builder/proposal space, not current product authority. There is no standing `docs/superpowers/` directory in the repository.
 
 ## Shipping a roadmap phase (doc sync)
 

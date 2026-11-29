@@ -4,7 +4,7 @@
 >
 > **Status:** Historical/contextual reference only. This file is **not** a source of truth and is **not** a work order.
 >
-> **Current authority:** Start with [../../AGENTS.md](../../AGENTS.md), then follow the repository source-of-truth hierarchy.
+> **Current authority:** Start with [../../AGENTS.md](../../AGENTS.md), then follow the repository source-of-truth hierarchy. The reading order in this file is historical; `AGENTS.md` §1-§2 is authoritative.
 
 ## Why This Exists
 

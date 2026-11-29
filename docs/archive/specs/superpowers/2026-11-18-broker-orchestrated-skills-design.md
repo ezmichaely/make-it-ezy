@@ -1,3 +1,5 @@
+> **HISTORICAL — archived/moved from active docs. Not current authority; not a work order. Code wins.**
+
 # Broker-Orchestrated Skills Design
 
 **Status:** Approved (first slice landed in core + adapter — dogfood with `ezy next`)  
@@ -117,7 +119,7 @@ Several open questions can be settled during the remaining handoff/adapter work 
 
 ## Implementation status vs plan (2026-11-19)
 
-Compared to [`2026-11-18-broker-workflow.md`](../archive/plans/2026-11-18-broker-workflow.md):
+Compared to [`2026-11-18-broker-workflow.md`](../../work-plans/superpowers/2026-11-18-broker-workflow.md):
 
 | Slice | Spec intent | Code / docs (this repo, `feat/phase8-launch`) |
 |-------|-------------|-----------------------------------------------|

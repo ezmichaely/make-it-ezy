@@ -6,7 +6,7 @@
 
 **Architecture:** Core builds `InstallPreview` + runs injectable `npx skills add`. CLI resolves candidates (name / plan / recommend), arrow-selects on TTY, requires `--yes` or confirm, then installs.
 
-**Spec:** `docs/superpowers/specs/2026-11-05-phase4-install-design.md`
+**Spec:** `docs/archive/specs/superpowers/2026-11-05-phase4-install-design.md`
 
 ## Task 1 — core install preview + runner
 

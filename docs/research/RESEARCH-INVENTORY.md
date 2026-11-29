@@ -18,7 +18,11 @@ Decision vocabulary: **BUILD | REUSE | INTEGRATE | STUDY | OPTIONAL | IGNORE**
 
 ## Captured corpus
 
-The 224 MB SkillEvaluator capture lives in [`../skill-scan/`](../skill-scan/) and is **research evidence, not a product catalog**. What to keep in the repository and what to move out is proposed in [`SKILL-SCAN-CORPUS-PLAN.md`](./SKILL-SCAN-CORPUS-PLAN.md) (nothing moved yet).
+The SkillEvaluator capture was removed from the active tree on 2026-11-25 (see
+[`../skill-scan/README.md`](../skill-scan/README.md) and
+[`SKILL-SCAN-CORPUS-PLAN.md`](./SKILL-SCAN-CORPUS-PLAN.md), status: implemented). Only distilled
+findings/workbook remain; large generated output is ignored. This directory is **research evidence,
+not a product catalog**. Historical statements in this file about "nothing moved yet" are stale.
 
 ## Skill ecosystem
 

@@ -15,5 +15,11 @@ Use this area for:
 Do not put temporary implementation tasks or raw conversation transcripts here.
 
 Key current documents:
-- [Architecture Explained](./ARCHITECTURE-EXPLAINED.md)
+- [Architecture](./ARCHITECTURE.md)
+- [Capability Model](./CAPABILITY-MODEL.md)
+- [Security Model](./SECURITY-MODEL.md)
+- [Integration Strategy](./INTEGRATION-STRATEGY.md)
 - [Shared Evidence & Learning](./SHARED-EVIDENCE-LEARNING.md)
+- [Future Ecosystem](./FUTURE-ECOSYSTEM.md) (compass, not shipped)
+
+`ARCHITECTURE-EXPLAINED.md` was archived to `docs/archive/ARCHITECTURE-EXPLAINED.md`.
