@@ -28,7 +28,7 @@ HOST AGENT EXECUTES
 verification (later Phase 9)
 ```
 
-The host agent, not Ezy, performs specialist work and edits the repository.
+The host agent, not Ezy, performs specialist work and edits the repository. Host repository workflow completion is recorded separately as `.ezy/workflow-completed.json` and checked by `pnpm workflow:check` + CI; Ezy does not execute work or verify `Phase 9` outcomes.
 
 ## Current runtime
 
@@ -51,7 +51,7 @@ Current planner path:
 
 `analyze → requirements → search → select → plan → handoff`
 
-`packages/core/src/lifecycle.ts` is **not** the controlling runtime pipeline. It contains exported boundary contracts that are unit-tested but not called by the CLI/planner.
+`packages/core/src/lifecycle.ts` is **not** the controlling runtime pipeline. It contains exported boundary contracts that are unit-tested but not called by the CLI/planner. `.ezy/workflow-completed.json` is repository-process evidence for CI, not a replacement `packages/core` lifecycle or `Phase 9`.
 
 ## Two layers
 

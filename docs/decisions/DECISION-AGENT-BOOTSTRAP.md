@@ -7,11 +7,13 @@ Status: Accepted
 
 Bootstrap is handled by thin host-specific adapter files that point to the canonical `AGENTS.md` + `docs/AGENT-WORKFLOW.md`. There is no new master document and no duplicated product truth.
 
-- Claude Code: `CLAUDE.md`
-- Cursor: `.cursor/rules/make-it-ezy.mdc`
-- Codex / Qwen Code: native `AGENTS.md` discovery
+- Claude Code: `CLAUDE.md` with `@AGENTS.md` and `@docs/AGENT-WORKFLOW.md` imports
+- Cursor: `.cursor/rules/make-it-ezy.mdc` with `alwaysApply: true`, plus native `AGENTS.md`
+- Codex: native `AGENTS.md` discovery (instruction chain; `AGENTS.override.md` can override; size-limited)
+- Qwen Code: native `AGENTS.md` discovery; no duplicated `QWEN.md`; `.qwen/rules` optional only when needed
+- OpenCode: native `AGENTS.md` discovery; `CLAUDE.md` fallback only when no `AGENTS.md`; `instructions` optional; no duplicated adapter
 
-Hosts that cannot guarantee automatic bootstrap are documented as best-effort; adapters remain the strongest practical fallback.
+Hosts that cannot guarantee automatic bootstrap are documented as best-effort; adapters remain the strongest practical fallback. Reaching canonical rules is not proof of compliance; `.ezy/workflow-completed.json` + `pnpm workflow:check` + CI is the minimum machine-readable completion contract, not a universal session hook.
 
 ## Rationale
 

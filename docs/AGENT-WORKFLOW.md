@@ -119,15 +119,37 @@ Branch-per-task does **not** imply automatic merge. Merging is a separate explic
 A task is not fully delivered merely because code/tests pass locally. Unless an exception below applies, once acceptance criteria are genuinely met:
 
 1. Verify task acceptance criteria.
-2. Run required tests/checks; for this repo run `pnpm check:ci` before push/PR (and before merge when CI gate applies), inspect output, and do not push red.
+2. Run required tests/checks; for this repo run `pnpm check:ci` before push/PR (and before merge when CI gate applies), inspect output, and do not push red. `pnpm check:ci` includes `pnpm workflow:check` for machine-readable completion evidence.
 3. Synchronize authoritative docs when required. If the task comes from `docs/EXECUTION-PLAN.md`, update its checkbox/status in `docs/EXECUTION-PLAN.md` in the same PR.
 4. Inspect final diff (`git diff`, staged diff, `git status`) and confirm no unrelated changes.
 5. Commit coherent task work; no empty/unrelated commit. Preserve existing commit conventions (Conventional Commits style such as `docs:`, `feat:`, `fix:`, `test:` where used); verify working tree before committing.
 6. Push task branch to remote (`git push -u origin <task-branch>` by default); verify pushed branch contains intended commit(s). Never push normal task work directly to `main`; preserve repository protections.
 7. Create PR targeting `main` automatically after genuine completion. Do not require separate user requests for push, PR creation, or PR summary. PR title/body must be generated from actual implementation and verification, not assumptions/task text alone.
-8. PR must include: clear task-specific title; concise summary; **Before/Now** (what behavior/result changed); why; important files/areas; tests/verification; known limitations; task completion status. Add **Before/Now** to the established PR structure; do not replace existing sections. Do not claim a bug is fixed without evidence + acceptance.
+8. PR must include: clear task-specific title; concise summary; **Before/Now** (what behavior/result changed); why; important files/areas; tests/verification; known limitations; task completion status. Add **Before/Now** to the established PR structure; do not replace existing sections. Do not claim a bug is fixed without evidence + acceptance. PR text/checkboxes are explanation; `.ezy/workflow-completed.json` is the machine-readable completion evidence.
 9. Report PR number + URL; branch; commit SHA(s); PR title; **Before/Now**; summary; tests; known limitations; stop/wait for user review/merge.
 10. **Do not merge** unless explicitly authorized. Creating PR is agent responsibility; merging is not. Stop at PR.
+
+### Machine-readable completion evidence
+
+A task with repository changes is not complete until a tracked `.ezy/workflow-completed.json` artifact is added. The artifact is **not** an Ezy handoff, not a fake `/ezy` invocation, not a `Phase 9` outcome `PASS`, and not a telemetry event. The host agent records actual completion after `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN`; CI independently reruns verification and enforces the minimum contract.
+
+Minimal schema:
+
+```json
+{
+  "version": 1,
+  "task": "short task identity",
+  "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
+  "workflow": ["READ", "VERIFY", "CLASSIFY", "PLAN", "CHANGE", "TEST", "SYNC_DOCS", "VERIFY_AGAIN"],
+  "status": "completed",
+  "completedAt": "2026-11-29T00:00:00.000Z",
+  "branch": "task/example"
+}
+```
+
+`workflowName` must be exactly `AGENTS.md + docs/AGENT-WORKFLOW.md`; `workflow` must contain exactly those eight stages in order; `status` must be `completed`; `completedAt` must be a valid timestamp; `task` and `branch` must be non-empty; `branch` must match current branch context when Git/`GITHUB_HEAD_REF`/`GITHUB_REF_NAME` can establish it. The artifact contains only what proves process completion; verification evidence remains `pnpm check:ci` + CI/CodeQL + tests + docs sync, not asserted by the artifact. `.ezy/brief.json` and `.ezy/brain.json` do not satisfy this requirement. `Ezy` invocation is separate; `Ezy` does not create or verify this artifact.
+
+`pnpm workflow:check` validates `.ezy/workflow-completed.json`. `.gitignore` ignores `.ezy/*` except this artifact. CI job `workflow-completion` runs `node scripts/check-workflow-completion.mjs`. `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`. PR template checkboxes/prose are not machine-readable proof. This is not a new `ezy verify`, `lifecycle` wiring, `Phase 9`, `SharedEvidenceEvent`, telemetry, or `WorkflowReceipt` subsystem.
 
 **Blocked / unresolved tasks**
 

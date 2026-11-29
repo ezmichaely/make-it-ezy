@@ -118,6 +118,18 @@ Current:
 - safe user-controlled installation;
 - recommendation evidence/review-state work only where actually implemented.
 
+## Repository workflow completion evidence
+
+Shipped for repository maintenance:
+
+- tracked `.ezy/workflow-completed.json`;
+- `version: 1`, `task`, `workflowName`, ordered `workflow`, `status: "completed"`, `completedAt`, `branch`;
+- `pnpm workflow:check` (`scripts/check-workflow-completion.mjs`);
+- `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`;
+- CI `workflow-completion` validates the artifact and matching branch context.
+
+This proves repository-workflow process completion, not `Phase 9` outcome verification, not `Ezy` execution, and not `packages/core/src/lifecycle.ts` being wired. `.ezy/brief.json`, `.ezy/brain.json`, `ezy next`, PR prose, and PR checkboxes do not substitute. `Ezy` remains decide/route; host executes; verification proves outcome separately.
+
 ## Lifecycle contracts
 
 `packages/core/src/lifecycle.ts` contains exported contracts for intent intake, skill evaluation, composition, outcome evaluation, evidence aggregation, and improvement proposals.
