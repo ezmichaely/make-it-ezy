@@ -67,6 +67,12 @@ describe("workflow completion evidence", () => {
     expect(result.ok).toBe(false);
     expect(result.errors.some((e) => e.includes("branch must match"))).toBe(true);
   });
+  it("accepts inherited evidence on integration and bot branches", () => {
+    for (const branch of ["main", "master", "HEAD", "dependabot/npm_and_yarn/foo", "release-please--branches--main--components--make-it-ezy"]) {
+      const result = validateWorkflowCompletion(validEvidence, { branch });
+      expect(result.ok).toBe(true);
+    }
+  });
 
   it("rejects missing, malformed, or wrong-version evidence", () => {
     expect(validateWorkflowCompletion(null).ok).toBe(false);
