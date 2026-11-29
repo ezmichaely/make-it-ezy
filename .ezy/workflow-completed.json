@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "docs reconciliation: Make It Ezy documentation system",
+  "task": "Consolidate release publishing into release-please workflow",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-11-29T09:09:45.184Z",
-  "branch": "task/docs-reconciliation"
+  "completedAt": "2026-11-29T10:20:41.970Z",
+  "branch": "task/release-publish-in-release-please"
 }
