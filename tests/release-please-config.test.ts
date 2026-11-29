@@ -26,15 +26,15 @@ const cliPackage = readJson("apps/cli/package.json") as PackageJson;
 const corePackage = readJson("packages/core/package.json") as PackageJson;
 
 describe("release-please configuration", () => {
-  it("tracks exactly one release component: apps/cli", () => {
-    expect(Object.keys(config.packages)).toEqual(["apps/cli"]);
-    expect(Object.keys(manifest)).toEqual(["apps/cli"]);
+  it("tracks exactly one product-level release component at the repository root", () => {
+    expect(Object.keys(config.packages)).toEqual(["."]);
+    expect(Object.keys(manifest)).toEqual(["."]);
   });
 
-  it("declares repo-root extra-files so the release updates root and core package.json", () => {
-    const extraFiles = config.packages["apps/cli"]?.["extra-files"] ?? [];
+  it("declares repo-root extra-files so the release updates CLI and core package.json", () => {
+    const extraFiles = config.packages["."] ? config.packages["."]["extra-files"] ?? [] : [];
     expect(extraFiles).toEqual(
-      expect.arrayContaining(["/package.json", "/packages/core/package.json"]),
+      expect.arrayContaining(["/apps/cli/package.json", "/packages/core/package.json"]),
     );
     // release-please treats a leading "/" as repo-root-relative; the files
     // must exist there or the update would be silently skipped.
@@ -46,7 +46,7 @@ describe("release-please configuration", () => {
   it("keeps manifest and all three package versions in lockstep", () => {
     expect(cliPackage.version).toBe(rootPackage.version);
     expect(cliPackage.version).toBe(corePackage.version);
-    expect(manifest["apps/cli"]).toBe(cliPackage.version);
+    expect(manifest["."]).toBe(rootPackage.version);
   });
 
   it("keeps the root and core packages private; only the CLI is releasable", () => {
