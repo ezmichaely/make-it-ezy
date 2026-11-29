@@ -3,6 +3,12 @@ name: Publish
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag to publish (for example v0.1.7)"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -15,7 +21,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Resolve release ref
+        id: release
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+          EVENT_TAG: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$EVENT_TAG"
+          fi
+          if [ -z "$tag" ]; then
+            echo "Release tag is required" >&2
+            exit 1
+          fi
+          case "$tag" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *)
+              echo "Unexpected release tag: $tag" >&2
+              exit 1
+              ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.release.outputs.tag }}
 
       - uses: pnpm/action-setup@v4
 
@@ -32,14 +66,16 @@ jobs:
         run: pnpm build
 
       - name: Verify package metadata
+        env:
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: |
           set -euo pipefail
           cd apps/cli
           name="$(node -p "require('./package.json').name")"
           version="$(node -p "require('./package.json').version")"
-          tag="${GITHUB_REF_NAME#v}"
+          tag="${RELEASE_TAG#v}"
           echo "package: $name@$version"
-          echo "release tag: $GITHUB_REF_NAME (version $tag)"
+          echo "release tag: $RELEASE_TAG (version $tag)"
           if [ "$name" != "make-it-ezy" ]; then
             echo "Unexpected package name: $name" >&2
             exit 1
@@ -50,6 +86,7 @@ jobs:
           fi
 
       - name: Pack
+        id: pack
         run: |
           set -euo pipefail
           mkdir -p dist-pack
@@ -60,12 +97,10 @@ jobs:
             exit 1
           fi
           echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
-          # smoke the packed CLI
           smoke="$(mktemp -d)"
           npm install -g --prefix "$smoke" "$tarball"
           export PATH="$smoke/bin:$PATH"
           ezy --help
-        id: pack
 
       - name: Publish to npm
         run: npm publish "${{ steps.pack.outputs.tarball }}" --access public
@@ -77,7 +112,6 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          # GitHub Packages requires a scoped package name
           work="$(mktemp -d)"
           tar -xzf "${{ steps.pack.outputs.tarball }}" -C "$work"
           cd "$work/package"
