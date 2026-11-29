@@ -60,7 +60,15 @@ export function validateWorkflowCompletion(raw, context = {}) {
   }
   if (!isNonEmptyString(raw.branch)) {
     errors.push("branch must be a non-empty string");
-  } else if (context.branch && context.branch !== "HEAD" && raw.branch !== context.branch) {
+  } else if (
+    context.branch &&
+    context.branch !== "HEAD" &&
+    context.branch !== "main" &&
+    context.branch !== "master" &&
+    !context.branch.startsWith("dependabot/") &&
+    !context.branch.startsWith("release-please") &&
+    raw.branch !== context.branch
+  ) {
     errors.push(`branch must match current branch "${context.branch}"`);
   }
 

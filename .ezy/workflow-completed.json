@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Decouple skill discovery + curated pool + doctor source health (#50 #52)",
+  "task": "Exempt integration/bot branches from workflow branch check",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-11-29T06:45:15.451Z",
-  "branch": "task/050-052-skill-sources-doctor"
+  "completedAt": "2026-11-29T07:42:24.501Z",
+  "branch": "task/fix-workflow-branch-exemption"
 }
