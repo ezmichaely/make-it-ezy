@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "task": "Tighten PR #64 Workflow Completion Evidence",
+  "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
+  "workflow": [
+    "READ",
+    "VERIFY",
+    "CLASSIFY",
+    "PLAN",
+    "CHANGE",
+    "TEST",
+    "SYNC_DOCS",
+    "VERIFY_AGAIN"
+  ],
+  "status": "completed",
+  "completedAt": "2026-11-29T02:01:00.993Z",
+  "branch": "task/fix-ezy-bootstrap-workflow-enforcement"
+}
