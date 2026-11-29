@@ -1,6 +1,6 @@
 # Release Publishing
 
-Automated publishing is triggered only by a published GitHub Release (see `.github/workflows/publish.yml`). Normal PRs/merges to `main` do not publish.
+Publishing is integrated into the Release Please workflow (`.github/workflows/release-please.yml`). A normal merge to `main` does not publish by itself; publishing happens only when Release Please creates a new root release.
 
 ## Flow
 
@@ -8,12 +8,20 @@ Automated publishing is triggered only by a published GitHub Release (see `.gith
 2. Release Please (`.github/workflows/release-please.yml`) opens/updates a Release PR.
 3. Maintainer merges the Release PR.
 4. Release Please creates the version, tag, and GitHub Release.
-5. The `Publish` workflow runs on `release: published`, builds, packs, verifies version/tag match, then publishes to npm and GitHub Packages.
+5. In the same workflow run, the `publish` job runs only when a release was created. It checks out that exact tag, builds, packs, verifies that the CLI version matches the release tag, then publishes to npm and GitHub Packages.
+
+GitHub intentionally does not start a separate workflow for `release: published` when the release is created with the built-in `GITHUB_TOKEN`. Integrating publishing into the Release Please workflow avoids that missing trigger.
+
+## Manual retry
+
+If publishing fails, rerun the failed `publish` job from the GitHub Actions run for that Release Please execution. The job is gated on the release created in that same run, so it can retry without creating another release.
+
+Do not create a second release just to retry publishing.
 
 ## Required configuration
 
 - Repository secret `NPM_TOKEN`: npm automation token with publish rights for `make-it-ezy` (or configure npm trusted publishing/OIDC and remove the token).
-- `GITHUB_TOKEN` is provided automatically; the workflow needs `packages: write` (declared in the workflow).
+- `GITHUB_TOKEN` is provided automatically; the workflow needs `packages: write` for GitHub Packages (declared on the `publish` job).
 - Package metadata: `apps/cli/package.json` name `make-it-ezy`, version must match the release tag.
 - GitHub Packages publishes under the scoped name `@ezmichaely/make-it-ezy`.
 
