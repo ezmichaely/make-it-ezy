@@ -119,7 +119,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
+          printf "//npm.pkg.github.com/:_authToken=%s\n" "${NODE_AUTH_TOKEN}" >> "${NPM_CONFIG_USERCONFIG}"
           work="$(mktemp -d)"
           tar -xzf "${{ steps.pack.outputs.tarball }}" -C "$work"
           cd "$work/package"
@@ -224,7 +224,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
+          printf "//npm.pkg.github.com/:_authToken=%s\n" "${NODE_AUTH_TOKEN}" >> "${NPM_CONFIG_USERCONFIG}"
           work="$(mktemp -d)"
           tar -xzf "${{ steps.pack.outputs.tarball }}" -C "$work"
           cd "$work/package"
