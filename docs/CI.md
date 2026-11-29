@@ -33,19 +33,20 @@ Before push/PR, follow root [`AGENTS.md`](../AGENTS.md) and [`skills/ci-before-p
 
 ## Releases & changelog
 
-On every push to `main`, [release-please](https://github.com/googleapis/release-please) opens/updates a release PR for the single public CLI package:
+On every push to `main`, [release-please](https://github.com/googleapis/release-please) opens/updates a single release PR for the product (root component `.`):
 
 - package: `make-it-ezy`
 - install: `npm install --global make-it-ezy`
 - executable: `ezy`
-- version/tag model: `make-it-ezy@X.Y.Z` / `vX.Y.Z`
-- changelog: `CHANGELOG.md` (root product changelog)
+- npm package version: `make-it-ezy@X.Y.Z`; git tag: `vX.Y.Z` (`include-component-in-tag: false`)
+- changelog: `CHANGELOG.md` (root product changelog; single changelog — do not keep `apps/cli/CHANGELOG.md`)
+- version lockstep: root + `apps/cli/package.json` + `packages/core/package.json` + `.release-please-manifest.json`
 
-Release Please is responsible for the version bump, changelog, tag, and GitHub Release. It does **not** publish to npm by itself.
+Release Please is responsible for the version bump, changelog, tag, and GitHub Release. Publishing to npm and GitHub Packages is **automated** by `.github/workflows/publish.yml` on `release: published` (build, pack, version/tag check, `npm publish`, GitHub Packages `@ezmichaely/make-it-ezy`); it requires the `NPM_TOKEN` secret and a maintainer merging the Release PR. See `docs/RELEASE-PUBLISHING.md`.
 
 The root workspace remains private. `packages/core` is an internal private workspace package and is bundled into the published CLI, so users do not install it separately.
 
-Publishing to npm is an explicit maintainer action and is not run automatically by the current release workflow.
+Workflow completion evidence (`.ezy/workflow-completed.json`) is branch-exempt on `main`/`master`/`HEAD`/`dependabot/*`/`release-please*`; see `scripts/check-workflow-completion.mjs`.
 
 ## Not included (paid / optional)
 

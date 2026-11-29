@@ -67,7 +67,7 @@ Build-layer tools are not automatically product runtime dependencies.
 - `apps/cli`: `doctor`, `analyze`, `search`, `inspect`, `recommend`, `brief`, `brain`, `plan`, `next`, `install`
 - `packages/core`: current planning/discovery/install/handoff implementation
 - `skills/ezy`: end-user host-agent adapter
-- `catalog/`: reserved; not a complete catalog
+- `catalog/`: repo-owned curated local skill pool (`loadCuratedSkills`); not a remote registry; not a complete catalog
 - lifecycle contracts: internal boundary only
 
 ## Architectural principles

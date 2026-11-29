@@ -1,6 +1,8 @@
+> **HISTORICAL — archived/moved from active docs. Not current authority; not a work order. Code wins.**
+
 # Make It Ezy — architecture explained (human version)
 
-> **Para kanimo, dili para sa LLM.** Taglish / Bisaya-English explainer. Kung mag-clash ni sa official docs, sundoga ang current hierarchy: [`AGENTS.md`](../../AGENTS.md), [`STATUS.md`](../STATUS.md), [`PRODUCT-DIRECTION.md`](../PRODUCT-DIRECTION.md), [`ROADMAP.md`](../ROADMAP.md), [`MVP-SPECIFICATION.md`](../MVP-SPECIFICATION.md). Technical reference: [`ARCHITECTURE.md`](./ARCHITECTURE.md). This is a human explainer, not an authority.
+> **Para kanimo, dili para sa LLM.** Taglish / Bisaya-English explainer. Kung mag-clash ni sa official docs, sundoga ang current hierarchy: [`AGENTS.md`](../../AGENTS.md), [`STATUS.md`](../STATUS.md), [`PRODUCT-DIRECTION.md`](../PRODUCT-DIRECTION.md), [`ROADMAP.md`](../ROADMAP.md), [`MVP-SPECIFICATION.md`](../MVP-SPECIFICATION.md). Technical reference: [`ARCHITECTURE.md`](../architecture/ARCHITECTURE.md). This is a human explainer, not an authority.
 
 ---
 
@@ -158,7 +160,7 @@ Ang golden case `packages/core/src/golden/stripe-subscriptions/` naa ang automat
 | Unsa gyud ang product direction? | [`docs/PRODUCT-DIRECTION.md`](../PRODUCT-DIRECTION.md) |
 | Phase 0–7 done na ba? Unsay sunod? | [`docs/ROADMAP.md`](../ROADMAP.md) |
 | Exact CLI contract | [`docs/MVP-SPECIFICATION.md`](../MVP-SPECIFICATION.md) |
-| Short technical architecture | [`ARCHITECTURE.md`](./ARCHITECTURE.md) |
+| Short technical architecture | [`ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) |
 
 **Ayaw:** plan ug product decisions gikan sa `docs/archive/handoff/` — historical snapshots ra na.
 

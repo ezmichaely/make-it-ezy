@@ -22,7 +22,14 @@ The canonical current audit lives at
 | [`specs/`](./specs/) | Completed Phase 2–8 design specifications. | [`specs/README.md`](./specs/README.md) |
 | [`work-plans/`](./work-plans/) | Completed Phase 2–8 implementation plans, plus one superseded proposal. | [`work-plans/README.md`](./work-plans/README.md) |
 | [`handoff/`](./handoff/) | Consolidated historical handoff summary. | [`handoff/README.md`](./handoff/README.md) |
-| `evidence/` | Completed one-time cleanup instruction removed; recover from git history if provenance is needed. | — |
+| *(no `evidence/` directory)* | Removed; recover from git history if provenance is needed. | — |
+
+## Cleanup record (2026-11-29)
+
+- `docs/superpowers/` (builder specs/plans/archive) was removed; its completed content moved under `docs/archive/specs/superpowers/` and `docs/archive/work-plans/superpowers/`. `docs/superpowers/` is no longer an active documentation area.
+- `docs/architecture/ARCHITECTURE-EXPLAINED.md` moved to `docs/archive/ARCHITECTURE-EXPLAINED.md`.
+- `apps/cli/CHANGELOG.md` removed; root `CHANGELOG.md` is the single changelog.
+- `docs/execution/` references removed; no task files remain.
 
 ## Cleanup record (2026-11-27)
 
@@ -36,8 +43,9 @@ Removed from this folder because they were derivative or duplicated:
 
 Everything removed is recoverable from git history.
 
-Kept deliberately: the raw audits (the evidence base for the execution plan), the Phase 2–7
-specs and plans. Completed one-time cleanup instructions are recoverable from git history.
+Kept deliberately: consolidated audit summaries, the Phase 2–8 specs and plans, and archived
+handoffs. Raw audit files were removed and are recoverable from git history. Completed one-time
+cleanup instructions are also recoverable from git history.
 
 ## Reading rule
 

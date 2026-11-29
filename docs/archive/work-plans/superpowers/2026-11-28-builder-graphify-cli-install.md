@@ -1,3 +1,5 @@
+> **HISTORICAL — archived/moved from active docs. Not current authority; not a work order. Code wins.**
+
 # Builder Graphify CLI Auto-Install Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.

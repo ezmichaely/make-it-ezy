@@ -9,7 +9,7 @@
 - **Branch:** `analysis/full-scan-reconciliation`
 - **HEAD at audit:** `d4c82f9 audit:collection`
 - **Auditor / consolidator:** `opencode/deepseek-v4.1-flash-free`
-- **Verification basis:** source inspection, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (21 files / 189 tests passed), CLI smoke commands, `npm pack --dry-run`, and reconciliation against `docs/EXECUTION-PLAN.md` + `docs/execution/001–016`.
+- **Verification basis:** source inspection, `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test` (snapshot counts at audit time), CLI smoke commands, and reconciliation against `docs/EXECUTION-PLAN.md`. (Counts and remaining-task claims below are historical snapshots; re-verify against current `main`.)
 
 ## 1. Current repository state
 
@@ -44,15 +44,15 @@ Original finding numbers are retained. Confirmed resolved findings are moved to 
 
 ### Release / behavior
 
-1. **Cold-start CLI test flake risk.** No `testTimeout` in `vitest.config.ts`; the suite passes now, but the cold-start timeout is not structurally fixed. **Task 018.**
+1. **Cold-start CLI test flake risk.** **Fixed (Task 018):** `vitest.config.ts` now sets `testTimeout: 10_000`.
 
 ### Documentation drift
 
-20. **`SECURITY-MODEL` has residual stale install wording.** The original “optional remote metadata” claim is no longer present, but `docs/architecture/SECURITY-MODEL.md` still says `npx skills add`, while `packages/core/src/install.ts` uses `npx --yes skills@1.9.1 add`. Task 017 does not expand scope to rewrite security policy; no dedicated task is queued.
+20. **`SECURITY-MODEL` stale install wording.** **Fixed in this reconciliation:** `npx skills add` → pinned `npx --yes skills@1.9.1 add`; `doctor` network behavior; GitHub + curated sources; `--local-only` vs `--skip-remote`.
 
 ### Repository hygiene
 
-27. **`docs/skill-scan/` remains very large (~744 MB on disk).** 10 files are tracked; local generated `skill-evaluator` data includes ignored `.venv` / `.cache`, and `graphify-out/` is present, not removed. **Task 019.**
+27. **`docs/skill-scan/` remains very large on disk (~744 MB untracked).** 10 files tracked; local generated `skill-evaluator` data is ignored (`.venv`/`.cache`); `graphify-out/` tracks only `graph.json` + `GRAPH_REPORT.md`. Policy + ignore in place (Task 019); no CI size gate. Not a product-runtime issue.
 
 ## 4. Confirmed fixed / no longer applicable
 
@@ -81,6 +81,9 @@ Original finding numbers are retained. Confirmed resolved findings are moved to 
 - **Finding 25** — `CONTRIBUTING.md` links repo-owned `skills/ci-before-push/SKILL.md`, not gitignored `.agents/...`. **Task 003.**
 - **Finding 26** — source-of-truth hierarchy is explicit in `AGENTS.md` + `docs/AGENT-WORKFLOW.md`. **Tasks 003/016.**
 - **Finding 28** — inspect output sanitizes skill-derived terminal content. **Task 009.**
+- **Finding 1** — cold-start test timeout structurally fixed (`testTimeout: 10_000`). **Task 018.**
+- **Finding 20** — `SECURITY-MODEL` install/network wording reconciled to code + `DECISION-OPTIONAL-SKILL-SOURCES`. **2026-11-29 reconciliation.**
+- **Finding 27** — `docs/skill-scan/` ignore policy + corpus disposition in place (Task 019); local untracked bloat remains by design. **Task 019.**
 - Brief and remote text are control/bidi-sanitized (`brief.ts`, `search-remote.ts`).
 - Raw conversation exports were removed; `docs/convo/` contains only policy/README.
 - `graphify-out/` exists and is tracked generated navigation output; it is not product authority.
@@ -128,4 +131,4 @@ Historical audits are preserved under `docs/archive/audits/` for traceability. T
 
 ## 9. What remains
 
-Tasks 001–015 executed and merged; Tasks 016/017 reconciliation completed (2026-11-28). Remaining current batch: **018** add vitest `testTimeout` guard, **019** ignore local `docs/skill-scan` evaluator bloat. Remaining open findings are evidence-backed above; unverified items remain in section 7. `make-it-ezy@0.1.6` is published; further publication remains a manual maintainer action. Decision-gated later items remain out of scope.
+Tasks 001–023 and later merged tasks completed; 018/019/020/021/022/023 done. **2026-11-29 documentation reconciliation** updated stale audit claims (counts, testTimeout, skill-scan, remaining batch). No active execution tasks. Decision-gated later items remain out of scope. `make-it-ezy@0.1.6` published; publishing is automated by `.github/workflows/publish.yml` on `release: published` (maintainer merges Release PR). Further work must come from `docs/ROADMAP.md` + explicit instruction/decision.

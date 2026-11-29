@@ -105,9 +105,12 @@ The two 2026-11-23 files said lifecycle contracts must be wired into the runtime
 `docs/architecture/ARCHITECTURE.md` and `CAPABILITY-MODEL.md` say the opposite: they are
 deliberate boundary contracts, not a runtime pipeline.
 
-That conflict is recorded in [`docs/archive/audits/README.md`](../audits/README.md) (§3, full
-repository audit 2026-11-25; full text in git history) and is the reason a single ADR is still
-proposed. **Do not treat either side as decided.**
+That conflict was recorded in [`docs/archive/audits/README.md`](../audits/README.md) (§3, full
+repository audit 2026-11-25; full text in git history). Current authority now treats the
+lifecycle contracts as boundary contracts, not a runtime pipeline (`AGENTS.md` §4,
+`docs/HOW-IT-WORKS.md`, `docs/ROADMAP.md`, `docs/MVP-SPECIFICATION.md`,
+`docs/architecture/ARCHITECTURE.md`, `docs/architecture/CAPABILITY-MODEL.md`). This archive
+summary is historical; if it disagrees with current authority, current authority wins.
 
 ## Reading rule
 

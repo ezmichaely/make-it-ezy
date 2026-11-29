@@ -1,6 +1,6 @@
 # Dependabot Triage — 2026-11-28
 
-Task 020 (docs-only). Classifies the 48 open Dependabot alerts on `main` before any dependency changes. No upgrades were made.
+Task 020 (docs-only, dated 2026-11-28). Classifies the Dependabot alerts on `main` at that time. No upgrades were made in that task. **Subsequently dependabot PR #22 merged (vitest to 4.1.11); re-run `pnpm audit`/triage after any dependency change.** This file is a dated snapshot, not current vulnerability status.
 
 ## Summary
 
@@ -32,7 +32,7 @@ Task 020 (docs-only). Classifies the 48 open Dependabot alerts on `main` before 
 | `@vitest/mocker` | 2 | medium | `vitest@3.2.7` (devDependencies) | No (dev only) |
 | `minimatch` | 1 | medium | `eslint` toolchain (devDependencies) | No (dev only) |
 
-- Versions verified: `vitest@3.2.7`, `@vitest/mocker@3.2.7`, `tinypool@1.1.1`, `minimatch@10.2.6`.
+- Versions verified at triage time: `vitest@3.2.7`, `@vitest/mocker@3.2.7`, `tinypool@1.1.1`, `minimatch@10.2.6`. Current `main` uses `vitest@^4.1.11` (dependabot PR #22).
 - Not in shipped runtime (`pnpm audit --prod` clean).
 
 ## Recommended next atomic tasks (not implemented here)

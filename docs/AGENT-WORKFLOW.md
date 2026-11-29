@@ -16,18 +16,16 @@ AGENTS.md
   → docs/MVP-SPECIFICATION.md (shipped behavior)
   → accepted decisions in docs/decisions/
   → relevant architecture
-  → docs/EXECUTION-PLAN.md (active queue)
-  → current atomic task under docs/execution/
+  → docs/EXECUTION-PLAN.md (current work queue)
   → implementation + callers + tests
 ```
 
 In words:
 
-`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → `README.md` → `docs/STATUS.md` + `docs/PRODUCT-DIRECTION.md` → `docs/HOW-IT-WORKS.md` + `docs/ROADMAP.md` + `docs/MVP-SPECIFICATION.md` → accepted decisions → relevant architecture → `docs/EXECUTION-PLAN.md` + current task under `docs/execution/` → implementation + callers + tests.
+`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → `README.md` → `docs/STATUS.md` + `docs/PRODUCT-DIRECTION.md` → `docs/HOW-IT-WORKS.md` + `docs/ROADMAP.md` + `docs/MVP-SPECIFICATION.md` → accepted decisions → relevant architecture → `docs/EXECUTION-PLAN.md` (current work queue) → implementation + callers + tests.
 
 - `AGENTS.md` is the first operating guide.
-- `docs/EXECUTION-PLAN.md` is the active audit-reconciliation queue.
-- Individual task files under `docs/execution/` are atomic implementation instructions.
+- `docs/EXECUTION-PLAN.md` is the current work queue; there is **no** `docs/execution/` directory.
 - The execution plan does **not** override `docs/ROADMAP.md` or `docs/MVP-SPECIFICATION.md`.
 - `docs/STATUS.md` = current state; `docs/PRODUCT-DIRECTION.md` = product direction; `docs/handoff/` = context, not current authority.
 

@@ -50,4 +50,4 @@ Do not edit files under the global home or under `.agents/skills/` by hand (syml
 - Keeps GitHub language stats and repo size honest (product is TypeScript; vendored tooling is not in git).
 - One download per machine per lockfile revision, not one per repo clone.
 
-See [`AGENTS.md`](../AGENTS.md) → *Building Make It Ezy* for when each builder skill applies.
+See [`AGENTS.md`](../AGENTS.md) §7 (Builder skills) for when each builder skill applies.

@@ -140,7 +140,7 @@ The important Ezy question is not "How do we rebuild Linger?" It is:
 
 Ezy should remain distinct as a capability-discovery and orchestration/control layer with explicit Domain / Capability / Skill / Agent / Runtime / Provider / Execution boundaries.
 
-The authoritative study and comparison lives in \`docs/architecture/FUTURE-ECOSYSTEM.md\`.
+The authoritative study and comparison lives in `docs/architecture/FUTURE-ECOSYSTEM.md`.
 
 ## Agent and provider control
 

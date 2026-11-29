@@ -1,4 +1,4 @@
-> **Role:** Product intent, trust principles, and historical synthesis. This document is context, not the authoritative source for current product direction, phase status, or CLI behavior. Start with `AGENTS.md`, then `docs/STATUS.md`, `docs/PRODUCT-DIRECTION.md`, `docs/ROADMAP.md`, and `docs/MVP-SPECIFICATION.md`.
+> **Role:** Product intent, trust principles, and historical synthesis. This document is context, not the authoritative source for current product direction, phase status, or CLI behavior. Start with `AGENTS.md`, then `docs/STATUS.md`, `docs/PRODUCT-DIRECTION.md`, `docs/ROADMAP.md`, and `docs/MVP-SPECIFICATION.md`. **Do not treat any claim here as current shipped behavior; verify against `docs/MVP-SPECIFICATION.md` and code/tests.**
 
 # Make It Ezy — Product Handoff
 
