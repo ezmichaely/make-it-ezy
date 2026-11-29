@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Consolidate release publishing into release-please workflow",
+  "task": "Add manual recovery publish path for existing releases",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-11-29T10:20:41.970Z",
-  "branch": "task/release-publish-in-release-please"
+  "completedAt": "2026-11-29T11:00:27.193Z",
+  "branch": "task/manual-publish-recovery"
 }
