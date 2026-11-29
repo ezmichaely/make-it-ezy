@@ -100,11 +100,16 @@ jobs:
 
       - name: Publish to npm
         run: |
-          set -euo pipefail
-          if npm view "make-it-ezy@${RELEASE_TAG#v}" version >/dev/null 2>&1; then
-            echo "make-it-ezy@${RELEASE_TAG#v} is already published to npm; skipping."
+          set +e
+          npm publish "${{ steps.pack.outputs.tarball }}" --access public 2>&1 | tee /tmp/npm-publish.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "Published make-it-ezy@${RELEASE_TAG#v} to npm."
+          elif grep -q "previously staged version\|previously published" /tmp/npm-publish.log; then
+            echo "npm reports make-it-ezy@${RELEASE_TAG#v} is already staged/published; treating as accepted."
           else
-            npm publish "${{ steps.pack.outputs.tarball }}" --access public
+            exit "$status"
           fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
@@ -200,11 +205,16 @@ jobs:
 
       - name: Publish to npm
         run: |
-          set -euo pipefail
-          if npm view "make-it-ezy@${RELEASE_TAG#v}" version >/dev/null 2>&1; then
-            echo "make-it-ezy@${RELEASE_TAG#v} is already published to npm; skipping."
+          set +e
+          npm publish "${{ steps.pack.outputs.tarball }}" --access public 2>&1 | tee /tmp/npm-publish.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "Published make-it-ezy@${RELEASE_TAG#v} to npm."
+          elif grep -q "previously staged version\|previously published" /tmp/npm-publish.log; then
+            echo "npm reports make-it-ezy@${RELEASE_TAG#v} is already staged/published; treating as accepted."
           else
-            npm publish "${{ steps.pack.outputs.tarball }}" --access public
+            exit "$status"
           fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
