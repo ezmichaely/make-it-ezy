@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "task": "Decouple skill discovery + curated pool + doctor source health (#50 #52)",
+  "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
+  "workflow": [
+    "READ",
+    "VERIFY",
+    "CLASSIFY",
+    "PLAN",
+    "CHANGE",
+    "TEST",
+    "SYNC_DOCS",
+    "VERIFY_AGAIN"
+  ],
+  "status": "completed",
+  "completedAt": "2026-11-29T06:45:15.451Z",
+  "branch": "task/050-052-skill-sources-doctor"
+}

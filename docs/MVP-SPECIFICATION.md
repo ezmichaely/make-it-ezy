@@ -30,7 +30,7 @@ Available commands:
 | Command | Default network behavior | `--local-only` |
 |---|---|---|
 | `doctor`, `analyze`, `brief`, `brain` | Local only | n/a |
-| `search`, `recommend`, `plan`, `next` | Queries skills.sh for remote discovery; reads local project/skills | Skips skills.sh lookup |
+| `search`, `recommend`, `plan`, `next` | Queries skills.sh when available, plus the repo-owned curated pool and local project/skills | Skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata by default when available | Skips remote metadata lookup |
 | `install` | Resolves missing source via skills.sh lookup by default; `npx skills add` performs the approved install | Skips skills.sh source lookup; approved install still runs |
 
@@ -117,6 +117,19 @@ Current:
 - current CLI/adapter consistency;
 - safe user-controlled installation;
 - recommendation evidence/review-state work only where actually implemented.
+
+## Repository workflow completion evidence
+
+Shipped for repository maintenance:
+
+- tracked `.ezy/workflow-completed.json`;
+- `version: 1`, `task`, `workflowName`, ordered `workflow`, `status: "completed"`, `completedAt`, `branch`;
+- `pnpm workflow:complete --task "<task identity>"` (`scripts/workflow-complete.mjs`; `WORKFLOW_TASK`, `--repo`, current branch; refuses missing task/branch; writes only artifact; no inference; no Ezy);
+- `pnpm workflow:check` (`scripts/check-workflow-completion.mjs`);
+- `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`;
+- CI `workflow-completion` validates the artifact and matching branch context.
+
+This proves repository-workflow process completion, not `Phase 9` outcome verification, not `Ezy` execution, and not `packages/core/src/lifecycle.ts` being wired. `.ezy/brief.json`, `.ezy/brain.json`, `ezy next`, PR prose, and PR checkboxes do not substitute. `Ezy` remains decide/route; host executes; verification proves outcome separately. `pnpm workflow:complete` generates evidence after actual `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN`; final `pnpm check:ci` validates before commit; CI does not generate artifact and cannot prove unforgeable evidence.
 
 ## Lifecycle contracts
 
