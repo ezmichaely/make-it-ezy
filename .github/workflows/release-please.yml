@@ -99,7 +99,13 @@ jobs:
         id: pack
 
       - name: Publish to npm
-        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public
+        run: |
+          set -euo pipefail
+          if npm view "make-it-ezy@${RELEASE_TAG#v}" version >/dev/null 2>&1; then
+            echo "make-it-ezy@${RELEASE_TAG#v} is already published to npm; skipping."
+          else
+            npm publish "${{ steps.pack.outputs.tarball }}" --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -108,6 +114,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
           work="$(mktemp -d)"
           tar -xzf "${{ steps.pack.outputs.tarball }}" -C "$work"
           cd "$work/package"
@@ -192,7 +199,13 @@ jobs:
         id: pack
 
       - name: Publish to npm
-        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public
+        run: |
+          set -euo pipefail
+          if npm view "make-it-ezy@${RELEASE_TAG#v}" version >/dev/null 2>&1; then
+            echo "make-it-ezy@${RELEASE_TAG#v} is already published to npm; skipping."
+          else
+            npm publish "${{ steps.pack.outputs.tarball }}" --access public
+          fi
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -201,6 +214,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
+          echo "//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}" > "$HOME/.npmrc"
           work="$(mktemp -d)"
           tar -xzf "${{ steps.pack.outputs.tarball }}" -C "$work"
           cd "$work/package"
