@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Tighten PR #64 Workflow Completion Evidence",
+  "task": "Make Release Please product-level (single release stream)",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-11-29T02:01:00.993Z",
-  "branch": "task/fix-ezy-bootstrap-workflow-enforcement"
+  "completedAt": "2026-11-29T07:06:48.340Z",
+  "branch": "task/release-please-product-level"
 }

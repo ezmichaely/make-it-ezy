@@ -39,7 +39,7 @@ On every push to `main`, [release-please](https://github.com/googleapis/release-
 - install: `npm install --global make-it-ezy`
 - executable: `ezy`
 - version/tag model: `make-it-ezy@X.Y.Z` / `vX.Y.Z`
-- changelog: `apps/cli/CHANGELOG.md`
+- changelog: `CHANGELOG.md` (root product changelog)
 
 Release Please is responsible for the version bump, changelog, tag, and GitHub Release. It does **not** publish to npm by itself.
 
