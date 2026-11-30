@@ -2,19 +2,23 @@
 
 **This file owns phase order and current phase status.**
 
-## Current phase — 2026-11-29
+## Current phase — 2026-12-01
 
-**Phase 8 — Launch and Distribution is current.**
+**Phase 9 — Outcome Verification is current.**
 
-Phases 0–7 are shipped.
+Phases 0–8 are shipped.
 
-The first broker-directed workflow slice is shipped within Phase 8:
+Phase 8 — Launch and Distribution is complete: single-package `make-it-ezy` distribution; global `ezy`; internal `@make-it-ezy/core` bundled into the CLI; release-please/npm publishing; current CLI/adapter consistency; safe user-controlled installation; maintained first broker workflow slice.
+
+The first broker-directed workflow slice is shipped:
 
 - contractor routing;
 - ordered workflow output;
 - host-agent adapter support.
 
 Phase 9 is outcome verification. Phase 10 is Web UI.
+
+**Approved task sequence:** see [`docs/APPROVED-WORKPLAN.md`](./APPROVED-WORKPLAN.md). `docs/ROADMAP.md` remains the single authority for phase ordering; the workplan adds approved task order, not shipped behavior.
 
 ### Status rule
 
@@ -79,18 +83,25 @@ Project Brain is persistent context, not an autonomous memory/decision engine.
 
 ## Phase 8 — Launch and Distribution
 
-**Current.**
+**Complete.**
 
-Current work is launch/distribution quality and maintaining the first broker workflow slice.
+Shipped launch/distribution quality, one public npm package (`make-it-ezy`), global `ezy`, internal `@make-it-ezy/core` bundled into the CLI, release/distribution automation, safe user-controlled installation, current CLI/adapter consistency, and maintaining the first broker workflow slice.
+
+The original Phase 8 launch plan is historical/superseded; see `docs/archive/specs/superpowers/2026-11-18-phase8-launch-design.md` and `docs/decisions/DECISION-SINGLE-PACKAGE-DISTRIBUTION.md`.
 
 Lifecycle contracts in `packages/core/src/lifecycle.ts` are exported boundary contracts. They are **not** the controlling CLI/planner pipeline.
 
 ## Phase 9 — Outcome Verification
 
-**Later.**
+**Current.**
 
 - verify whether the requested outcome was achieved;
-- add deeper verification where justified.
+- add deeper verification where justified;
+- wire existing lifecycle `OutcomeEvaluation` into a real verification path where approved;
+- keep `.ezy/workflow-completed.json` repository-process evidence separate from outcome verification;
+- do not treat `pnpm check:ci` or `pnpm workflow:check` as proof that a user outcome was achieved.
+
+Approved task order is tracked in [`docs/APPROVED-WORKPLAN.md`](./APPROVED-WORKPLAN.md).
 
 ## Phase 10 — Web UI
 

@@ -109,7 +109,7 @@ Not shipped:
 
 ## Phase 8 — Launch and Distribution
 
-Current:
+Complete / shipped:
 
 - one public npm package: `make-it-ezy`;
 - global executable: `ezy`;
@@ -144,7 +144,8 @@ No CLI command currently uses them as the controlling lifecycle.
 
 | Phase | Status |
 |---|---|
-| 9 — Outcome verification | Later |
+| 8 — Launch and distribution | Complete |
+| 9 — Outcome verification | Current; approved task sequence in `docs/APPROVED-WORKPLAN.md`; current `main` does not yet ship `ezy verify` or wire `evaluateOutcome` into CLI |
 | 10 — Web UI | Later |
 
 Soft-C, trusted-auto, mandatory Superpowers/Graphify, and a giant marketplace remain outside the current MVP.

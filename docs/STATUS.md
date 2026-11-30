@@ -6,7 +6,7 @@ For repository instructions, read AGENTS.md first. For intended destination, rea
 
 ## Current state
 
-**Current phase:** Phase 8 — Launch and Distribution
+**Current phase:** Phase 9 — Outcome Verification
 
 **Current product scope:** Coding tasks in a repository, JS/TS first and Python next.
 
@@ -33,7 +33,11 @@ analyze → requirements → search → select → plan → handoff
 
 ## Current focus
 
-Phase 8 is focused on launch/distribution quality, CLI/adapter consistency, safe user-controlled installation, maintaining the first broker workflow slice, and keeping documentation aligned with implemented behavior. The public distribution target is now one npm package (`make-it-ezy`) with the `ezy` executable; `packages/core` is internal and bundled into the CLI package.
+Phase 9 is focused on verifying whether requested outcomes were achieved, with deeper verification where justified. Phase 8 launch/distribution is complete: public distribution is one npm package (`make-it-ezy`) with the `ezy` executable; `packages/core` is internal and bundled into the CLI package.
+
+Approved task order is tracked in [`docs/APPROVED-WORKPLAN.md`](./APPROVED-WORKPLAN.md). `docs/ROADMAP.md` remains phase authority.
+
+Repository workflow completion evidence (`.ezy/workflow-completed.json`, `pnpm check:ci`) remains separate from Phase 9 outcome verification.
 
 ## Not yet the current lifecycle
 
@@ -44,8 +48,11 @@ Do not infer autonomous execution, generalized contractor orchestration, or auto
 ## Later
 
 The accepted roadmap currently places:
-- Phase 9 — Outcome Verification;
-- Phase 10 — Web UI.
+- Phase 10 — Web UI;
+- Phase 11 — Capability Ecosystem;
+- Phase 12 — Host Integration Expansion;
+- Phase 13 — Project Continuity;
+- Phase 14 — Broader Domain Expansion.
 
 The longer-term product direction is described separately in docs/PRODUCT-DIRECTION.md.
 
@@ -88,4 +95,4 @@ When implementation changes materially:
 
 ## Last verified
 
-2026-11-29 — Documentation reconciliation: no active execution tasks; `pnpm check:ci` green (268 tests); `docs/execution/` removed from reading path; canonical audit stale vs `main` (reconcile separately). Phase 8 remains current.
+2026-12-01 — Phase 9 reconciliation + approved workplan (`docs/APPROVED-WORKPLAN.md`); `pnpm check:ci` green (268 tests; no known vulnerabilities; workflow evidence valid) on `task/89-phase9-approved-workplan`.

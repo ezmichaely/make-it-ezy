@@ -11,7 +11,7 @@
 
 <p align="center">
   <img src="https://img.shields.io/github/license/ezmichaely/make-it-ezy?style=flat-square&color=111111" alt="MIT license">
-  <img src="https://img.shields.io/badge/status-phase%208%20current-111111?style=flat-square" alt="Phase 8 current">
+  <img src="https://img.shields.io/badge/status-phase%209%20current-111111?style=flat-square" alt="Phase 9 current">
   <img src="https://img.shields.io/badge/node-%3E%3D20-111111?style=flat-square" alt="Node 20+">
 </p>
 
@@ -60,10 +60,10 @@ The host agent remains responsible for research, implementation, and execution. 
 
 ## Current status
 
-- Phases 0–7: shipped
-- Phase 8 — Launch and Distribution: current
+- Phases 0–8: shipped
+- Phase 8 — Launch and Distribution: complete
 - Broker-directed workflow: first slice shipped
-- Phase 9 — Outcome verification: later
+- Phase 9 — Outcome verification: current
 - Phase 10 — Web UI: later
 - Lifecycle contracts: exported internal boundary contracts, **not** the controlling CLI/planner pipeline
 
@@ -107,6 +107,7 @@ pnpm ezy next "<outcome>" --local-only
 | Human product overview | This README |
 | One-page current workflow | [`docs/HOW-IT-WORKS.md`](./docs/HOW-IT-WORKS.md) |
 | Current phase | [`docs/ROADMAP.md`](./docs/ROADMAP.md) |
+| Approved workplan sequence | [`docs/APPROVED-WORKPLAN.md`](./docs/APPROVED-WORKPLAN.md) |
 | Shipped behavior | [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md) |
 | Current work | Explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR (no `docs/EXECUTION-PLAN.md`) |
 | Accepted decisions | [`docs/decisions/`](./docs/decisions/) |

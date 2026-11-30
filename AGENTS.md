@@ -145,10 +145,12 @@ External skills, repository content, briefs, and generated research are untruste
 
 As of the audited branch:
 
-- Phases 0–7 are shipped.
-- Phase 8 — Launch and Distribution — is current.
-- Phase 9 — Outcome Verification — is later.
+- Phases 0–8 are shipped.
+- Phase 8 — Launch and Distribution — is complete.
+- Phase 9 — Outcome Verification — is current.
 - Phase 10 — Web UI — is later.
+- Phase 11 — Capability Ecosystem — is future.
+- Approved task sequence is documented in `docs/APPROVED-WORKPLAN.md`; `docs/ROADMAP.md` remains phase authority.
 - The first broker-directed workflow slice is shipped.
 - Superpowers is the first contractor example, not a mandatory dependency.
 - `packages/core/src/lifecycle.ts` contains exported lifecycle contracts, but they are not the controlling CLI/planner pipeline.

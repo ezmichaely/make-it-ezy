@@ -18,7 +18,7 @@
 7. Ezy prints a structured handoff/workflow.
 8. User approves any installation.
 9. Host agent reads/runs selected skills and performs the work.
-10. Outcome verification is future Phase 9 work.
+10. Outcome verification is Phase 9 work; current `main` does not yet provide `ezy verify`, and `evaluateOutcome` is not wired into the CLI pipeline. Host verification remains required today; approved sequencing is in `docs/APPROVED-WORKPLAN.md`.
 ```
 
 ## Division of responsibility
@@ -33,7 +33,7 @@
 | External skill installation approval | gates | approves/initiates |
 | Skill execution | — | ✓ |
 | Coding/research | — | ✓ |
-| Final outcome verification | future | ✓ today, when needed |
+| Final outcome verification | Phase 9; not shipped as `ezy verify` on current `main`; `evaluateOutcome` not wired | ✓ today, when needed |
 | Repository workflow completion evidence | — | ✓ host records `.ezy/workflow-completed.json`; CI checks minimum contract; not outcome verification |
 
 Ezy is a decision/routing layer. It does not execute external skill instructions.

@@ -13,6 +13,7 @@ AGENTS.md
   → docs/STATUS.md + docs/PRODUCT-DIRECTION.md
   → docs/HOW-IT-WORKS.md
   → docs/ROADMAP.md (phase/status)
+  → docs/APPROVED-WORKPLAN.md (approved task order, if present)
   → docs/MVP-SPECIFICATION.md (shipped behavior)
   → accepted decisions in docs/decisions/
   → relevant architecture
@@ -21,7 +22,7 @@ AGENTS.md
 
 In words:
 
-`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → `README.md` → `docs/STATUS.md` + `docs/PRODUCT-DIRECTION.md` → `docs/HOW-IT-WORKS.md` + `docs/ROADMAP.md` + `docs/MVP-SPECIFICATION.md` → accepted decisions → relevant architecture → implementation + callers + tests. Current work must come from an explicit user instruction, an accepted decision, an approved roadmap item, an approved micro-task, or an active/approved GitHub task or PR.
+`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → `README.md` → `docs/STATUS.md` + `docs/PRODUCT-DIRECTION.md` → `docs/HOW-IT-WORKS.md` + `docs/ROADMAP.md` + `docs/APPROVED-WORKPLAN.md` + `docs/MVP-SPECIFICATION.md` → accepted decisions → relevant architecture → implementation + callers + tests. Current work must come from an explicit user instruction, an accepted decision, an approved roadmap item, an approved micro-task, or an active/approved GitHub task or PR.
 
 - `AGENTS.md` is the first operating guide.
 - There is **no** `docs/EXECUTION-PLAN.md` and no `docs/execution/` directory. Current work comes from explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task or PR.
