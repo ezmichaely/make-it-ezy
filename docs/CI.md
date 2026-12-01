@@ -42,7 +42,7 @@ On every push to `main`, [release-please](https://github.com/googleapis/release-
 - changelog: `CHANGELOG.md` (root product changelog; single changelog — do not keep `apps/cli/CHANGELOG.md`)
 - version lockstep: root + `apps/cli/package.json` + `packages/core/package.json` + `.release-please-manifest.json`
 
-Release Please is responsible for the version bump, changelog, tag, and GitHub Release. Publishing to npm and GitHub Packages is **automated** by `.github/workflows/publish.yml` on `release: published` (build, pack, version/tag check, `npm publish`, GitHub Packages `@ezmichaely/make-it-ezy`); it requires the `NPM_TOKEN` secret and a maintainer merging the Release PR. See `docs/RELEASE-PUBLISHING.md`.
+Release Please is responsible for the version bump, changelog, tag, and GitHub Release. Users can update an installed `make-it-ezy` with `ezy update` (`npm i -g make-it-ezy@latest` for global, project package-manager update for local, explicit approval; no silent third-party skills); `ezy version` / `ezy --v` prints `make-it-ezy@<version>`. Publishing to npm and GitHub Packages is **automated** by `.github/workflows/publish.yml` on `release: published` (build, pack, version/tag check, `npm publish`, GitHub Packages `@ezmichaely/make-it-ezy`); it requires the `NPM_TOKEN` secret and a maintainer merging the Release PR. See `docs/RELEASE-PUBLISHING.md`.
 
 The root workspace remains private. `packages/core` is an internal private workspace package and is bundled into the published CLI, so users do not install it separately.
 

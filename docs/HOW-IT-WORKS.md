@@ -43,6 +43,8 @@ Ezy is a decision/routing layer. It does not execute external skill instructions
 - `brief`
 - project-aware `plan`
 - `next`
+- `ezy update`
+- `ezy version` / `ezy --v`
 - `search`
 - `inspect`
 - `recommend`

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Consolidate release publishing into release-please workflow",
+  "task": "ezy update + ezy version (#72)",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-11-29T10:20:41.970Z",
-  "branch": "task/release-publish-in-release-please"
+  "completedAt": "2026-12-01T00:13:36.448Z",
+  "branch": "task/72-ezy-update-version"
 }
