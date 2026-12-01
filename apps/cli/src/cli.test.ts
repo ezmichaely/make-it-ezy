@@ -398,7 +398,7 @@ describe("ezy CLI", () => {
       }),
     );
 
-    const result = runEzy(["verify", "Add ezy verify"], cwd);
+    const result = runEzy(["verify", "Add ezy verify", "--run"], cwd);
 
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('"decision": "PASS"');

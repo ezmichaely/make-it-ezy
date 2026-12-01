@@ -145,10 +145,11 @@ Current:
 
 ## Bounded `ezy verify` outcome evidence slice
 
-`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--no-run]`
+`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes]`
 
 - Loads acceptance criteria from `.ezy/brief.json` or `--brief`; `.ezy/brief.json` is optional validated intake.
-- By default runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery.
+- `--run` or `--yes` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery.
+- Default is safe: without `--run`/`--yes`, scripts are not run unless confirmed interactively; `--no-run` makes the skip explicit.
 - `--evidence <path>` reads local JSON evidence (`execution`, `testsPassed`, `buildPassed`, `checks`, `artifactProduced`, `unmetRequirements`, optional nested `verification`) and skips running test/build.
 - `--no-run` skips running test/build.
 - Reuses `packages/core/src/lifecycle.ts` `evaluateOutcome` via `evaluateVerification`; outputs `PASS|FAIL|UNCERTAIN`, `reasons`, `unmetRequirements`, `evidence`, `nextAction`, human-readable reasons in JSON, and machine-readable JSON.

@@ -56,7 +56,7 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
-  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--no-run]
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes]
   ezy update [--yes] [--dry-run]
   ezy version
   ezy --v
@@ -519,7 +519,7 @@ function runPackageScript(pm: string, script: string, projectRoot: string): bool
   } else {
     args = [script];
   }
-  const result = spawnSync(pm, args, { cwd: projectRoot, stdio: "ignore", shell: false });
+  const result = spawnSync(pm, args, { cwd: projectRoot, stdio: "ignore", shell: process.platform === "win32" });
   if (result.error) return false;
   return result.status === 0;
 }
@@ -533,7 +533,7 @@ function hasPackageScript(projectRoot: string, script: string): boolean {
   }
 }
 
-function handleVerify(argv: string[]): number {
+async function handleVerify(argv: string[]): Promise<number> {
   const startedAt = new Date();
   const { path: briefPath, missing, rest } = extractBriefPath(argv);
   if (missing) {
@@ -543,6 +543,8 @@ function handleVerify(argv: string[]): number {
 
   let evidencePath: string | undefined;
   let noRun = false;
+  let runScripts = false;
+  let yes = false;
   let sessionId = process.env.EZY_SESSION_ID;
   const positional: string[] = [];
   for (let i = 0; i < rest.length; i++) {
@@ -569,6 +571,14 @@ function handleVerify(argv: string[]): number {
       noRun = true;
       continue;
     }
+    if (a === "--run") {
+      runScripts = true;
+      continue;
+    }
+    if (a === "--yes" || a === "-y") {
+      yes = true;
+      continue;
+    }
     if (a === "--session-id") {
       sessionId = rest[++i];
       continue;
@@ -586,7 +596,7 @@ function handleVerify(argv: string[]): number {
 
   const outcome = positional.join(" ").trim();
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--no-run]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes]\n');
     return 1;
   }
 
@@ -615,7 +625,9 @@ function handleVerify(argv: string[]): number {
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
-  if (!evidencePath && !noRun) {
+  const shouldRunScripts = !evidencePath && !noRun && (runScripts || yes || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
+
+  if (shouldRunScripts) {
     const analysis = analyzeProject({ cwd });
     const pm = analysis.packageManager ?? "npm";
     const root = analysis.projectRoot ?? projectRoot;
