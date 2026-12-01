@@ -15,6 +15,31 @@ describe("ezy update/version", () => {
     expect(compareVersions("1.0.0", "1.0.0")).toBe(0);
   });
 
+  it("orders prereleases below stable releases", () => {
+    expect(compareVersions("1.0.0-beta", "1.0.0")).toBe(-1);
+    expect(compareVersions("1.0.0", "1.0.0-beta")).toBe(1);
+    expect(compareVersions("1.0.0-beta", "1.0.0-beta")).toBe(0);
+    expect(compareVersions("1.0.0-beta.2", "1.0.0-beta.11")).toBe(-1);
+  });
+
+  it("offers an update from prerelease to stable", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-update-prerelease-"));
+    mkdirSync(join(root, "dist"), { recursive: true });
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "make-it-ezy", version: "1.0.0-beta" }));
+
+    const plan = buildEzyUpdatePlan({
+      cwd: root,
+      cliPath: join(root, "dist", "index.js"),
+      latestVersion: "1.0.0",
+      packageManager: "npm",
+      projectRoot: null,
+    });
+
+    expect(plan.currentVersion).toBe("1.0.0-beta");
+    expect(plan.updateAvailable).toBe(true);
+    expect(plan.command).not.toBeNull();
+  });
+
   it("builds a global update plan only when latest is newer", () => {
     const root = mkdtempSync(join(tmpdir(), "ezy-update-"));
     const cliPath = join(root, "dist", "index.js");
@@ -55,6 +80,7 @@ describe("ezy update/version", () => {
       cliPath,
       latestVersion: "99.0.0",
       packageManager: "pnpm",
+      projectRoot: root,
     });
 
     expect(plan.mode).toBe("workspace");

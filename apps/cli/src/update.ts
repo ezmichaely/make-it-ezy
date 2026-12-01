@@ -2,7 +2,6 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { findProjectRoot } from "@make-it-ezy/core";
 
 export type EzyUpdateMode = "global" | "local" | "workspace";
 
@@ -66,14 +65,66 @@ function packageManagerCommand(pm: string | null): string {
   return base;
 }
 
-export function compareVersions(a: string, b: string): number {
-  const pa = a.split(".").map((n) => Number.parseInt(n, 10));
-  const pb = b.split(".").map((n) => Number.parseInt(n, 10));
+type ParsedVersion = {
+  core: [number, number, number];
+  prerelease: string[] | null;
+};
+
+function parseVersion(version: string): ParsedVersion {
+  const trimmed = version.trim().replace(/^v/, "");
+  const withoutBuild = trimmed.split("+", 1)[0] ?? "";
+  const hyphen = withoutBuild.indexOf("-");
+  const corePart = hyphen === -1 ? withoutBuild : withoutBuild.slice(0, hyphen);
+  const prereleasePart = hyphen === -1 ? null : withoutBuild.slice(hyphen + 1);
+  const nums = corePart.split(".");
+  const core: [number, number, number] = [0, 0, 0];
   for (let i = 0; i < 3; i++) {
-    const x = Number.isFinite(pa[i] ?? 0) ? (pa[i] ?? 0) : 0;
-    const y = Number.isFinite(pb[i] ?? 0) ? (pb[i] ?? 0) : 0;
+    const n = Number.parseInt(nums[i] ?? "0", 10);
+    core[i] = Number.isFinite(n) ? n : 0;
+  }
+  return {
+    core,
+    prerelease: prereleasePart === null || prereleasePart.length === 0 ? null : prereleasePart.split("."),
+  };
+}
+
+function compareIdentifiers(a: string, b: string): number {
+  const aNum = /^\d+$/.test(a);
+  const bNum = /^\d+$/.test(b);
+  if (aNum && bNum) {
+    const x = Number.parseInt(a, 10);
+    const y = Number.parseInt(b, 10);
     if (x > y) return 1;
     if (x < y) return -1;
+    return 0;
+  }
+  if (aNum) return -1;
+  if (bNum) return 1;
+  if (a > b) return 1;
+  if (a < b) return -1;
+  return 0;
+}
+
+export function compareVersions(a: string, b: string): number {
+  const pa = parseVersion(a);
+  const pb = parseVersion(b);
+  for (let i = 0; i < 3; i++) {
+    if ((pa.core[i] ?? 0) > (pb.core[i] ?? 0)) return 1;
+    if ((pa.core[i] ?? 0) < (pb.core[i] ?? 0)) return -1;
+  }
+
+  if (pa.prerelease === null && pb.prerelease === null) return 0;
+  if (pa.prerelease === null) return 1;
+  if (pb.prerelease === null) return -1;
+
+  const len = Math.max(pa.prerelease.length, pb.prerelease.length);
+  for (let i = 0; i < len; i++) {
+    const x = pa.prerelease[i];
+    const y = pb.prerelease[i];
+    if (x === undefined) return -1;
+    if (y === undefined) return 1;
+    const cmp = compareIdentifiers(x, y);
+    if (cmp !== 0) return cmp;
   }
   return 0;
 }
@@ -134,10 +185,11 @@ export function buildEzyUpdatePlan(options: {
   cliPath?: string;
   latestVersion?: string | null;
   packageManager?: string | null;
+  projectRoot?: string | null;
 } = {}): EzyUpdatePlan {
   const cwd = options.cwd ?? process.cwd();
   const cliPath = options.cliPath ?? realpathSync(fileURLToPath(import.meta.url));
-  const projectRoot = findProjectRoot(cwd);
+  const projectRoot = options.projectRoot ?? null;
   const currentVersion = readOwnPackageVersion(cliPath);
   const latestVersion = options.latestVersion === undefined ? readLatestVersion() : options.latestVersion;
   const mode = detectEzyUpdateMode(cwd, cliPath, projectRoot);

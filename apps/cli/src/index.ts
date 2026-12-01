@@ -447,6 +447,7 @@ async function handleUpdate(argv: string[]): Promise<number> {
     cwd,
     cliPath,
     packageManager: analysis.packageManager,
+    projectRoot: analysis.projectRoot,
   });
 
   process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
