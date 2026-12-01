@@ -133,7 +133,7 @@ function readLatestVersion(): string | null {
   const result = spawnSync(npmCommand(), ["view", PACKAGE_NAME, "version"], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
-    shell: false,
+    shell: process.platform === "win32",
     timeout: 10_000,
   });
   if (result.error || result.status !== 0) return null;
@@ -229,7 +229,7 @@ export function runEzyUpdateCommand(command: EzyUpdateCommand): boolean {
   const result = spawnSync(command.command, command.args, {
     cwd: command.cwd,
     stdio: "inherit",
-    shell: false,
+    shell: process.platform === "win32",
   });
   return !result.error && result.status === 0;
 }
