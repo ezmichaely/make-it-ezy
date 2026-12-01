@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -327,6 +327,83 @@ describe("ezy CLI", () => {
       expect(result.status).toBe(0);
       expect(result.stdout.trim()).toBe("make-it-ezy@0.1.7");
     }
+  });
+
+  it("ezy verify records a local run and reuses OutcomeEvaluation", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [
+          { id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] },
+        ],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "acceptance", passed: true }],
+      }),
+    );
+
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json"], cwd);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('"decision": "PASS"');
+    const recordsDir = join(cwd, ".ezy", "verification");
+    const records = readdirSync(recordsDir);
+    expect(records.length).toBe(1);
+    const record = JSON.parse(readFileSync(join(recordsDir, records[0]!), "utf8")) as { decision: string; acceptanceCriteria: unknown; sessionId: string; durationMs: number };
+    expect(record.decision).toBe("PASS");
+    expect(record.acceptanceCriteria).toEqual([
+      { id: "req-1", label: "Outcome is proven", required: true },
+    ]);
+    expect(typeof record.sessionId).toBe("string");
+    expect(typeof record.durationMs).toBe("number");
+  });
+
+  it("ezy verify runs existing test and build scripts before evaluating outcome", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-verify-run-"));
+    writeFileSync(
+      join(cwd, "package.json"),
+      JSON.stringify({
+        name: "verify-run",
+        scripts: {
+          test: "node -e \"require('fs').writeFileSync('test-ran', '1')\"",
+          build: "node -e \"require('fs').writeFileSync('build-ran', '1')\"",
+        },
+      }),
+    );
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [
+          { id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] },
+        ],
+        exclusions: [],
+        research: [],
+      }),
+    );
+
+    const result = runEzy(["verify", "Add ezy verify"], cwd);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('"decision": "PASS"');
+    expect(readFileSync(join(cwd, "test-ran"), "utf8")).toBe("1");
+    expect(readFileSync(join(cwd, "build-ran"), "utf8")).toBe("1");
   });
 
   it("rejects unknown commands", () => {

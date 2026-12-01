@@ -13,7 +13,7 @@ Privacy-safe lifecycle **contracts and local helpers** are implemented in:
 - `packages/core/src/lifecycle.ts`
 - `packages/core/src/lifecycle.test.ts`
 
-They provide exported contracts for structured outcome evidence, local aggregation (`aggregateEvidence`), and reversible improvement proposals. They are **boundary contracts, not wired into the controlling CLI/planner pipeline**. No CLI command currently uses them as the controlling lifecycle. They do **not** upload telemetry, require a hosted service, or automatically modify Ezy. See `docs/MVP-SPECIFICATION.md` “Lifecycle contracts.”
+They provide exported contracts for structured outcome evidence, local aggregation (`aggregateEvidence`), and reversible improvement proposals. They are **boundary contracts, not a controlling CLI/planner pipeline**. `ezy verify` uses `evaluateOutcome` for a bounded outcome slice; no CLI command currently uses the full lifecycle as a controlling pipeline. They do **not** upload telemetry, require a hosted service, or automatically modify Ezy. See `docs/MVP-SPECIFICATION.md` “Lifecycle contracts.”
 
 A future shared-learning service remains out of scope until there is an explicit product decision and privacy/consent model.
 

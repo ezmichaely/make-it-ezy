@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "ezy update + ezy version (#72)",
+  "task": "Phase 9 ezy verify outcome evidence slice (#76)",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-01T00:13:36.448Z",
-  "branch": "task/72-ezy-update-version"
+  "completedAt": "2026-11-30T23:20:07.396Z",
+  "branch": "task/76-ezy-verify"
 }

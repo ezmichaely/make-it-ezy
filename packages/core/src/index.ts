@@ -122,6 +122,7 @@ export {
   evaluateSkillCandidate,
   proposeImprovement,
 } from "./lifecycle.js";
+export { evaluateVerification } from "./verify.js";
 export type {
   ClarificationQuestion,
   EvidenceAggregate,

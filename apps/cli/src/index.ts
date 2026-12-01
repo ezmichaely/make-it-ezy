@@ -1,6 +1,8 @@
 #!/usr/bin/env node
-import { realpathSync } from "node:fs";
-import { resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
@@ -33,6 +35,7 @@ import {
   runDoctor,
   runInstall,
   searchSkills,
+  evaluateVerification,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
@@ -53,6 +56,7 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--no-run]
   ezy update [--yes] [--dry-run]
   ezy version
   ezy --v
@@ -484,6 +488,200 @@ function handleVersion(): number {
   return 0;
 }
 
+type VerificationEvidenceInput = {
+  execution?: "completed" | "failed" | "unknown";
+  testsPassed?: boolean | null;
+  buildPassed?: boolean | null;
+  checks?: { id: string; passed: boolean }[];
+  artifactProduced?: boolean;
+  unmetRequirements?: string[];
+  verification?: {
+    execution?: "completed" | "failed" | "unknown";
+    testsPassed?: boolean | null;
+    buildPassed?: boolean | null;
+    checks?: { id: string; passed: boolean }[];
+    artifactProduced?: boolean;
+  };
+};
+
+function readJsonFile(path: string): unknown {
+  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+}
+
+function runPackageScript(pm: string, script: string, projectRoot: string): boolean | null {
+  let args: string[];
+  if (pm === "npm") {
+    args = script === "test" ? ["test"] : ["run", script];
+  } else if (pm === "yarn") {
+    args = [script];
+  } else if (pm === "bun") {
+    args = ["run", script];
+  } else {
+    args = [script];
+  }
+  const result = spawnSync(pm, args, { cwd: projectRoot, stdio: "ignore", shell: false });
+  if (result.error) return false;
+  return result.status === 0;
+}
+
+function hasPackageScript(projectRoot: string, script: string): boolean {
+  try {
+    const pkg = readJsonFile(join(projectRoot, "package.json")) as { scripts?: Record<string, unknown> };
+    return typeof pkg.scripts?.[script] === "string";
+  } catch {
+    return false;
+  }
+}
+
+function handleVerify(argv: string[]): number {
+  const startedAt = new Date();
+  const { path: briefPath, missing, rest } = extractBriefPath(argv);
+  if (missing) {
+    reportMissingBriefPath();
+    return 2;
+  }
+
+  let evidencePath: string | undefined;
+  let noRun = false;
+  let sessionId = process.env.EZY_SESSION_ID;
+  const positional: string[] = [];
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i];
+    if (a === undefined) continue;
+    if (a === "--evidence") {
+      const next = rest[++i];
+      if (!next || next.startsWith("--")) {
+        process.stderr.write("--evidence requires a path\n");
+        return 2;
+      }
+      evidencePath = next;
+      continue;
+    }
+    if (a.startsWith("--evidence=")) {
+      evidencePath = a.slice("--evidence=".length);
+      if (!evidencePath) {
+        process.stderr.write("--evidence requires a path\n");
+        return 2;
+      }
+      continue;
+    }
+    if (a === "--no-run") {
+      noRun = true;
+      continue;
+    }
+    if (a === "--session-id") {
+      sessionId = rest[++i];
+      continue;
+    }
+    if (a.startsWith("--session-id=")) {
+      sessionId = a.slice("--session-id=".length);
+      continue;
+    }
+    if (a.startsWith("--")) {
+      process.stderr.write(`Unknown verify flag: ${a}\n`);
+      return 2;
+    }
+    positional.push(a);
+  }
+
+  const outcome = positional.join(" ").trim();
+  if (!outcome) {
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--no-run]\n');
+    return 1;
+  }
+
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+
+  let evidence: VerificationEvidenceInput = {};
+  if (evidencePath) {
+    evidence = readJsonFile(resolve(cwd, evidencePath)) as VerificationEvidenceInput;
+  }
+
+  let brief: Brief | undefined;
+  const effectiveBriefPath =
+    briefPath ?? (existsSync(join(projectRoot, ".ezy", "brief.json")) ? join(projectRoot, ".ezy", "brief.json") : undefined);
+  if (effectiveBriefPath) {
+    const loaded = loadBriefOrFail(resolve(cwd, effectiveBriefPath));
+    if (!loaded) return 2;
+    brief = loaded.brief;
+  }
+
+  const verificationInput = evidence.verification ?? {};
+  let execution = evidence.execution ?? verificationInput.execution ?? "completed";
+  let testsPassed = evidence.testsPassed ?? verificationInput.testsPassed ?? null;
+  let buildPassed = evidence.buildPassed ?? verificationInput.buildPassed ?? null;
+  const checks = evidence.checks ?? verificationInput.checks ?? [];
+  const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
+  const unmetRequirements = evidence.unmetRequirements ?? [];
+
+  if (!evidencePath && !noRun) {
+    const analysis = analyzeProject({ cwd });
+    const pm = analysis.packageManager ?? "npm";
+    const root = analysis.projectRoot ?? projectRoot;
+
+    if (hasPackageScript(root, "test")) {
+      testsPassed = runPackageScript(pm, "test", root);
+    }
+    if (hasPackageScript(root, "build")) {
+      buildPassed = runPackageScript(pm, "build", root);
+    }
+    execution = testsPassed === false || buildPassed === false ? "failed" : "completed";
+  }
+
+  const requirements = (brief?.requirements ?? []).map((r) => ({
+    id: r.id,
+    label: r.label,
+    required: r.priority === "required",
+  }));
+
+  const result = evaluateVerification({
+    originalIntent: outcome,
+    requirements,
+    unmetRequirements,
+    verification: {
+      execution,
+      ...(testsPassed === null ? {} : { testsPassed }),
+      ...(buildPassed === null ? {} : { buildPassed }),
+      checks,
+      artifactProduced,
+    },
+  });
+
+  const endedAt = new Date();
+  const runId = randomUUID();
+  const actualSessionId = sessionId ?? runId;
+  const record = {
+    version: 1,
+    runId,
+    sessionId: actualSessionId,
+    originalIntent: outcome,
+    acceptanceCriteria: requirements,
+    verification: {
+      execution,
+      testsPassed,
+      buildPassed,
+      checks,
+      artifactProduced,
+      unmetRequirements,
+    },
+    ...result,
+    startedAt: startedAt.toISOString(),
+    endedAt: endedAt.toISOString(),
+    durationMs: endedAt.getTime() - startedAt.getTime(),
+    source: evidencePath ? "evidence-file" : noRun ? "no-run" : "existing-tests-and-build",
+    evidencePath: evidencePath ? resolve(cwd, evidencePath) : null,
+    briefPath: effectiveBriefPath ? resolve(cwd, effectiveBriefPath) : null,
+  };
+
+  const recordsDir = join(projectRoot, ".ezy", "verification");
+  mkdirSync(recordsDir, { recursive: true });
+  writeFileSync(join(recordsDir, `${runId}.json`), JSON.stringify(record, null, 2) + "\n", "utf8");
+
+  process.stdout.write(JSON.stringify(record, null, 2) + "\n");
+  return result.decision === "PASS" ? 0 : result.decision === "FAIL" ? 1 : 2;
+}
+
 async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
   const command = args[0];
@@ -632,6 +830,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "install") {
     return handleInstall(args.slice(1));
+  }
+
+  if (command === "verify") {
+    return handleVerify(args.slice(1));
   }
 
   if (command === "update") {
