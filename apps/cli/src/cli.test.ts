@@ -320,6 +320,15 @@ describe("ezy CLI", () => {
     expect(plan.stdout).toContain("ignored unknown field");
   });
 
+
+  it("ezy version prints make-it-ezy@<version> from package.json", () => {
+    for (const args of [["version"], ["--v"], ["-v"], ["--version"]]) {
+      const result = runEzy(args, repoRoot);
+      expect(result.status).toBe(0);
+      expect(result.stdout.trim()).toBe("make-it-ezy@0.1.7");
+    }
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);

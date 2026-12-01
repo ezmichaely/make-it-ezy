@@ -20,6 +20,8 @@ Available commands:
 - `inspect`
 - `recommend`
 - `brief`
+- `update`
+- `version`
 - `brain`
 - `plan`
 - `next`
@@ -34,6 +36,7 @@ Available commands:
 | `search`, `recommend`, `plan`, `next` | Queries skills.sh + GitHub when available, plus the repo-owned curated pool (`catalog/`) and local project/skills | `--local-only` skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata via skills.sh by default when available | `--local-only` skips remote metadata lookup |
 | `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; installs via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` after preview + approval | `--local-only` skips remote source lookup; approved install still runs |
+| `update` | Checks current `make-it-ezy` version against `npm view make-it-ezy version`; no update if latest cannot be checked; updates `make-it-ezy` only after `--yes` or TTY confirm | `--dry-run` prints plan without updating; no `--local-only`; offline/no npm means no changes |
 
 Network is the default for discovery/source resolution. `--local-only` keeps lookups local; it does not silently install or execute skills.
 
@@ -47,6 +50,26 @@ ezy --help
 ```
 
 The npm package is self-contained for runtime use. `@make-it-ezy/core` remains an internal workspace package and is bundled into the CLI during the release build.
+
+## `ezy update` + `ezy version`
+
+`ezy update [--yes] [--dry-run]`
+
+- Checks current `make-it-ezy` version from package metadata.
+- Checks latest `make-it-ezy` version from `npm view make-it-ezy version`.
+- Detects `global`, `local`, or source `workspace` mode.
+- `global`: `npm i -g make-it-ezy@latest`.
+- `local`: uses detected package manager (`npm` / `pnpm` / `yarn` / `bun`) to update `make-it-ezy@latest` in project.
+- `workspace`: source repository is detected; no automatic npm self-update; update checkout + `pnpm install && pnpm build`.
+- Requires explicit approval `--yes` / `-y` or TTY confirm before update.
+- `--dry-run` prints plan and does not update.
+- No silent third-party skill install; no `ezy install` changes; no telemetry; no new runtime dependency; offline/no npm means no changes; document Windows `.cmd` command shims.
+
+`ezy version` and `ezy --v` / `ezy -v` / `ezy --version`
+
+- Prints `make-it-ezy@<version>`.
+- Version source `apps/cli/package.json` / package metadata; no hardcoded version.
+- `ezy --help` lists `ezy update`, `ezy version`, `ezy --v`.
 
 ## Phase 4 — Install + adapters
 

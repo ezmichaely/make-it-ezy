@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { realpathSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
   buildProjectSummary,
@@ -35,6 +35,13 @@ import {
   searchSkills,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
+import {
+  buildEzyUpdatePlan,
+  formatVersion,
+  PACKAGE_NAME,
+  readOwnPackageVersion,
+  runEzyUpdateCommand,
+} from "./update.js";
 
 const HELP = `Make It Ezy — local-first capability and context decision layer for coding tasks
 
@@ -46,6 +53,9 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
+  ezy update [--yes] [--dry-run]
+  ezy version
+  ezy --v
   ezy brain
   ezy brain refresh
   ezy brain enrich
@@ -418,6 +428,61 @@ export async function handleInstall(argv: string[]): Promise<number> {
   return result.ok ? 0 : 1;
 }
 
+
+async function handleUpdate(argv: string[]): Promise<number> {
+  const yes = argv.includes("--yes") || argv.includes("-y");
+  const dryRun = argv.includes("--dry-run");
+  for (const a of argv) {
+    if (a.startsWith("--") && a !== "--yes" && a !== "--dry-run") {
+      process.stderr.write(`Unknown update flag: ${a}\n`);
+      return 2;
+    }
+    if (a === "-y") continue;
+  }
+
+  const cwd = process.cwd();
+  const cliPath = fileURLToPath(import.meta.url);
+  const analysis = analyzeProject({ cwd });
+  const plan = buildEzyUpdatePlan({
+    cwd,
+    cliPath,
+    packageManager: analysis.packageManager,
+  });
+
+  process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
+
+  if (!plan.updateAvailable || !plan.command) {
+    return 0;
+  }
+  if (dryRun) {
+    return 0;
+  }
+
+  if (!yes) {
+    if (process.stdin.isTTY) {
+      const approved = await confirmYesNo(`Update ${PACKAGE_NAME} to ${plan.latestVersion ?? "latest"}?`);
+      if (!approved) {
+        process.stderr.write("Update declined.\n");
+        return 1;
+      }
+    } else {
+      process.stderr.write("Pass --yes to update (non-interactive).\n");
+      return 1;
+    }
+  }
+
+  const ok = runEzyUpdateCommand(plan.command);
+  if (!ok) return 1;
+  process.stdout.write(`Updated ${PACKAGE_NAME} to ${plan.latestVersion ?? "latest"}.\n`);
+  return 0;
+}
+
+function handleVersion(): number {
+  const cliPath = fileURLToPath(import.meta.url);
+  process.stdout.write(formatVersion(PACKAGE_NAME, readOwnPackageVersion(cliPath)) + "\n");
+  return 0;
+}
+
 async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
   const command = args[0];
@@ -566,6 +631,14 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "install") {
     return handleInstall(args.slice(1));
+  }
+
+  if (command === "update") {
+    return handleUpdate(args.slice(1));
+  }
+
+  if (command === "version" || command === "--v" || command === "-v" || command === "--version") {
+    return handleVersion();
   }
 
   process.stderr.write(`Unknown command: ${command}\n\n${HELP}`);
