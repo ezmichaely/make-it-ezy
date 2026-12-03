@@ -531,6 +531,19 @@ describe("ezy CLI", () => {
     expect(Array.isArray(record.git?.changedFiles)).toBe(true);
   });
 
+  it("ezy compare reports concise delta between two run records", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-compare-"));
+    const a = join(cwd, "a.json");
+    const b = join(cwd, "b.json");
+    writeFileSync(a, JSON.stringify({ runId: "a1", decision: "PASS", durationMs: 100, condition: "baseline", source: "evidence-file", verification: { testsPassed: true, buildPassed: true, checks: [{ id: "c1", passed: true }] }, git: { branch: "main", commit: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } }));
+    writeFileSync(b, JSON.stringify({ runId: "b2", decision: "FAIL", durationMs: 160, condition: "ezy", source: "existing-tests-and-build", verification: { testsPassed: false, buildPassed: true, checks: [] }, git: { branch: "feat", commit: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } }));
+    const result = runEzy(["compare", a, b, "--json"], cwd);
+    expect(result.status).toBe(0);
+    const report = JSON.parse(result.stdout) as { delta: { durationMs: number; decisionChanged: boolean } };
+    expect(report.delta.durationMs).toBe(60);
+    expect(report.delta.decisionChanged).toBe(true);
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);
