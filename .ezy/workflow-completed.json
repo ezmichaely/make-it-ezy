@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R12+R13 minimal clarification profile and task stages (explicit exemption)",
+  "task": "R14 minimal verify retry metadata implementation",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T14:32:10.932Z",
-  "branch": "task/r12-prompt-master-grill-me"
+  "completedAt": "2026-12-03T15:18:02.371Z",
+  "branch": "task/r14-resume-retry-handling"
 }

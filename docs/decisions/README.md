@@ -31,6 +31,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-VERIFY-REQUIREMENT-EVIDENCE.md` | Accepted (R6 approved; R7 minimal implementation) |
 | `DECISION-IMPROVEMENT-PROPOSALS-GOLDEN-VALIDATION.md` | Proposed (R11); decision-gated, no autonomous self-improvement |
 | `DECISION-PROMPT-MASTER-GRILL-ME.md` | Accepted for minimal implementation (R12, explicit user approval; R13 same PR by explicit exemption) |
+| `DECISION-RESUME-RETRY-HANDLING.md` | Accepted for minimal implementation (R14; explicit approval, PR #116) |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence
