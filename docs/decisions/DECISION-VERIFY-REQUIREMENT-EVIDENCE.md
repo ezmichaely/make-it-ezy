@@ -1,7 +1,7 @@
 # Decision: Minimal requirement-evidence model for `ezy verify`
 
 **Date:** 2026-12-03  
-**Status:** Proposed (R6 design; **approval required before code**)
+**Status:** Accepted (R6 design approved; R7 implements minimal slice)
 
 ## Decision
 

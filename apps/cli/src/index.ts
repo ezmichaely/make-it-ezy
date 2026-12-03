@@ -505,14 +505,14 @@ type VerificationEvidenceInput = {
   execution?: "completed" | "failed" | "unknown";
   testsPassed?: boolean | null;
   buildPassed?: boolean | null;
-  checks?: { id: string; passed: boolean }[];
+  checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
   artifactProduced?: boolean;
   unmetRequirements?: string[];
   verification?: {
     execution?: "completed" | "failed" | "unknown";
     testsPassed?: boolean | null;
     buildPassed?: boolean | null;
-    checks?: { id: string; passed: boolean }[];
+    checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
     artifactProduced?: boolean;
   };
 };

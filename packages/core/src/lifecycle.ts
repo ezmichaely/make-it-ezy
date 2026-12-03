@@ -179,13 +179,19 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
     input.verification.buildPassed === true ||
     passedChecks.length > 0 ||
     input.verification.artifactProduced === true;
-  const hasRequirementEvidence = passedChecks.length > 0;
 
-  if (required.length > 0 && !hasRequirementEvidence) {
+  const mappedPassingCheckIds = new Set<string>();
+  for (const check of passedChecks) {
+    for (const reqId of check.requirementIds ?? []) mappedPassingCheckIds.add(reqId);
+  }
+  const missingRequirementEvidence = required.filter((r) => !mappedPassingCheckIds.has(r.id));
+
+  if (required.length > 0 && missingRequirementEvidence.length > 0) {
     return {
       decision: "UNCERTAIN",
       reasons: [
-        "Required acceptance criteria exist, but no requirement-specific verified evidence was provided; tests and builds are supporting evidence only.",
+        "Required acceptance criteria exist, but one or more lack requirement-specific verified evidence; tests, builds, and unmapped checks are supporting evidence only.",
+        ...missingRequirementEvidence.map((r) => `Missing requirement-specific evidence: ${r.label}.`),
       ],
       unmetRequirements: [],
       evidence,
@@ -193,7 +199,7 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
     };
   }
 
-  if (input.verification.execution === "completed" && hasSupportingVerification && hasRequirementEvidence) {
+  if (input.verification.execution === "completed" && hasSupportingVerification) {
     return {
       decision: "PASS",
       reasons: ["Requirements are satisfied and execution has supporting verification evidence."],

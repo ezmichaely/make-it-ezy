@@ -354,7 +354,7 @@ describe("ezy CLI", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
       }),
     );
 
@@ -447,6 +447,38 @@ describe("ezy CLI", () => {
     expect(record.packageManager).toBeTruthy();
     expect(record.scriptRuns.test).toEqual({ found: true, ran: true, passed: true });
     expect(record.scriptRuns.build).toEqual({ found: true, ran: true, passed: true });
+  });
+
+  it("ezy verify treats unmapped passing checks as supporting evidence only", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [
+          { id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] },
+        ],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "generic", passed: true }],
+      }),
+    );
+
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(result.stdout).toContain("requirement-specific verified evidence");
   });
 
   it("rejects unknown commands", () => {
