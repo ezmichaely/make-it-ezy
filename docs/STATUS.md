@@ -6,7 +6,7 @@ For repository instructions, read AGENTS.md first. For intended destination, rea
 
 ## Current state
 
-**Current phase:** Phase 8 — Launch and Distribution
+**Current phase:** Phase 8 complete; Phase 9 — Outcome Verification is current
 
 **Current product scope:** Coding tasks in a repository, JS/TS first and Python next.
 
@@ -34,7 +34,7 @@ analyze → requirements → search → select → plan → handoff
 
 ## Current focus
 
-Phase 8 is focused on launch/distribution quality, CLI/adapter consistency, safe user-controlled installation, maintaining the first broker workflow slice, and keeping documentation aligned with implemented behavior. The public distribution target is now one npm package (`make-it-ezy`) with the `ezy` executable; `packages/core` is internal and bundled into the CLI package.
+Phase 9 is focused on outcome verification: making verification evidence clearer, requirement-specific where needed, and honest (`PASS|FAIL|UNCERTAIN`) without turning verification into autonomous repair or making lifecycle contracts the controlling CLI pipeline. Phase 8 launch/distribution foundation and the first broker workflow slice are shipped; release coordination (e.g. PR #70) remains tracked separately.
 
 ## Not yet the current lifecycle
 
@@ -45,8 +45,9 @@ Do not infer autonomous execution, generalized contractor orchestration, or auto
 ## Later
 
 The accepted roadmap currently places:
-- Phase 9 — Outcome Verification (full; bounded `ezy verify` evidence slice already shipped);
 - Phase 10 — Web UI.
+
+Phase 9 is current; bounded `ezy verify` is already shipped and full outcome verification work continues.
 
 The longer-term product direction is described separately in docs/PRODUCT-DIRECTION.md.
 
@@ -93,8 +94,8 @@ Verified 2026-12-03 via GitHub CLI (read-only; no issue/PR state changes made):
 
 - PR #91 (`feat: add bounded ezy verify outcome slice`, merged 2026-12-01, merge `c71fb05f76eaa8392fdc585777666536bab76ec6`) is merged, but issue #76 (`0.1.8: Add ezy verify outcome evidence slice`) remains OPEN.
 - PR #92 (`feat: add ezy update and version commands`, merged 2026-12-01, merge `74c5faa36cec24db6155653d81d4f0db396006a5`) is merged, but issue #72 (`0.1.8: ezy update + ezy version`) remains OPEN.
-- Issue #89 (`Docs: mark Phase 8 complete and Phase 9 current`, OPEN) and PR #90 (`docs: add Phase 9 approved workplan`, OPEN, base `main`, head `task/89-phase9-approved-workplan`) propose Phase 8 complete / Phase 9 current and an `APPROVED-WORKPLAN.md`. Current `docs/ROADMAP.md` on `main` still declares Phase 8 current and Phase 9 later, and `docs/ROADMAP.md` remains the phase authority until an explicit accepted change updates it. No authority change is made by this note.
+- Issue #89 (`Docs: mark Phase 8 complete and Phase 9 current`, OPEN) and PR #90 (`docs: add Phase 9 approved workplan`, OPEN, base `main`, head `task/89-phase9-approved-workplan`) proposed Phase 8 complete / Phase 9 current. R1 decision (Option 2, 2026-12-03) selected a fresh superseding PR based on current main instead of merging PR #90 as-is. This PR carries that authority update; PR #90 remains open until explicitly closed/superseded by maintainer decision.
 
 ## Last verified
 
-2026-11-29 — Documentation reconciliation: no active execution tasks; `pnpm check:ci` green (268 tests); `docs/execution/` removed from reading path; canonical audit stale vs `main` (reconcile separately). Phase 8 remains current.
+2026-12-03 — R1 Option 2 follow-up: Phase 8 marked complete and Phase 9 marked current in roadmap authority docs via fresh superseding PR (do not merge PR #90 as-is). Bounded `ezy verify` remains shipped; full Phase 9 outcome verification continues.

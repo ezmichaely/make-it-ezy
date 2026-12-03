@@ -2,19 +2,17 @@
 
 **This file owns phase order and current phase status.**
 
-## Current phase — 2026-11-29
+## Current phase — 2026-12-03
 
-**Phase 8 — Launch and Distribution is current.**
+**Phase 8 — Launch and Distribution is complete. Phase 9 — Outcome Verification is current.**
 
-Phases 0–7 are shipped.
-
-The first broker-directed workflow slice is shipped within Phase 8:
+Phases 0–7 are shipped. Phase 8 shipped launch/distribution foundation and the first broker-directed workflow slice:
 
 - contractor routing;
 - ordered workflow output;
 - host-agent adapter support.
 
-Phase 9 is outcome verification. Phase 10 is Web UI.
+Phase 9 is current. Bounded `ezy verify` outcome-evidence slice is already shipped; full Phase 9 outcome verification work continues. Phase 10 is Web UI.
 
 ### Status rule
 
@@ -79,19 +77,20 @@ Project Brain is persistent context, not an autonomous memory/decision engine.
 
 ## Phase 8 — Launch and Distribution
 
-**Current.**
+**Complete.**
 
-Current work is launch/distribution quality and maintaining the first broker workflow slice.
+Shipped scope includes launch/distribution foundation, the first broker workflow slice, and continued CLI/adapter/distribution quality work through 0.1.8. Remaining release coordination (e.g. PR #70) is tracked separately and does not reopen Phase 8 as the current phase.
 
 Lifecycle contracts in `packages/core/src/lifecycle.ts` are exported boundary contracts. They are **not** the controlling CLI/planner pipeline.
 
 ## Phase 9 — Outcome Verification
 
-**Later.**
+**Current.**
 
-- bounded `ezy verify` outcome-evidence slice is already shipped (see MVP spec); full Phase 9 remains later;
-- verify whether the requested outcome was achieved;
-- add deeper verification where justified.
+- bounded `ezy verify` outcome-evidence slice is already shipped (see MVP spec);
+- verify whether the requested outcome was achieved with clearer requirement-evidence contracts;
+- add deeper verification where justified;
+- keep repository workflow completion evidence separate from outcome verification.
 
 ## Phase 10 — Web UI
 

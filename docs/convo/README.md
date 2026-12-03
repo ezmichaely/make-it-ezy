@@ -55,11 +55,10 @@ Ezy is not intended to become the coding agent itself, a generic autonomous mult
 
 ## Current Product State
 
-As of the documentation reconciliation on **2026-11-25**:
+As of the documentation reconciliation on **2026-12-03**:
 
-- Phases **0–7** are shipped.
-- **Phase 8 — Launch and Distribution** is current.
-- Phase 9 — Outcome Verification — is later.
+- Phases **0–7** are shipped. Phase 8 — Launch and Distribution is complete.
+- **Phase 9 — Outcome Verification** is current (bounded `ezy verify` slice already shipped; full outcome verification continues).
 - Phase 10 — Web UI — is later.
 - The first broker-directed workflow slice is shipped.
 - The current planning path is:
