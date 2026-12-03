@@ -77,6 +77,8 @@ Commands:
   recommend   Shortlist Recommended / Optional / Not needed. Never installs.
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
+  update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
+  version     Print make-it-ezy package version
   brain       Show .ezy/brain.json (machine slice + optional agent slice)
   brain refresh  Rewrite machine slice from analyze (preserves valid agent slice)
   brain enrich   Print instructions for the agent to maintain brain agent slice
@@ -86,7 +88,8 @@ Commands:
 
 Flags:
   --local-only   Skip remote network lookups (search/inspect/recommend/plan/next/install)
-  --yes, -y      Approve install without interactive confirm
+  --yes, -y      Approve install/update without interactive confirm
+  --dry-run      Show update plan without changing anything
   --source       Explicit skills source (owner/repo)
   --brief        Use an agent-written brief (JSON) instead of heuristics
   --plan         Build candidate list from ezy plan

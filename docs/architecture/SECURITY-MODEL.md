@@ -14,6 +14,8 @@ External skills, MCP servers, install scripts, and catalogs are **untrusted** un
 | `inspect` | Local skill read + risk notes; remote metadata fetched by default when available; `--local-only` skips remote metadata lookup |
 | `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; preview + explicit approval (`--yes` or TTY confirm) before pinned `npx --yes skills@1.9.1 add`; `--local-only` skips remote source lookup |
 | `verify` | Local outcome-evidence check against brief acceptance criteria; may run existing package test/build scripts only with explicit approval or `--run`/`--yes`; reads local evidence with `--evidence`; writes `.ezy/verification/<runId>.json`; no network discovery, no install, no autonomous repair |
+| `update` | Checks npm for latest `make-it-ezy`; updates only with explicit approval (`--yes` or TTY confirm); `--dry-run` makes no changes; source workspace mode gives manual instructions; no silent third-party skill install |
+| `version` | Reads local `make-it-ezy` package metadata; no network, no writes |
 | Agent Skill `ezy` | Must ask before install; must not invent `--yes` |
 
 ## Install gate (Phase 4 — partial)
