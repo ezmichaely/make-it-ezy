@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -362,13 +362,35 @@ describe("ezy CLI", () => {
     const recordsDir = join(cwd, ".ezy", "verification");
     const records = readdirSync(recordsDir);
     expect(records.length).toBe(1);
-    const record = JSON.parse(readFileSync(join(recordsDir, records[0]!), "utf8")) as { decision: string; acceptanceCriteria: unknown; sessionId: string; durationMs: number };
+    const record = JSON.parse(readFileSync(join(recordsDir, records[0]!), "utf8")) as {
+      decision: string;
+      acceptanceCriteria: unknown;
+      sessionId: string;
+      durationMs: number;
+      cliVersion: string;
+      projectRoot: string;
+      cwd: string;
+      source: string;
+      evidencePath: string | null;
+      briefPath: string | null;
+      packageManager: string | null;
+      scriptRuns: { test: { found: boolean; ran: boolean; passed: boolean | null }; build: { found: boolean; ran: boolean; passed: boolean | null } };
+    };
     expect(record.decision).toBe("PASS");
     expect(record.acceptanceCriteria).toEqual([
       { id: "req-1", label: "Outcome is proven", required: true },
     ]);
     expect(typeof record.sessionId).toBe("string");
     expect(typeof record.durationMs).toBe("number");
+    expect(record.cliVersion).toMatch(/^0\./);
+    expect(record.projectRoot).toBe(realpathSync(cwd));
+    expect(record.cwd).toBe(realpathSync(cwd));
+    expect(record.source).toBe("evidence-file");
+    expect(record.evidencePath).toBe(realpathSync(join(cwd, "evidence.json")));
+    expect(record.briefPath).toBe(realpathSync(join(cwd, ".ezy", "brief.json")));
+    expect(record.packageManager).toBeNull();
+    expect(record.scriptRuns.test).toEqual({ found: false, ran: false, passed: null });
+    expect(record.scriptRuns.build).toEqual({ found: false, ran: false, passed: null });
   });
 
   it("ezy verify runs existing test and build scripts before evaluating outcome", () => {
@@ -405,6 +427,23 @@ describe("ezy CLI", () => {
     expect(result.stdout).toContain("requirement-specific verified evidence");
     expect(readFileSync(join(cwd, "test-ran"), "utf8")).toBe("1");
     expect(readFileSync(join(cwd, "build-ran"), "utf8")).toBe("1");
+
+    const recordsDir = join(cwd, ".ezy", "verification");
+    const records = readdirSync(recordsDir);
+    expect(records).toHaveLength(1);
+    const record = JSON.parse(readFileSync(join(recordsDir, records[0]!), "utf8")) as {
+      source: string;
+      projectRoot: string;
+      cliVersion: string;
+      packageManager: string | null;
+      scriptRuns: { test: { found: boolean; ran: boolean; passed: boolean | null }; build: { found: boolean; ran: boolean; passed: boolean | null } };
+    };
+    expect(record.source).toBe("existing-tests-and-build");
+    expect(record.projectRoot).toBe(realpathSync(cwd));
+    expect(record.cliVersion).toMatch(/^0\./);
+    expect(record.packageManager).toBeTruthy();
+    expect(record.scriptRuns.test).toEqual({ found: true, ran: true, passed: true });
+    expect(record.scriptRuns.build).toEqual({ found: true, ran: true, passed: true });
   });
 
   it("rejects unknown commands", () => {

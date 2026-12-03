@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Fix ezy verify false-pass when requirements lack evidence",
+  "task": "Add attribution to ezy verify run records",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T00:07:33.770Z",
-  "branch": "task/verify-false-pass-c"
+  "completedAt": "2026-12-03T00:18:18.675Z",
+  "branch": "task/verify-run-record-attribution"
 }
