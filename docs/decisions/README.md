@@ -28,7 +28,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-SHARED-MEMORY-3C.md` | Accepted direction; implementation details remain separate |
 | `DECISION-WINDOWS-SUPPORT.md` | Accepted; focused Windows install-spawn CI verification added; full Windows support not claimed |
 | `DECISION-OPTIONAL-SKILL-SOURCES.md` | Accepted; provider-agnostic, optional skill discovery (Issue #50) |
-| `DECISION-VERIFY-REQUIREMENT-EVIDENCE.md` | Proposed (R6); approval required before R7 code |
+| `DECISION-VERIFY-REQUIREMENT-EVIDENCE.md` | Accepted (R6 approved; R7 minimal implementation) |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence

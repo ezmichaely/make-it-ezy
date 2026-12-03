@@ -58,11 +58,19 @@ export type SkillSpec = {
   order: number | null;
 };
 
+export type VerificationCheck = {
+  id: string;
+  passed: boolean;
+  /** Acceptance criterion IDs this check covers. Unmapped checks are supporting evidence only. */
+  requirementIds?: string[];
+  note?: string;
+};
+
 export type OutcomeVerification = {
   execution: "completed" | "failed" | "unknown";
   testsPassed?: boolean;
   buildPassed?: boolean;
-  checks?: { id: string; passed: boolean }[];
+  checks?: VerificationCheck[];
   artifactProduced?: boolean;
 };
 

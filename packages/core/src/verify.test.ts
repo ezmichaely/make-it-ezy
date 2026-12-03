@@ -13,7 +13,7 @@ describe("evaluateVerification", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
         artifactProduced: false,
       },
     });
@@ -101,5 +101,56 @@ describe("evaluateVerification", () => {
     expect(result.decision).toBe("UNCERTAIN");
     expect(result.nextAction).toBe("escalate");
     expect(result.reasons.join(" ")).toMatch(/requirement-specific verified evidence/i);
+  });
+
+  it("returns UNCERTAIN when a passing check is unmapped to required criteria", () => {
+    const result = evaluateVerification({
+      originalIntent: "Add ezy verify",
+      requirements,
+      unmetRequirements: [],
+      verification: {
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "generic", passed: true }],
+      },
+    });
+
+    expect(result.decision).toBe("UNCERTAIN");
+    expect(result.reasons.join(" ")).toMatch(/requirement-specific verified evidence/i);
+  });
+
+  it("requires mapped passing evidence for every required criterion", () => {
+    const twoReqs = [
+      { id: "req-1", label: "First", required: true },
+      { id: "req-2", label: "Second", required: true },
+    ];
+    const partial = evaluateVerification({
+      originalIntent: "Add ezy verify",
+      requirements: twoReqs,
+      unmetRequirements: [],
+      verification: {
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "c1", passed: true, requirementIds: ["req-1"] }],
+      },
+    });
+    expect(partial.decision).toBe("UNCERTAIN");
+    expect(partial.reasons.join(" ")).toMatch(/Second/);
+
+    const full = evaluateVerification({
+      originalIntent: "Add ezy verify",
+      requirements: twoReqs,
+      unmetRequirements: [],
+      verification: {
+        execution: "completed",
+        checks: [
+          { id: "c1", passed: true, requirementIds: ["req-1"] },
+          { id: "c2", passed: true, requirementIds: ["req-2"] },
+        ],
+      },
+    });
+    expect(full.decision).toBe("PASS");
   });
 });
