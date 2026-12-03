@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R16+R17 capability catalog schema and local loader/query",
+  "task": "R16+R17+R18 catalog schema, loader, trust/provenance policy",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T18:28:34.791Z",
+  "completedAt": "2026-12-03T18:45:43.080Z",
   "branch": "task/r16-capability-catalog-schema"
 }

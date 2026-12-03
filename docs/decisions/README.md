@@ -34,6 +34,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-RESUME-RETRY-HANDLING.md` | Accepted for minimal implementation (R14; explicit approval, PR #116) |
 | `DECISION-ENGINEERING-ORCHESTRATOR.md` | Proposed (R15 design; no implementation) |
 | `DECISION-CAPABILITY-CATALOG-V1-SCHEMA.md` | Accepted for R17 implementation (R16 schema approved; R17 same PR #119 by explicit exemption) |
+| `DECISION-CAPABILITY-TRUST-PROVENANCE.md` | Proposed (R18 design/policy; no enforcement code) |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence
