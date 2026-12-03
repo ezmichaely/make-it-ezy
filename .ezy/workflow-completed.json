@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R3 issue tracker reconciliation (#72/#76/#95)",
+  "task": "R4 untracked local artifacts policy (ignore paseo.json)",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T04:50:12.499Z",
-  "branch": "task/r3-issue-tracker-reconciliation"
+  "completedAt": "2026-12-03T05:03:53.783Z",
+  "branch": "task/r4-untracked-artifacts-policy"
 }

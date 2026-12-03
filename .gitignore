@@ -31,6 +31,7 @@ docs/skill-scan/skill-evaluator/*.pyc
 /.qwen
 .qwen/settings.json
 docs/skill-scan/.qwen/settings.json
+paseo.json
 
 # Generated package metadata
 apps/cli/LICENSE
