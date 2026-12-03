@@ -71,7 +71,7 @@ For exact shipped CLI behavior, read [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SP
 
 ## Distribution
 
-`ezy update` updates `make-it-ezy` itself safely (global or local install; `--yes` required non-interactively; `--dry-run` supported; no silent third-party skills). `ezy version`, `ezy --v`, `ezy -v`, `ezy --version` prints `make-it-ezy@<version>`. `ezy verify "<outcome>"` records bounded local outcome evidence against brief acceptance criteria (no autonomous repair, no network discovery).
+`ezy update` updates `make-it-ezy` itself safely (global or local install; `--yes` required non-interactively; `--dry-run` supported; no silent third-party skills). `ezy version`, `ezy --v`, `ezy -v`, `ezy --version` prints `make-it-ezy@<version>` and provenance (mode, CLI path, project root when available). `ezy verify "<outcome>"` records bounded local outcome evidence against brief acceptance criteria (no autonomous repair, no network discovery).
 
 For end users, the intended installation is one public npm package:
 

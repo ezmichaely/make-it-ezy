@@ -53,7 +53,7 @@ Proceed even if there is no `package.json`. Skills install into cwd `.agents/ski
 
 ## Trust
 
-Popularity ≠ safety. External skills are untrusted until inspected. Offer `ezy inspect <name>` when risk is unclear. The brief is your output; Ezy validates its shape but does not verify your findings — cite sources. This skill does **not** claim deep verification. For bounded local outcome evidence, `ezy verify "<outcome>" [--brief .ezy/brief.json] [--evidence <path>] [--run|--no-run] [--yes]` can check brief acceptance criteria and write `.ezy/verification/<runId>.json`; it is not deep verification and not repository-workflow completion. `ezy update [--yes] [--dry-run]` updates `make-it-ezy` itself only with explicit approval (no silent third-party skill install). `ezy version` / `ezy --v` prints the installed `make-it-ezy` package version.
+Popularity ≠ safety. External skills are untrusted until inspected. Offer `ezy inspect <name>` when risk is unclear. The brief is your output; Ezy validates its shape but does not verify your findings — cite sources. This skill does **not** claim deep verification. For bounded local outcome evidence, `ezy verify "<outcome>" [--brief .ezy/brief.json] [--evidence <path>] [--run|--no-run] [--yes]` can check brief acceptance criteria and write `.ezy/verification/<runId>.json`; it is not deep verification and not repository-workflow completion. `ezy update [--yes] [--dry-run]` updates `make-it-ezy` itself only with explicit approval (no silent third-party skill install). `ezy version` / `ezy --v` prints the installed `make-it-ezy` package version and provenance (mode, CLI path, project root when available).
 
 ## Examples
 

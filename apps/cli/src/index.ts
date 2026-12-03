@@ -40,6 +40,7 @@ import {
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
   buildEzyUpdatePlan,
+  detectEzyUpdateMode,
   formatVersion,
   PACKAGE_NAME,
   readOwnPackageVersion,
@@ -78,7 +79,7 @@ Commands:
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
-  version     Print make-it-ezy package version
+  version     Print make-it-ezy package version and provenance
   brain       Show .ezy/brain.json (machine slice + optional agent slice)
   brain refresh  Rewrite machine slice from analyze (preserves valid agent slice)
   brain enrich   Print instructions for the agent to maintain brain agent slice
@@ -488,7 +489,15 @@ async function handleUpdate(argv: string[]): Promise<number> {
 
 function handleVersion(): number {
   const cliPath = fileURLToPath(import.meta.url);
-  process.stdout.write(formatVersion(PACKAGE_NAME, readOwnPackageVersion(cliPath)) + "\n");
+  const resolvedCliPath = realpathSync(cliPath);
+  const version = readOwnPackageVersion(cliPath);
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd);
+  const mode = detectEzyUpdateMode(cwd, cliPath, projectRoot);
+  process.stdout.write(formatVersion(PACKAGE_NAME, version) + "\n");
+  process.stdout.write(`mode: ${mode}\n`);
+  process.stdout.write(`cli: ${resolvedCliPath}\n`);
+  if (projectRoot) process.stdout.write(`projectRoot: ${projectRoot}\n`);
   return 0;
 }
 
