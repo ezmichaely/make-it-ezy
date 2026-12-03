@@ -49,4 +49,17 @@ describe("extractCapabilities", () => {
   it("maps 'service worker' to offline / PWA", () => {
     expect(extractCapabilities("add a service worker")).toContain("offline / PWA");
   });
+
+  it("filters vague conversational filler from fallback capabilities", () => {
+    const caps = extractCapabilities("can you please fix the bug");
+    for (const bad of ["can", "you", "please", "bug", "fix"]) {
+      expect(caps).not.toContain(bad);
+    }
+  });
+
+  it("filters vague outcome tokens from fallback capabilities", () => {
+    expect(extractCapabilities("make ezy better")).toEqual([]);
+    expect(extractCapabilities("build the thing")).toEqual([]);
+    expect(extractCapabilities("i want to add a feature")).toEqual([]);
+  });
 });

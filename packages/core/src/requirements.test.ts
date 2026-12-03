@@ -163,4 +163,21 @@ describe("extractRequirements", () => {
     }
     expect(requirements).toEqual([]);
   });
+
+  it("does not emit vague conversational filler as pseudo requirements", () => {
+    const junkOutcomes = [
+      "make ezy better",
+      "can you fix the bug",
+      "please implement the feature",
+      "build the thing",
+      "i want to add a feature",
+    ];
+    for (const outcome of junkOutcomes) {
+      const { requirements } = extractRequirements(outcome, nextAnalysis);
+      const labels = requirements.map((r) => r.label.toLowerCase());
+      for (const bad of ["can", "you", "please", "bug", "better", "thing", "want", "feature", "implement"]) {
+        expect(labels).not.toContain(bad);
+      }
+    }
+  });
 });
