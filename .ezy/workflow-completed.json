@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R5 brief-free planning regression sweep",
+  "task": "R6 requirement-evidence model design ADR",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T05:12:47.594Z",
-  "branch": "task/r5-brief-free-regression-sweep"
+  "completedAt": "2026-12-03T05:17:59.539Z",
+  "branch": "task/r6-requirement-evidence-model-design"
 }
