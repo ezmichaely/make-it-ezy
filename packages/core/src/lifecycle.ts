@@ -174,13 +174,26 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
     };
   }
 
-  const hasStrongVerification =
+  const hasSupportingVerification =
     input.verification.testsPassed === true ||
     input.verification.buildPassed === true ||
     passedChecks.length > 0 ||
     input.verification.artifactProduced === true;
+  const hasRequirementEvidence = passedChecks.length > 0;
 
-  if (input.verification.execution === "completed" && hasStrongVerification) {
+  if (required.length > 0 && !hasRequirementEvidence) {
+    return {
+      decision: "UNCERTAIN",
+      reasons: [
+        "Required acceptance criteria exist, but no requirement-specific verified evidence was provided; tests and builds are supporting evidence only.",
+      ],
+      unmetRequirements: [],
+      evidence,
+      nextAction: "escalate",
+    };
+  }
+
+  if (input.verification.execution === "completed" && hasSupportingVerification && hasRequirementEvidence) {
     return {
       decision: "PASS",
       reasons: ["Requirements are satisfied and execution has supporting verification evidence."],

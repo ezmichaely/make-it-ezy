@@ -85,4 +85,21 @@ describe("evaluateVerification", () => {
     expect(result.decision).toBe("UNCERTAIN");
     expect(result.reasons.join(" ")).toMatch(/no acceptance criteria/i);
   });
+
+  it("returns UNCERTAIN when tests/build pass but no requirement-specific evidence exists", () => {
+    const result = evaluateVerification({
+      originalIntent: "Add ezy verify",
+      requirements,
+      unmetRequirements: [],
+      verification: {
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+      },
+    });
+
+    expect(result.decision).toBe("UNCERTAIN");
+    expect(result.nextAction).toBe("escalate");
+    expect(result.reasons.join(" ")).toMatch(/requirement-specific verified evidence/i);
+  });
 });
