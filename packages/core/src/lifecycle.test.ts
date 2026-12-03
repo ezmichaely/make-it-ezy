@@ -77,6 +77,17 @@ describe("lifecycle contracts", () => {
     expect(result.nextAction).toBe("escalate");
   });
 
+  it("returns uncertain when tests/build pass but no requirement-specific evidence exists", () => {
+    const result = evaluateOutcome({
+      originalIntent: "Add ezy verify",
+      requirements: [{ id: "req-1", label: "Outcome is proven", required: true }],
+      verification: { execution: "completed", testsPassed: true, buildPassed: true },
+    });
+    expect(result.decision).toBe("UNCERTAIN");
+    expect(result.nextAction).toBe("escalate");
+    expect(result.reasons.join(" ")).toMatch(/requirement-specific verified evidence/i);
+  });
+
   it("aggregates privacy-safe outcomes without private context", () => {
     const event = {
       version: 1 as const,

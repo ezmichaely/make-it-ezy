@@ -400,8 +400,9 @@ describe("ezy CLI", () => {
 
     const result = runEzy(["verify", "Add ezy verify", "--run"], cwd);
 
-    expect(result.status).toBe(0);
-    expect(result.stdout).toContain('"decision": "PASS"');
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(result.stdout).toContain("requirement-specific verified evidence");
     expect(readFileSync(join(cwd, "test-ran"), "utf8")).toBe("1");
     expect(readFileSync(join(cwd, "build-ran"), "utf8")).toBe("1");
   });
