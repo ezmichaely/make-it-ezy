@@ -82,7 +82,7 @@ export async function buildInstallPreview(
   const destination = join(skillsDir(projectRoot), name);
   const notes = [
     "Suggest-then-go install — requires explicit approval (--yes or confirm).",
-    "Skill execution / outcome run is not in this slice.",
+    "Skill execution is not in this slice; ezy verify records bounded outcome evidence.",
   ];
   const riskNotes: string[] = [
     "Review SKILL.md after install. Popularity is not safety.",

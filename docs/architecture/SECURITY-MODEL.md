@@ -13,6 +13,7 @@ External skills, MCP servers, install scripts, and catalogs are **untrusted** un
 | `search` / `recommend` / `plan` / `next` | Query skills.sh by default + read local project; **never installs or executes** skills; `--local-only` skips skills.sh lookup |
 | `inspect` | Local skill read + risk notes; remote metadata fetched by default when available; `--local-only` skips remote metadata lookup |
 | `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; preview + explicit approval (`--yes` or TTY confirm) before pinned `npx --yes skills@1.9.1 add`; `--local-only` skips remote source lookup |
+| `verify` | Local outcome-evidence check against brief acceptance criteria; may run existing package test/build scripts only with explicit approval or `--run`/`--yes`; reads local evidence with `--evidence`; writes `.ezy/verification/<runId>.json`; no network discovery, no install, no autonomous repair |
 | Agent Skill `ezy` | Must ask before install; must not invent `--yes` |
 
 ## Install gate (Phase 4 — partial)
@@ -24,7 +25,7 @@ Shipped today:
 3. Require explicit approval  
 4. Install via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` into `.agents/skills`
 
-**Not shipped yet (deep verify):** full license/deps/scripts static analysis, Verified vs Unverified badges, trusted-auto allowlist.
+**Not shipped yet (deep verify):** full license/deps/scripts static analysis, Verified vs Unverified badges, trusted-auto allowlist. Bounded `ezy verify` outcome evidence exists, but it is not deep security verification.
 
 ## Risk levels
 
