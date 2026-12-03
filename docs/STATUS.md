@@ -87,6 +87,13 @@ When implementation changes materially:
 4. update integration documentation when an integration is accepted or materially changed;
 5. keep historical evidence in its historical location.
 
+## Known coordination drift (docs/report only)
+
+Verified 2026-12-03 via GitHub CLI (read-only; no issue/PR state changes made):
+
+- PR #91 (`feat: add bounded ezy verify outcome slice`, merged 2026-12-01, merge `c71fb05f76eaa8392fdc585777666536bab76ec6`) is merged, but issue #76 (`0.1.8: Add ezy verify outcome evidence slice`) remains OPEN.
+- PR #92 (`feat: add ezy update and version commands`, merged 2026-12-01, merge `74c5faa36cec24db6155653d81d4f0db396006a5`) is merged, but issue #72 (`0.1.8: ezy update + ezy version`) remains OPEN.
+
 ## Last verified
 
 2026-11-29 — Documentation reconciliation: no active execution tasks; `pnpm check:ci` green (268 tests); `docs/execution/` removed from reading path; canonical audit stale vs `main` (reconcile separately). Phase 8 remains current.
