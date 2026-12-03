@@ -153,8 +153,8 @@ Current:
 - `--evidence <path>` reads local JSON evidence (`execution`, `testsPassed`, `buildPassed`, `checks`, `artifactProduced`, `unmetRequirements`, optional nested `verification`) and skips running test/build.
 - `--no-run` skips running test/build.
 - Reuses `packages/core/src/lifecycle.ts` `evaluateOutcome` via `evaluateVerification`; outputs `PASS|FAIL|UNCERTAIN`, `reasons`, `unmetRequirements`, `evidence`, `nextAction`, human-readable reasons in JSON, and machine-readable JSON.
-- Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `originalIntent`, `acceptanceCriteria`, verification inputs, outcome, timestamps, `durationMs`, `source`, evidence/brief paths.
-- `UNCERTAIN` when evidence is insufficient or no acceptance criteria are recorded. `PASS` is not inferred from command completion alone.
+- Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `cliVersion`, `originalIntent`, `projectRoot`, `cwd`, `acceptanceCriteria`, verification inputs, `scriptRuns`, `packageManager`, `scriptRunRoot`, outcome, timestamps, `durationMs`, `source`, evidence/brief paths.
+- `UNCERTAIN` when evidence is insufficient, no acceptance criteria are recorded, or required acceptance criteria lack requirement-specific verified evidence. `PASS` is not inferred from command completion alone; tests/build are supporting evidence only.
 - Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; invalid usage/brief/evidence 1/2 as applicable.
 - **Not** repository-workflow completion. `.ezy/workflow-completed.json`, `pnpm workflow:complete`, `pnpm workflow:check`, `pnpm check:ci` remain separate; `ezy verify` does not generate or validate `.ezy/workflow-completed.json`.
 - No autonomous repair, no `ImprovementProposal`, no `SharedEvidenceEvent` persistence, no hosted telemetry, no second verification model, no big metric system.

@@ -76,6 +76,7 @@ Commands:
   inspect     Inspect a skill (local files, provenance, risk; remote lookup unless --local-only)
   recommend   Shortlist Recommended / Optional / Not needed. Never installs.
   brief       Print instructions for the agent to research and write .ezy/brief.json
+  verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   brain       Show .ezy/brain.json (machine slice + optional agent slice)
   brain refresh  Rewrite machine slice from analyze (preserves valid agent slice)
   brain enrich   Print instructions for the agent to maintain brain agent slice
@@ -92,7 +93,7 @@ Flags:
   --query        Build candidate list from ezy recommend
 
 Flow: ANALYZE → REQUIREMENTS → DISCOVER → FILTER → PLAN → INSTALL → NEXT
-Skill execution / outcome run is not in this slice.
+Skill execution is not in this slice; ezy verify records bounded outcome evidence.
 `;
 
 function extractBriefPath(args: string[]): { path?: string; missing: boolean; rest: string[] } {
