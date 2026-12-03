@@ -23,6 +23,7 @@ Available commands:
 - `update`
 - `version`
 - `verify`
+- `compare`
 - `brain`
 - `plan`
 - `next`
@@ -32,7 +33,7 @@ Available commands:
 
 | Command | Default network behavior | `--local-only` / `--skip-remote` |
 |---|---|---|
-| `analyze`, `brief`, `brain`, `verify` | Local only (except `verify` runs local test/build scripts unless `--evidence`/`--no-run`; no remote discovery) | n/a |
+| `analyze`, `brief`, `brain`, `verify`, `compare` | Local only (except `verify` runs local test/build scripts unless `--evidence`/`--no-run`; no remote discovery). `compare` diffs two local run records. | n/a |
 | `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default | `--skip-remote` skips remote checks (no network) |
 | `search`, `recommend`, `plan`, `next` | Queries skills.sh + GitHub when available, plus the repo-owned curated pool (`catalog/`) and local project/skills | `--local-only` skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata via skills.sh by default when available | `--local-only` skips remote metadata lookup |
@@ -167,6 +168,14 @@ Current:
 - Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; invalid usage/brief/evidence 1/2 as applicable.
 - **Not** repository-workflow completion. `.ezy/workflow-completed.json`, `pnpm workflow:complete`, `pnpm workflow:check`, `pnpm check:ci` remain separate; `ezy verify` does not generate or validate `.ezy/workflow-completed.json`.
 - No autonomous repair, no `ImprovementProposal`, no `SharedEvidenceEvent` persistence, no hosted telemetry, no second verification model, no big metric system.
+
+## `ezy compare`
+
+`ezy compare <runA.json> <runB.json> [--json]`
+
+- Compares two local verification run records (`.ezy/verification/<runId>.json`).
+- Reports concise deltas: decision, durationMs, condition, source, tests/build/check counts, git branch/commit. `--json` emits machine-readable report.
+- Local only; uses existing record fields only; no network, no telemetry.
 
 ## Repository workflow completion evidence
 

@@ -58,6 +58,7 @@ Usage:
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
   ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>]
+  ezy compare <runA.json> <runB.json> [--json]
   ezy update [--yes] [--dry-run]
   ezy version
   ezy --v
@@ -78,6 +79,7 @@ Commands:
   recommend   Shortlist Recommended / Optional / Not needed. Never installs.
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
+  compare     Compare two local verification run records (concise delta; no network)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
   version     Print make-it-ezy package version and provenance
   brain       Show .ezy/brain.json (machine slice + optional agent slice)
@@ -785,6 +787,79 @@ async function handleVerify(argv: string[]): Promise<number> {
   return result.decision === "PASS" ? 0 : result.decision === "FAIL" ? 1 : 2;
 }
 
+function asRecord(v: unknown): Record<string, unknown> | null {
+  return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+function readCompareRecord(path: string): Record<string, unknown> {
+  const raw = readJsonFile(resolve(process.cwd(), path));
+  const rec = asRecord(raw);
+  if (!rec) throw new Error(`Invalid run record: ${path}`);
+  return rec;
+}
+
+function handleCompare(argv: string[]): number {
+  const json = argv.includes("--json");
+  const paths = argv.filter((a) => a !== "--json");
+  if (paths.length !== 2 || paths.some((p) => p.startsWith("--"))) {
+    process.stderr.write("Usage: ezy compare <runA.json> <runB.json> [--json]\n");
+    return 1;
+  }
+  const [aPath, bPath] = paths as [string, string];
+  let a: Record<string, unknown>;
+  let b: Record<string, unknown>;
+  try {
+    a = readCompareRecord(aPath);
+    b = readCompareRecord(bPath);
+  } catch (e) {
+    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
+    return 1;
+  }
+
+  const pick = (r: Record<string, unknown>) => {
+    const v = asRecord(r.verification);
+    const git = asRecord(r.git);
+    const checksRaw = v?.checks;
+    const checks = Array.isArray(checksRaw) ? checksRaw : [];
+    return {
+      runId: typeof r.runId === "string" ? r.runId : null,
+      decision: typeof r.decision === "string" ? r.decision : null,
+      durationMs: typeof r.durationMs === "number" ? r.durationMs : null,
+      condition: typeof r.condition === "string" ? r.condition : null,
+      source: typeof r.source === "string" ? r.source : null,
+      testsPassed: typeof v?.testsPassed === "boolean" ? v.testsPassed : null,
+      buildPassed: typeof v?.buildPassed === "boolean" ? v.buildPassed : null,
+      checks: checks.length,
+      gitBranch: typeof git?.branch === "string" ? git.branch : null,
+      gitCommit: typeof git?.commit === "string" ? git.commit : null,
+    };
+  };
+
+  const A = pick(a);
+  const B = pick(b);
+  const deltaMs = A.durationMs != null && B.durationMs != null ? B.durationMs - A.durationMs : null;
+  const report = { a: A, b: B, delta: { durationMs: deltaMs, decisionChanged: A.decision !== B.decision } };
+
+  if (json) {
+    process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+    return 0;
+  }
+
+  const fmt = (v: string | number | boolean | null | undefined) => (v === null || v === undefined ? "null" : String(v));
+  const short = (v: string | null) => (v ? v.slice(0, 12) : "null");
+  const lines = [
+    `Compare: ${fmt(A.runId)} vs ${fmt(B.runId)}`,
+    `Decision: ${fmt(A.decision)} -> ${fmt(B.decision)}${report.delta.decisionChanged ? " (changed)" : ""}`,
+    `Duration: ${fmt(A.durationMs)}ms -> ${fmt(B.durationMs)}ms${deltaMs != null ? ` (delta ${deltaMs >= 0 ? "+" : ""}${deltaMs}ms)` : ""}`,
+    `Condition: ${fmt(A.condition)} -> ${fmt(B.condition)}`,
+    `Source: ${fmt(A.source)} -> ${fmt(B.source)}`,
+    `Tests: ${fmt(A.testsPassed)} -> ${fmt(B.testsPassed)} | Build: ${fmt(A.buildPassed)} -> ${fmt(B.buildPassed)} | Checks: ${A.checks} -> ${B.checks}`,
+    `Git: ${fmt(A.gitBranch)}@${short(A.gitCommit)} -> ${fmt(B.gitBranch)}@${short(B.gitCommit)}`,
+  ];
+  process.stdout.write(lines.join("\n") + "\n");
+  return 0;
+}
+
 async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
   const command = args[0];
@@ -937,6 +1012,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "verify") {
     return handleVerify(args.slice(1));
+  }
+
+  if (command === "compare") {
+    return handleCompare(args.slice(1));
   }
 
   if (command === "update") {
