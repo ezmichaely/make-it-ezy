@@ -33,7 +33,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-PROMPT-MASTER-GRILL-ME.md` | Accepted for minimal implementation (R12, explicit user approval; R13 same PR by explicit exemption) |
 | `DECISION-RESUME-RETRY-HANDLING.md` | Accepted for minimal implementation (R14; explicit approval, PR #116) |
 | `DECISION-ENGINEERING-ORCHESTRATOR.md` | Proposed (R15 design; no implementation) |
-| `DECISION-CAPABILITY-CATALOG-V1-SCHEMA.md` | Proposed (R16 design; approval required before implementation) |
+| `DECISION-CAPABILITY-CATALOG-V1-SCHEMA.md` | Accepted for R17 implementation (R16 schema approved; R17 same PR #119 by explicit exemption) |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence

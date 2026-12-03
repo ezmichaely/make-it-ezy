@@ -1,7 +1,7 @@
 # Decision: Capability Catalog V1 Metadata Schema (R16)
 
 **Date:** 2026-12-03  
-**Status:** Proposed (R16 design; **approval required before implementation**)
+**Status:** Accepted for R17 implementation (R16 schema; explicit user approval; R17 implemented in same PR #119 by explicit exemption)
 
 ## Decision
 

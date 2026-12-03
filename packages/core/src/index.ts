@@ -128,6 +128,17 @@ export {
   proposeImprovement,
 } from "./lifecycle.js";
 export { evaluateVerification } from "./verify.js";
+export { loadCapabilityCatalog, parseCapabilityCatalog, queryCapabilityCatalog } from "./capability-catalog.js";
+export type {
+  CapabilityCatalogEntryV1,
+  CapabilityCatalogQuery,
+  CapabilityCatalogQueryResult,
+  CapabilityCatalogV1,
+  CapabilityInstall,
+  CapabilityKind,
+  CostClass,
+  TrustTier,
+} from "./capability-catalog-types.js";
 export type {
   ClarificationQuestion,
   EvidenceAggregate,
