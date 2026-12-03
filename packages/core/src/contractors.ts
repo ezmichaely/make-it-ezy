@@ -1,3 +1,5 @@
+import type { TrustTier } from "./capability-catalog-types.js";
+
 /** A contractor is a skill set that owns its own workflow (e.g. Superpowers). */
 export type Contractor = {
   /** Canonical name, e.g. "superpowers". */
@@ -10,6 +12,8 @@ export type Contractor = {
   description: string;
   /** Does this contractor own its internal workflow? Ezy routes to it as a unit. */
   ownsWorkflow: boolean;
+  /** R18/R19: trust/provenance tier used for routing decisions. */
+  trustTier?: TrustTier;
 };
 
 /** A contractor recommendation selected for the current task. */
@@ -26,13 +30,50 @@ export const SUPERPOWERS_CONTRACTOR: Contractor = {
   description:
     "Superpowers is a structured development workflow for coding tasks. It guides design (Brainstorming), planning (Writing Plans), and implementation (Test-Driven Development, Subagent-Driven Development) with explicit verification at each stage.",
   ownsWorkflow: true,
+  trustTier: "approved-community",
 };
+
+/** Built-in Deep Research contractor entry (R19: one additional contractor). */
+export const DEEP_RESEARCH_CONTRACTOR: Contractor = {
+  name: "deep-research",
+  source: "deep-research",
+  taskTypes: ["research"],
+  description:
+    "Deep Research is a structured research workflow for multi-source investigation and synthesis. It coordinates research, comparison, and evidence-backed reporting.",
+  ownsWorkflow: true,
+  trustTier: "builtin",
+};
+
+/** Built-in contractors in deterministic routing order. */
+export const BUILTIN_CONTRACTORS: readonly Contractor[] = [
+  SUPERPOWERS_CONTRACTOR,
+  DEEP_RESEARCH_CONTRACTOR,
+];
 
 /** Coding task types that Superpowers covers. */
 export const SUPERPOWERS_TASK_TYPES = SUPERPOWERS_CONTRACTOR.taskTypes;
 
+const ROUTABLE_TRUST_TIERS: readonly TrustTier[] = ["builtin", "verified-vendor", "approved-community", "local"];
+
+/** R18/R19: trust gate for contractor routing. Unknown/unreviewed tiers are not auto-routed. */
+export function isContractorTrustRoutable(contractor: Contractor): boolean {
+  const tier = contractor.trustTier ?? "unknown";
+  return ROUTABLE_TRUST_TIERS.includes(tier);
+}
+
 /** Check if a brief's task type should route to Superpowers. */
 export function shouldUseSuperpowers(taskType: string | null): boolean {
   if (!taskType) return false;
-  return SUPERPOWERS_TASK_TYPES.includes(taskType);
+  return SUPERPOWERS_TASK_TYPES.includes(taskType) && isContractorTrustRoutable(SUPERPOWERS_CONTRACTOR);
+}
+
+/** R19: route supported contractors deterministically. One contractor per task type for now. */
+export function routeContractors(taskType: string | null): ContractorRecommendation[] {
+  if (!taskType) return [];
+  for (const contractor of BUILTIN_CONTRACTORS) {
+    if (!contractor.taskTypes.includes(taskType)) continue;
+    if (!isContractorTrustRoutable(contractor)) continue;
+    return [{ contractor, reason: `Task type "${taskType}" matches ${contractor.name} workflow scope` }];
+  }
+  return [];
 }

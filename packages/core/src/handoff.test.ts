@@ -337,7 +337,7 @@ describe("buildHandoff", () => {
       contractors: [
         {
           contractor: SUPERPOWERS_CONTRACTOR,
-          reason: "Coding task type matches Superpowers workflow scope",
+          reason: 'Task type "feature" matches superpowers workflow scope',
         },
       ],
     };
@@ -386,7 +386,7 @@ describe("buildHandoff", () => {
       contractors: [
         {
           contractor: SUPERPOWERS_CONTRACTOR,
-          reason: "Coding task type matches Superpowers workflow scope",
+          reason: 'Task type "feature" matches superpowers workflow scope',
         },
       ],
     };

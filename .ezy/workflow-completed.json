@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R16+R17+R18 catalog schema, loader, trust/provenance policy",
+  "task": "R16-R19 capability catalog, loader, trust policy, multi-contractor routing",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T18:45:43.080Z",
+  "completedAt": "2026-12-03T18:54:39.658Z",
   "branch": "task/r16-capability-catalog-schema"
 }

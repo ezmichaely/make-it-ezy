@@ -38,6 +38,10 @@ export type {
   Requirement,
 } from "./plan-types.js";
 export {
+  BUILTIN_CONTRACTORS,
+  DEEP_RESEARCH_CONTRACTOR,
+  isContractorTrustRoutable,
+  routeContractors,
   shouldUseSuperpowers,
   SUPERPOWERS_CONTRACTOR,
   type Contractor,
