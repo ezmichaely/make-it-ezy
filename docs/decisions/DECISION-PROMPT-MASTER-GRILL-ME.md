@@ -1,7 +1,7 @@
 # Decision: Prompt Master + Grill Me clarification flow (R12)
 
 **Date:** 2026-12-03  
-**Status:** Proposed (R12; **product decision required before implementation**)
+**Status:** Accepted for minimal implementation (R12; explicit user approval to implement in PR #115; R13 included in same PR by explicit user exemption)
 
 ## Decision
 

@@ -437,4 +437,33 @@ describe("buildHandoff", () => {
     const report = composeHandoffFromItems("x", { recommended, optional: [] }, { cwd: root });
     expect(report.checklist.filter((c) => c.startsWith("ezy install "))).toHaveLength(6);
   });
+
+  it("includes R12 productProfile and R13 stages in handoff and prompt", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-handoff-r12r13-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "r12r13" }));
+    const brief: Brief = {
+      version: 1,
+      outcome: "Build a website",
+      taskType: "greenfield",
+      requirements: [{ id: "web", label: "Website", priority: "required", why: "core", searchTerms: ["website"] }],
+      exclusions: [],
+      research: [],
+      productProfile: {
+        intent: "Build a website",
+        projectMode: "greenfield",
+        decisions: [{ id: "framework", value: "Next.js", state: "delegated", rationale: "User delegated" }],
+        assumptions: [],
+        openQuestions: [{ id: "deploy", question: "Deploy where?", blocking: false }],
+      },
+      stages: [{ id: "s1", title: "Clarify", objective: "Resolve profile", dependsOn: [], checkpoint: "profile approved" }],
+    };
+    const report = await buildHandoff("Build a website", { cwd: root, localOnly: true, brief });
+    expect(report.productProfile?.projectMode).toBe("greenfield");
+    expect(report.stages?.[0]?.id).toBe("s1");
+    expect(report.prompt).toContain("Clarification profile");
+    expect(report.prompt).toContain("Task stages");
+    const text = formatHandoff(report);
+    expect(text).toContain("Clarification");
+    expect(text).toContain("Stages");
+  });
 });

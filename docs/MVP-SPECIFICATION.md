@@ -116,6 +116,15 @@ Shipped:
 - `ezy brain enrich` prints instructions for maintaining the agent slice;
 - brain does not replace the brief or become an autonomous planner.
 
+## Brief clarification and decomposition (R12/R13 minimal slice)
+
+Shipped (minimal):
+
+- `.ezy/brief.json` may include optional `productProfile` (R12) with `intent`, `projectMode`, `decisions[]` (`specified|detected|inferred|delegated|unresolved`), `assumptions[]`, `openQuestions[]`.
+- `.ezy/brief.json` may include optional `stages[]` (R13) with `id`, `title`, `objective`, `dependsOn[]`, `checkpoint`.
+- `ezy plan` / `ezy next` surface profile/stages in report, prompt, and handoff output when present in the brief.
+- No mandatory questionnaire; no autonomous architecture choice; no autonomous multi-agent runtime.
+
 ## Broker workflow — first slice
 
 Shipped:

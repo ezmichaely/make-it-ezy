@@ -102,9 +102,14 @@ export type {
   BriefRequirement,
   BriefResult,
   BriefTaskType,
+  BuildProductProfile,
+  DecisionState,
   Exclusion,
+  OpenQuestion,
+  ProfileDecision,
   ResearchFinding,
   ResearchKind,
+  TaskStage,
 } from "./brief-types.js";
 export {
   coverageReason,

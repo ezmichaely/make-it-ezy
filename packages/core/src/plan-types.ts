@@ -1,4 +1,4 @@
-import type { Exclusion, ResearchFinding } from "./brief-types.js";
+import type { BuildProductProfile, Exclusion, ResearchFinding, TaskStage } from "./brief-types.js";
 import type { ContractorRecommendation } from "./contractors.js";
 import type { RecommendItem } from "./recommend-types.js";
 
@@ -44,6 +44,10 @@ export type PlanReport = {
   excluded: Exclusion[];
   /** Recommended contractors for this task (e.g. Superpowers for coding tasks). */
   contractors: ContractorRecommendation[];
+  /** R12: clarification/build profile from brief. */
+  productProfile?: BuildProductProfile;
+  /** R13: task decomposition stages. */
+  stages?: TaskStage[];
   /** Path of the brief file the plan was built from (set by the CLI; used for the Next hint). */
   briefPath?: string;
 };

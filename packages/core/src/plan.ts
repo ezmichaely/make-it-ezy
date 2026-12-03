@@ -201,7 +201,13 @@ export async function planOutcome(
     contractors: shouldUseSuperpowers(brief?.taskType ?? null)
       ? [{ contractor: SUPERPOWERS_CONTRACTOR, reason: "Coding task type matches Superpowers workflow scope" }]
       : [],
+    ...(brief?.productProfile ? { productProfile: brief.productProfile } : {}),
+    ...(brief?.stages?.length ? { stages: brief.stages } : {}),
   };
+  const blocking = (brief?.productProfile?.openQuestions ?? []).filter((q) => q.blocking);
+  if (blocking.length) {
+    notes.push(`Clarification needed: ${String(blocking.length)} blocking question(s) in productProfile.openQuestions.`);
+  }
   const brain = persistBrainAfterPlan(cwd, report);
   if (brain.warning) notes.push(brain.warning);
   else if (brain.note) notes.push(brain.note);
