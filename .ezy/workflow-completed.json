@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R4 untracked local artifacts policy (ignore paseo.json)",
+  "task": "R5 brief-free planning regression sweep",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T05:03:53.783Z",
-  "branch": "task/r4-untracked-artifacts-policy"
+  "completedAt": "2026-12-03T05:12:47.594Z",
+  "branch": "task/r5-brief-free-regression-sweep"
 }

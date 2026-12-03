@@ -102,7 +102,7 @@ export function extractCapabilityMatches(outcome: string): CapabilityMatch[] {
     return found;
   }
 
-  // Fallback: use distinctive tokens as pseudo-capabilities (skip canonical stopwords and command noise).
+  // Fallback: use distinctive tokens as pseudo-capabilities (skip canonical stopwords, command noise, and vague conversational filler).
   const COMMAND_NOISE = new Set([
     "ezy",
     "plan",
@@ -131,8 +131,52 @@ export function extractCapabilityMatches(outcome: string): CapabilityMatch[] {
     "stdout",
     "its",
   ]);
+  const VAGUE_NOISE = new Set([
+    "can",
+    "could",
+    "you",
+    "please",
+    "want",
+    "need",
+    "help",
+    "just",
+    "make",
+    "better",
+    "own",
+    "improvement",
+    "improve",
+    "working",
+    "work",
+    "thing",
+    "things",
+    "stuff",
+    "something",
+    "anything",
+    "feature",
+    "features",
+    "bug",
+    "bugs",
+    "issue",
+    "issues",
+    "problem",
+    "problems",
+    "task",
+    "tasks",
+    "project",
+    "projects",
+    "implement",
+    "implementation",
+    "doing",
+    "done",
+  ]);
   const fallback = tokens
-    .filter((t) => !STOPWORDS.has(t) && !COMMAND_NOISE.has(t) && t.length > 2)
+    .filter(
+      (t) =>
+        !STOPWORDS.has(t) &&
+        !COMMAND_NOISE.has(t) &&
+        !VAGUE_NOISE.has(t) &&
+        t.length > 2,
+    )
     .slice(0, 3);
   return fallback.map((label) => ({ label, matched: [] }));
 }
