@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Align verify docs, help, and skill guidance",
+  "task": "Align update/version docs, help, and security guidance",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T00:56:51.216Z",
-  "branch": "task/e1-verify-docs-drift"
+  "completedAt": "2026-12-03T03:41:07.639Z",
+  "branch": "task/e2-update-version-docs-drift"
 }
