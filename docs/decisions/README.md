@@ -29,6 +29,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-WINDOWS-SUPPORT.md` | Accepted; focused Windows install-spawn CI verification added; full Windows support not claimed |
 | `DECISION-OPTIONAL-SKILL-SOURCES.md` | Accepted; provider-agnostic, optional skill discovery (Issue #50) |
 | `DECISION-VERIFY-REQUIREMENT-EVIDENCE.md` | Accepted (R6 approved; R7 minimal implementation) |
+| `DECISION-IMPROVEMENT-PROPOSALS-GOLDEN-VALIDATION.md` | Proposed (R11); decision-gated, no autonomous self-improvement |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence
