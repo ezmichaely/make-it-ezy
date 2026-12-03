@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "E3a-E3c reconcile verify/Phase 9 and coordination drift docs",
+  "task": "Add ezy version provenance for global/local build mismatch",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T03:50:12.392Z",
-  "branch": "task/e3-coordination-drift-seq"
+  "completedAt": "2026-12-03T03:56:17.349Z",
+  "branch": "task/a-version-provenance"
 }

@@ -321,11 +321,14 @@ describe("ezy CLI", () => {
   });
 
 
-  it("ezy version prints make-it-ezy@<version> from package.json", () => {
+  it("ezy version prints make-it-ezy@<version> and provenance", () => {
     for (const args of [["version"], ["--v"], ["-v"], ["--version"]]) {
       const result = runEzy(args, repoRoot);
       expect(result.status).toBe(0);
-      expect(result.stdout.trim()).toBe("make-it-ezy@0.1.7");
+      const lines = result.stdout.trim().split(/\r?\n/);
+      expect(lines[0]).toBe("make-it-ezy@0.1.7");
+      expect(result.stdout).toContain("mode:");
+      expect(result.stdout).toContain("cli:");
     }
   });
 

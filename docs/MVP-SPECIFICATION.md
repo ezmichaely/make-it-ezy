@@ -68,7 +68,7 @@ The npm package is self-contained for runtime use. `@make-it-ezy/core` remains a
 
 `ezy version` and `ezy --v` / `ezy -v` / `ezy --version`
 
-- Prints `make-it-ezy@<version>`.
+- Prints `make-it-ezy@<version>` on the first line, then provenance: `mode`, `cli`, and `projectRoot` when available.
 - Version source `apps/cli/package.json` / package metadata; no hardcoded version.
 - `ezy --help` lists `ezy update`, `ezy version`, `ezy --v`.
 
