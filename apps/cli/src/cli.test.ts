@@ -373,6 +373,8 @@ describe("ezy CLI", () => {
       cliVersion: string;
       projectRoot: string;
       cwd: string;
+      condition: string | null;
+      git: { branch: string | null; commit: string | null; dirty: boolean | null; headMessage: string | null; changedFiles: string[] } | null;
       source: string;
       evidencePath: string | null;
       briefPath: string | null;
@@ -394,6 +396,8 @@ describe("ezy CLI", () => {
     expect(record.packageManager).toBeNull();
     expect(record.scriptRuns.test).toEqual({ found: false, ran: false, passed: null });
     expect(record.scriptRuns.build).toEqual({ found: false, ran: false, passed: null });
+    expect(record.condition).toBeNull();
+    expect(record.git).toBeNull();
   });
 
   it("ezy verify runs existing test and build scripts before evaluating outcome", () => {
@@ -479,6 +483,52 @@ describe("ezy CLI", () => {
     expect(result.status).toBe(2);
     expect(result.stdout).toContain('"decision": "UNCERTAIN"');
     expect(result.stdout).toContain("requirement-specific verified evidence");
+  });
+
+  it("ezy verify captures git attribution and condition", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [
+          { id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] },
+        ],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+      }),
+    );
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "test@test"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "test"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["add", "."], { cwd, stdio: "ignore" });
+    spawnSync("git", ["commit", "-m", "init"], { cwd, stdio: "ignore" });
+
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json", "--condition", "baseline"], cwd);
+    expect(result.status).toBe(0);
+    const records = readdirSync(join(cwd, ".ezy", "verification"));
+    const record = JSON.parse(readFileSync(join(cwd, ".ezy", "verification", records[0]!), "utf8")) as {
+      condition: string | null;
+      git: { branch: string | null; commit: string | null; dirty: boolean | null; headMessage: string | null; changedFiles: string[] } | null;
+    };
+    expect(record.condition).toBe("baseline");
+    expect(record.git?.branch).toBe("main");
+    expect(record.git?.commit).toMatch(/^[0-9a-f]{40}$/);
+    expect(record.git?.dirty).toBe(false);
+    expect(record.git?.headMessage).toBe("init");
+    expect(Array.isArray(record.git?.changedFiles)).toBe(true);
   });
 
   it("rejects unknown commands", () => {

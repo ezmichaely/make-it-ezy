@@ -57,7 +57,7 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
-  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes]
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>]
   ezy update [--yes] [--dry-run]
   ezy version
   ezy --v
@@ -546,6 +546,42 @@ function hasPackageScript(projectRoot: string, script: string): boolean {
   }
 }
 
+type GitAttribution = {
+  branch: string | null;
+  commit: string | null;
+  dirty: boolean | null;
+  headMessage: string | null;
+  changedFiles: string[];
+};
+
+function gitText(cwd: string, args: string[]): string | null {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  if (r.error || r.status !== 0) return null;
+  const out = r.stdout.trim();
+  return out.length > 0 ? out : null;
+}
+
+function captureGitAttribution(cwd: string): GitAttribution | null {
+  const inside = gitText(cwd, ["rev-parse", "--is-inside-work-tree"]);
+  if (inside !== "true") return null;
+  const branch = gitText(cwd, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const commit = gitText(cwd, ["rev-parse", "HEAD"]);
+  const headMessage = gitText(cwd, ["log", "-1", "--pretty=%s"]);
+  const status = spawnSync("git", ["status", "--porcelain"], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  const statusLines = status.status === 0 ? status.stdout.split(/\r?\n/).filter((l) => l.length > 0) : [];
+  const changedFiles = statusLines
+    .map((line) => line.slice(3).trim())
+    .filter((l) => l.length > 0)
+    .slice(0, 200);
+  return {
+    branch,
+    commit,
+    dirty: status.status === 0 ? statusLines.length > 0 : null,
+    headMessage,
+    changedFiles,
+  };
+}
+
 async function handleVerify(argv: string[]): Promise<number> {
   const startedAt = new Date();
   const { path: briefPath, missing, rest } = extractBriefPath(argv);
@@ -559,6 +595,8 @@ async function handleVerify(argv: string[]): Promise<number> {
   let runScripts = false;
   let yes = false;
   let sessionId = process.env.EZY_SESSION_ID;
+  const conditionRaw = process.env.EZY_BENCH_CONDITION?.trim();
+  let condition = conditionRaw && conditionRaw.length > 0 ? conditionRaw : null;
   const positional: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
@@ -600,6 +638,19 @@ async function handleVerify(argv: string[]): Promise<number> {
       sessionId = a.slice("--session-id=".length);
       continue;
     }
+    if (a === "--condition") {
+      const next = rest[++i];
+      if (!next || next.startsWith("--")) {
+        process.stderr.write("--condition requires a value\n");
+        return 2;
+      }
+      condition = next;
+      continue;
+    }
+    if (a.startsWith("--condition=")) {
+      condition = a.slice("--condition=".length) || null;
+      continue;
+    }
     if (a.startsWith("--")) {
       process.stderr.write(`Unknown verify flag: ${a}\n`);
       return 2;
@@ -609,7 +660,7 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   const outcome = positional.join(" ").trim();
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>]\n');
     return 1;
   }
 
@@ -694,6 +745,7 @@ async function handleVerify(argv: string[]): Promise<number> {
   const runId = randomUUID();
   const actualSessionId = sessionId ?? runId;
   const cliVersion = readOwnPackageVersion(fileURLToPath(import.meta.url));
+  const git = captureGitAttribution(projectRoot);
   const record = {
     version: 1,
     runId,
@@ -702,6 +754,8 @@ async function handleVerify(argv: string[]): Promise<number> {
     originalIntent: outcome,
     projectRoot,
     cwd,
+    condition,
+    git,
     acceptanceCriteria: requirements,
     verification: {
       execution,
