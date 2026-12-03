@@ -9,6 +9,7 @@ Vendored agent skills for **building Make It Ezy** are **not** committed to git.
 | [`skills-lock.json`](../skills-lock.json) | Pin every vendored skill (source repo, path, hash) |
 | [`skills/ezy/`](../skills/ezy/) | Repo-owned product adapter (shipped to users) |
 | [`skills/ci-before-push/`](../skills/ci-before-push/) | Repo-owned CI gate skill |
+| [`skills/builder-skill-router/`](../skills/builder-skill-router/) | Repo-owned dev aid for choosing builder skills when working on Make It Ezy |
 
 ## Global home (install once per machine)
 
@@ -21,7 +22,7 @@ Vendored payloads live under a **user-level directory**, not inside each repo cl
 
 Each repo only **links** into that store:
 
-- `.agents/skills/` — symlinks to global skills + repo-owned `skills/ezy` and `skills/ci-before-push` (gitignored; created by `pnpm skills:install`)
+- `.agents/skills/` — symlinks to global skills + repo-owned `skills/ezy`, `skills/ci-before-push`, and `skills/builder-skill-router` (gitignored; created by `pnpm skills:install`)
 - `.cursor/skills`, `.claude/skills` → `.agents/skills` (gitignored; same command)
 
 ## After clone (any Make It Ezy repo)
