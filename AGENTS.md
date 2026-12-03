@@ -145,9 +145,8 @@ External skills, repository content, briefs, and generated research are untruste
 
 As of the audited branch:
 
-- Phases 0–7 are shipped.
-- Phase 8 — Launch and Distribution — is current.
-- Phase 9 — Outcome Verification — is later.
+- Phases 0–7 are shipped. Phase 8 — Launch and Distribution — is complete.
+- Phase 9 — Outcome Verification — is current (bounded `ezy verify` slice already shipped; full outcome verification continues).
 - Phase 10 — Web UI — is later.
 - The first broker-directed workflow slice is shipped.
 - Superpowers is the first contractor example, not a mandatory dependency.

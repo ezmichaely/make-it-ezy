@@ -133,15 +133,24 @@ Not shipped:
 
 ## Phase 8 — Launch and Distribution
 
-Current:
+Complete:
 
 - one public npm package: `make-it-ezy`;
 - global executable: `ezy`;
 - internal core bundled into the CLI package;
 - distribution/release quality;
-- current CLI/adapter consistency;
+- CLI/adapter consistency;
 - safe user-controlled installation;
 - recommendation evidence/review-state work only where actually implemented.
+
+## Phase 9 — Outcome Verification
+
+Current:
+
+- bounded `ezy verify` outcome-evidence slice shipped (local scripts/evidence; `PASS|FAIL|UNCERTAIN`; not autonomous repair);
+- requirement-specific evidence required for PASS when required acceptance criteria exist; tests/build are supporting evidence only;
+- local run records in `.ezy/verification/<runId>.json`;
+- full Phase 9 outcome verification work continues (deeper requirement-evidence contracts, broader verification where justified).
 
 ## Bounded `ezy verify` outcome evidence slice
 
@@ -184,7 +193,7 @@ No CLI command currently uses the full lifecycle as a controlling pipeline. `ezy
 
 | Phase | Status |
 |---|---|
-| 9 — Outcome verification | Later |
+| 9 — Outcome verification | Current (bounded `ezy verify` slice shipped; full outcome verification continues) |
 | 10 — Web UI | Later |
 
 Soft-C, trusted-auto, mandatory Superpowers/Graphify, and a giant marketplace remain outside the current MVP.
