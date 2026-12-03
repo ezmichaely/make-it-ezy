@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R14 resume/retry handling ADR",
+  "task": "R14 minimal verify retry metadata implementation",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T15:08:34.632Z",
+  "completedAt": "2026-12-03T15:18:02.371Z",
   "branch": "task/r14-resume-retry-handling"
 }

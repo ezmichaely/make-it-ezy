@@ -57,7 +57,7 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
-  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>]
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]
   ezy compare <runA.json> <runB.json> [--json]
   ezy update [--yes] [--dry-run]
   ezy version
@@ -599,6 +599,9 @@ async function handleVerify(argv: string[]): Promise<number> {
   let sessionId = process.env.EZY_SESSION_ID;
   const conditionRaw = process.env.EZY_BENCH_CONDITION?.trim();
   let condition = conditionRaw && conditionRaw.length > 0 ? conditionRaw : null;
+  let previousRunId: string | null = null;
+  let retryReason: string | null = null;
+  let interrupted: boolean | null = null;
   const positional: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
@@ -653,6 +656,36 @@ async function handleVerify(argv: string[]): Promise<number> {
       condition = a.slice("--condition=".length) || null;
       continue;
     }
+    if (a === "--retry-of") {
+      const next = rest[++i];
+      if (!next || next.startsWith("--")) {
+        process.stderr.write("--retry-of requires a runId or path\n");
+        return 2;
+      }
+      previousRunId = next;
+      continue;
+    }
+    if (a.startsWith("--retry-of=")) {
+      previousRunId = a.slice("--retry-of=".length) || null;
+      continue;
+    }
+    if (a === "--retry-reason") {
+      const next = rest[++i];
+      if (!next || next.startsWith("--")) {
+        process.stderr.write("--retry-reason requires a value\n");
+        return 2;
+      }
+      retryReason = next;
+      continue;
+    }
+    if (a.startsWith("--retry-reason=")) {
+      retryReason = a.slice("--retry-reason=".length) || null;
+      continue;
+    }
+    if (a === "--interrupted") {
+      interrupted = true;
+      continue;
+    }
     if (a.startsWith("--")) {
       process.stderr.write(`Unknown verify flag: ${a}\n`);
       return 2;
@@ -662,7 +695,7 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   const outcome = positional.join(" ").trim();
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]\n');
     return 1;
   }
 
@@ -748,10 +781,34 @@ async function handleVerify(argv: string[]): Promise<number> {
   const actualSessionId = sessionId ?? runId;
   const cliVersion = readOwnPackageVersion(fileURLToPath(import.meta.url));
   const git = captureGitAttribution(projectRoot);
+  let attempt = 1;
+  let linkedPreviousRunId: string | null = null;
+  if (previousRunId) {
+    const candidatePaths = [
+      resolve(cwd, previousRunId),
+      join(projectRoot, ".ezy", "verification", previousRunId.endsWith(".json") ? previousRunId : `${previousRunId}.json`),
+    ];
+    for (const p of candidatePaths) {
+      try {
+        const prev = readJsonFile(p) as { runId?: unknown; attempt?: unknown };
+        if (typeof prev.runId === "string") linkedPreviousRunId = prev.runId;
+        if (typeof prev.attempt === "number" && Number.isInteger(prev.attempt) && prev.attempt >= 1) attempt = prev.attempt + 1;
+        if (linkedPreviousRunId) break;
+      } catch {
+        // ignore unreadable previous record; keep linkage as provided
+      }
+    }
+    linkedPreviousRunId ??= previousRunId;
+    if (attempt === 1) attempt = 2;
+  }
   const record = {
     version: 1,
     runId,
     sessionId: actualSessionId,
+    attempt,
+    previousRunId: linkedPreviousRunId,
+    retryReason,
+    interrupted,
     cliVersion,
     originalIntent: outcome,
     projectRoot,

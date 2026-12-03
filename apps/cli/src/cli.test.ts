@@ -544,6 +544,51 @@ describe("ezy CLI", () => {
     expect(report.delta.decisionChanged).toBe(true);
   });
 
+  it("ezy verify records retry linkage metadata", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [{ id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] }],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+      }),
+    );
+
+    const first = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json"], cwd);
+    expect(first.status).toBe(0);
+    const recordsDir = join(cwd, ".ezy", "verification");
+    const firstRecord = JSON.parse(readFileSync(join(recordsDir, readdirSync(recordsDir)[0]!), "utf8")) as { runId: string; attempt: number; previousRunId: string | null };
+    expect(firstRecord.attempt).toBe(1);
+    expect(firstRecord.previousRunId).toBeNull();
+
+    const second = runEzy([
+      "verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json",
+      "--retry-of", firstRecord.runId, "--retry-reason", "flaky env", "--interrupted",
+    ], cwd);
+    expect(second.status).toBe(0);
+    const files = readdirSync(recordsDir);
+    expect(files).toHaveLength(2);
+    const secondRecord = JSON.parse(readFileSync(join(recordsDir, files.find((f) => !f.includes(firstRecord.runId)) ?? files[1]!), "utf8")) as { attempt: number; previousRunId: string | null; retryReason: string | null; interrupted: boolean | null };
+    expect(secondRecord.attempt).toBe(2);
+    expect(secondRecord.previousRunId).toBe(firstRecord.runId);
+    expect(secondRecord.retryReason).toBe("flaky env");
+    expect(secondRecord.interrupted).toBe(true);
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);

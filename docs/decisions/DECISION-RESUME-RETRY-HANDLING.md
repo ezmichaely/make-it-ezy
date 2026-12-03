@@ -1,7 +1,7 @@
 # Decision: Resume and retry handling (R14)
 
 **Date:** 2026-12-03  
-**Status:** Proposed (R14; **design + minimal implementation require explicit approval**)
+**Status:** Accepted for minimal implementation (R14; explicit user approval to implement in PR #116)
 
 ## Decision
 
