@@ -45,7 +45,7 @@ for (const name of Object.keys(lock.skills)) {
   linkDir(name, target);
 }
 
-for (const name of ["ezy", "ci-before-push"]) {
+for (const name of ["ezy", "ci-before-push", "builder-skill-router"]) {
   const src = join(repoRoot, "skills", name);
   if (!existsSync(src)) {
     console.warn(`skip ${name}: ${src} not found`);

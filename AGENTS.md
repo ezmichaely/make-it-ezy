@@ -251,6 +251,7 @@ Read `docs/BUILDER-SKILLS.md` when builder-skill setup is relevant.
 Repo-owned skills:
 - `skills/ezy/SKILL.md` — end-user product adapter.
 - `skills/ci-before-push/SKILL.md` — CI/push helper.
+- `skills/builder-skill-router/SKILL.md` — dev aid for choosing builder skills when working on Make It Ezy.
 
 `.agents/skills/` may contain locally linked builder skills. More specific skill instructions can constrain implementation, but they must not redefine product intent or roadmap decisions.
 
