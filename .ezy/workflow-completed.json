@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Add builder-skill-router dev aid",
+  "task": "Add builder-skill-router dev aid (rebased on main after R15 merge)",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T18:04:31.746Z",
+  "completedAt": "2026-12-03T18:13:05.953Z",
   "branch": "task/builder-skill-router"
 }
