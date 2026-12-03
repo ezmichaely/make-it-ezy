@@ -626,17 +626,34 @@ async function handleVerify(argv: string[]): Promise<number> {
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
   const shouldRunScripts = !evidencePath && !noRun && (runScripts || yes || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
+  const scriptRuns: {
+    test: { found: boolean; ran: boolean; passed: boolean | null };
+    build: { found: boolean; ran: boolean; passed: boolean | null };
+  } = {
+    test: { found: false, ran: false, passed: null },
+    build: { found: false, ran: false, passed: null },
+  };
+  let packageManagerUsed: string | null = null;
+  let scriptRunRoot: string | null = null;
 
   if (shouldRunScripts) {
     const analysis = analyzeProject({ cwd });
     const pm = analysis.packageManager ?? "npm";
     const root = analysis.projectRoot ?? projectRoot;
+    packageManagerUsed = pm;
+    scriptRunRoot = root;
 
-    if (hasPackageScript(root, "test")) {
+    scriptRuns.test.found = hasPackageScript(root, "test");
+    if (scriptRuns.test.found) {
       testsPassed = runPackageScript(pm, "test", root);
+      scriptRuns.test.ran = true;
+      scriptRuns.test.passed = testsPassed;
     }
-    if (hasPackageScript(root, "build")) {
+    scriptRuns.build.found = hasPackageScript(root, "build");
+    if (scriptRuns.build.found) {
       buildPassed = runPackageScript(pm, "build", root);
+      scriptRuns.build.ran = true;
+      scriptRuns.build.passed = buildPassed;
     }
     execution = testsPassed === false || buildPassed === false ? "failed" : "completed";
   }
@@ -663,11 +680,15 @@ async function handleVerify(argv: string[]): Promise<number> {
   const endedAt = new Date();
   const runId = randomUUID();
   const actualSessionId = sessionId ?? runId;
+  const cliVersion = readOwnPackageVersion(fileURLToPath(import.meta.url));
   const record = {
     version: 1,
     runId,
     sessionId: actualSessionId,
+    cliVersion,
     originalIntent: outcome,
+    projectRoot,
+    cwd,
     acceptanceCriteria: requirements,
     verification: {
       execution,
@@ -677,6 +698,9 @@ async function handleVerify(argv: string[]): Promise<number> {
       artifactProduced,
       unmetRequirements,
     },
+    scriptRuns,
+    packageManager: packageManagerUsed,
+    scriptRunRoot,
     ...result,
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
