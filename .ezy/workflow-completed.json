@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Add ezy version provenance for global/local build mismatch",
+  "task": "Update execution workpath with R1-R26 sequence (R2 last)",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T03:56:17.349Z",
-  "branch": "task/a-version-provenance"
+  "completedAt": "2026-12-03T04:21:16.497Z",
+  "branch": "task/execution-workpath-r1-r26"
 }
