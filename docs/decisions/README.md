@@ -30,6 +30,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-OPTIONAL-SKILL-SOURCES.md` | Accepted; provider-agnostic, optional skill discovery (Issue #50) |
 | `DECISION-VERIFY-REQUIREMENT-EVIDENCE.md` | Accepted (R6 approved; R7 minimal implementation) |
 | `DECISION-IMPROVEMENT-PROPOSALS-GOLDEN-VALIDATION.md` | Proposed (R11); decision-gated, no autonomous self-improvement |
+| `DECISION-PROMPT-MASTER-GRILL-ME.md` | Proposed (R12); product decision required before implementation |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence

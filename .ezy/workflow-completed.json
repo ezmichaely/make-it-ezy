@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R11 improvement proposals / golden validation decision ADR",
+  "task": "R12 Prompt Master + Grill Me clarification flow ADR",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T12:47:53.479Z",
-  "branch": "task/r11-improvement-proposals-decision"
+  "completedAt": "2026-12-03T14:15:04.509Z",
+  "branch": "task/r12-prompt-master-grill-me"
 }
