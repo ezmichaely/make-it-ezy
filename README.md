@@ -63,7 +63,7 @@ The host agent remains responsible for research, implementation, and execution. 
 - Phases 0–7: shipped
 - Phase 8 — Launch and Distribution: current
 - Broker-directed workflow: first slice shipped
-- Phase 9 — Outcome verification: later
+- Phase 9 — Outcome verification: later (bounded `ezy verify` evidence slice shipped)
 - Phase 10 — Web UI: later
 - Lifecycle contracts: exported internal boundary contracts, **not** the controlling CLI/planner pipeline
 

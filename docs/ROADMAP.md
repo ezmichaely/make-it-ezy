@@ -89,6 +89,7 @@ Lifecycle contracts in `packages/core/src/lifecycle.ts` are exported boundary co
 
 **Later.**
 
+- bounded `ezy verify` outcome-evidence slice is already shipped (see MVP spec); full Phase 9 remains later;
 - verify whether the requested outcome was achieved;
 - add deeper verification where justified.
 

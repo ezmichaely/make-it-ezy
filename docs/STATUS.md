@@ -45,7 +45,7 @@ Do not infer autonomous execution, generalized contractor orchestration, or auto
 ## Later
 
 The accepted roadmap currently places:
-- Phase 9 — Outcome Verification;
+- Phase 9 — Outcome Verification (full; bounded `ezy verify` evidence slice already shipped);
 - Phase 10 — Web UI.
 
 The longer-term product direction is described separately in docs/PRODUCT-DIRECTION.md.
