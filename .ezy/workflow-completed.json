@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Add attribution to ezy verify run records",
+  "task": "Filter brief-free CLI command noise from pseudo requirements",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T00:18:18.675Z",
-  "branch": "task/verify-run-record-attribution"
+  "completedAt": "2026-12-03T00:39:43.517Z",
+  "branch": "task/brief-free-pseudo-requirements"
 }

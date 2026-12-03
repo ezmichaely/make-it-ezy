@@ -154,4 +154,13 @@ describe("extractRequirements", () => {
       expect(labels).not.toContain(bad);
     }
   });
+
+  it("does not leak brief-free CLI command tokens as pseudo requirements", () => {
+    const { requirements } = extractRequirements("ezy plan its json flag", nextAnalysis);
+    const labels = requirements.map((r) => r.label.toLowerCase());
+    for (const bad of ["ezy", "plan", "its", "json", "flag"]) {
+      expect(labels).not.toContain(bad);
+    }
+    expect(requirements).toEqual([]);
+  });
 });

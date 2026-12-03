@@ -102,9 +102,39 @@ export function extractCapabilityMatches(outcome: string): CapabilityMatch[] {
     return found;
   }
 
-  // Fallback: use distinctive tokens as pseudo-capabilities (skip canonical stopwords).
-  const fallback = tokens.filter((t) => !STOPWORDS.has(t) && t.length > 2).slice(0, 3);
-  return (fallback.length ? fallback : tokens.slice(0, 2)).map((label) => ({ label, matched: [] }));
+  // Fallback: use distinctive tokens as pseudo-capabilities (skip canonical stopwords and command noise).
+  const COMMAND_NOISE = new Set([
+    "ezy",
+    "plan",
+    "next",
+    "verify",
+    "update",
+    "version",
+    "install",
+    "search",
+    "inspect",
+    "recommend",
+    "brief",
+    "brain",
+    "doctor",
+    "analyze",
+    "help",
+    "json",
+    "yaml",
+    "flag",
+    "flags",
+    "arg",
+    "args",
+    "cli",
+    "command",
+    "output",
+    "stdout",
+    "its",
+  ]);
+  const fallback = tokens
+    .filter((t) => !STOPWORDS.has(t) && !COMMAND_NOISE.has(t) && t.length > 2)
+    .slice(0, 3);
+  return fallback.map((label) => ({ label, matched: [] }));
 }
 
 /** Map a freeform outcome to 2–5 capability labels. */
