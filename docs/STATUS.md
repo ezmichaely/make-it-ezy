@@ -93,6 +93,7 @@ Verified 2026-12-03 via GitHub CLI (read-only; no issue/PR state changes made):
 
 - PR #91 (`feat: add bounded ezy verify outcome slice`, merged 2026-12-01, merge `c71fb05f76eaa8392fdc585777666536bab76ec6`) is merged, but issue #76 (`0.1.8: Add ezy verify outcome evidence slice`) remains OPEN.
 - PR #92 (`feat: add ezy update and version commands`, merged 2026-12-01, merge `74c5faa36cec24db6155653d81d4f0db396006a5`) is merged, but issue #72 (`0.1.8: ezy update + ezy version`) remains OPEN.
+- Issue #89 (`Docs: mark Phase 8 complete and Phase 9 current`, OPEN) and PR #90 (`docs: add Phase 9 approved workplan`, OPEN, base `main`, head `task/89-phase9-approved-workplan`) propose Phase 8 complete / Phase 9 current and an `APPROVED-WORKPLAN.md`. Current `docs/ROADMAP.md` on `main` still declares Phase 8 current and Phase 9 later, and `docs/ROADMAP.md` remains the phase authority until an explicit accepted change updates it. No authority change is made by this note.
 
 ## Last verified
 
