@@ -276,6 +276,29 @@ export function formatPlan(report: PlanReport): string {
     }
   }
 
+  if (report.productProfile) {
+    const p = report.productProfile;
+    lines.push("");
+    lines.push("Clarification");
+    lines.push(`Intent: ${p.intent}`);
+    lines.push(`Project mode: ${p.projectMode}`);
+    for (const d of p.decisions) {
+      lines.push(`- ${d.id}: ${d.value ?? "(unset)"} [${d.state}]${d.rationale ? ` — ${d.rationale}` : ""}`);
+    }
+    for (const q of p.openQuestions) {
+      lines.push(`- question [${q.blocking ? "blocking" : "optional"}]: ${q.question}`);
+    }
+  }
+
+  if (report.stages?.length) {
+    lines.push("");
+    lines.push("Stages");
+    report.stages.forEach((s, i) => {
+      const deps = s.dependsOn.length ? ` (depends: ${s.dependsOn.join(", ")})` : "";
+      lines.push(`${i + 1}. ${s.id} · ${s.title}${deps} — ${s.objective} [checkpoint: ${s.checkpoint}]`);
+    });
+  }
+
   if (report.research.length) {
     lines.push("");
     lines.push("Research");
@@ -358,6 +381,29 @@ export function formatHandoff(report: HandoffReport): string {
     for (const cap of report.capabilities) {
       lines.push(`- ${cap}`);
     }
+  }
+
+  if (report.productProfile) {
+    const p = report.productProfile;
+    lines.push("");
+    lines.push("Clarification");
+    lines.push(`Intent: ${p.intent}`);
+    lines.push(`Project mode: ${p.projectMode}`);
+    for (const d of p.decisions) {
+      lines.push(`- ${d.id}: ${d.value ?? "(unset)"} [${d.state}]${d.rationale ? ` — ${d.rationale}` : ""}`);
+    }
+    for (const q of p.openQuestions) {
+      lines.push(`- question [${q.blocking ? "blocking" : "optional"}]: ${q.question}`);
+    }
+  }
+
+  if (report.stages?.length) {
+    lines.push("");
+    lines.push("Stages");
+    report.stages.forEach((s, i) => {
+      const deps = s.dependsOn.length ? ` (depends: ${s.dependsOn.join(", ")})` : "";
+      lines.push(`${i + 1}. ${s.id} · ${s.title}${deps} — ${s.objective} [checkpoint: ${s.checkpoint}]`);
+    });
   }
 
   lines.push("");

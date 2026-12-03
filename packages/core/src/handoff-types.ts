@@ -1,5 +1,5 @@
 import type { ContractorRecommendation } from "./contractors.js";
-import type { Exclusion, ResearchFinding } from "./brief-types.js";
+import type { BuildProductProfile, Exclusion, ResearchFinding, TaskStage } from "./brief-types.js";
 import type { Requirement } from "./plan-types.js";
 
 export type HandoffSkill = {
@@ -55,4 +55,8 @@ export type HandoffReport = {
   workflow: WorkflowStage[];
   /** Contractor recommendations from the plan. */
   contractors: ContractorRecommendation[];
+  /** R12: clarification/build profile. */
+  productProfile?: BuildProductProfile;
+  /** R13: task decomposition stages. */
+  stages?: TaskStage[];
 };

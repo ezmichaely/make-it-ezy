@@ -5,9 +5,14 @@ import type {
   BriefRequirement,
   BriefResult,
   BriefTaskType,
+  BuildProductProfile,
+  DecisionState,
   Exclusion,
+  OpenQuestion,
+  ProfileDecision,
   ResearchFinding,
   ResearchKind,
+  TaskStage,
 } from "./brief-types.js";
 
 const TASK_TYPES: readonly BriefTaskType[] = [
@@ -29,7 +34,17 @@ const RESEARCH_KINDS: readonly ResearchKind[] = [
   "project",
   "verification",
 ];
-const KNOWN_KEYS = new Set(["version", "outcome", "taskType", "requirements", "exclusions", "research"]);
+const KNOWN_KEYS = new Set([
+  "version",
+  "outcome",
+  "taskType",
+  "requirements",
+  "exclusions",
+  "research",
+  "productProfile",
+  "stages",
+]);
+const DECISION_STATES: readonly DecisionState[] = ["specified", "detected", "inferred", "delegated", "unresolved"];
 const ID_RE = /^[a-z0-9-]{1,40}$/;
 const MAX_STRING = 200;
 const MAX_LIST = 10;
@@ -143,6 +158,60 @@ function parseFinding(v: unknown, path: string, errors: string[]): ResearchFindi
   return { kind: kind ?? "technical", finding, source };
 }
 
+function parseProfileDecision(v: unknown, path: string, errors: string[]): ProfileDecision | null {
+  if (!isRecord(v)) {
+    errors.push(`${path}: must be an object`);
+    return null;
+  }
+  const id = readString(v.id, `${path}.id`, errors);
+  const state = DECISION_STATES.find((s) => s === v.state);
+  if (!state) errors.push(`${path}.state: must be one of ${DECISION_STATES.join(", ")}`);
+  const value = v.value === null || v.value === undefined ? null : readString(v.value, `${path}.value`, errors, true);
+  const rationale = v.rationale === undefined ? undefined : readString(v.rationale, `${path}.rationale`, errors, true);
+  const alternatives = v.alternatives === undefined
+    ? undefined
+    : readList(v.alternatives, `${path}.alternatives`, 0, errors).map((a, i) => readString(a, `${path}.alternatives[${String(i)}]`, errors));
+  return { id, value, state: state ?? "unresolved", ...(rationale !== undefined ? { rationale } : {}), ...(alternatives ? { alternatives } : {}) };
+}
+
+function parseOpenQuestion(v: unknown, path: string, errors: string[]): OpenQuestion | null {
+  if (!isRecord(v)) {
+    errors.push(`${path}: must be an object`);
+    return null;
+  }
+  const id = readString(v.id, `${path}.id`, errors);
+  const question = readString(v.question, `${path}.question`, errors);
+  if (typeof v.blocking !== "boolean") errors.push(`${path}.blocking: must be a boolean`);
+  return { id, question, blocking: v.blocking === true };
+}
+
+function parseProductProfile(v: unknown, path: string, errors: string[]): BuildProductProfile | null {
+  if (!isRecord(v)) {
+    errors.push(`${path}: must be an object`);
+    return null;
+  }
+  const intent = readString(v.intent, `${path}.intent`, errors);
+  const mode = v.projectMode === "greenfield" || v.projectMode === "existing" || v.projectMode === "unknown" ? v.projectMode : null;
+  if (!mode) errors.push(`${path}.projectMode: must be greenfield, existing, or unknown`);
+  const decisions = compact(readList(v.decisions ?? [], `${path}.decisions`, 0, errors).map((d, i) => parseProfileDecision(d, `${path}.decisions[${String(i)}]`, errors)));
+  const assumptions = readList(v.assumptions ?? [], `${path}.assumptions`, 0, errors).map((a, i) => readString(a, `${path}.assumptions[${String(i)}]`, errors));
+  const openQuestions = compact(readList(v.openQuestions ?? [], `${path}.openQuestions`, 0, errors).map((q, i) => parseOpenQuestion(q, `${path}.openQuestions[${String(i)}]`, errors)));
+  return { intent, projectMode: mode ?? "unknown", decisions, assumptions, openQuestions };
+}
+
+function parseTaskStage(v: unknown, path: string, errors: string[]): TaskStage | null {
+  if (!isRecord(v)) {
+    errors.push(`${path}: must be an object`);
+    return null;
+  }
+  const id = readString(v.id, `${path}.id`, errors);
+  const title = readString(v.title, `${path}.title`, errors);
+  const objective = readString(v.objective, `${path}.objective`, errors);
+  const checkpoint = readString(v.checkpoint, `${path}.checkpoint`, errors);
+  const dependsOn = readList(v.dependsOn ?? [], `${path}.dependsOn`, 0, errors).map((d, i) => readString(d, `${path}.dependsOn[${String(i)}]`, errors));
+  return { id, title, objective, dependsOn, checkpoint };
+}
+
 function compact<T>(items: (T | null)[]): T[] {
   return items.filter((x): x is T => x !== null);
 }
@@ -181,9 +250,15 @@ export function parseBrief(raw: unknown): BriefResult {
       parseFinding(f, `research[${String(i)}]`, errors),
     ),
   );
+  const productProfile =
+    raw.productProfile === undefined ? undefined : parseProductProfile(raw.productProfile, "productProfile", errors) ?? undefined;
+  const stages =
+    raw.stages === undefined
+      ? undefined
+      : compact(readList(raw.stages, "stages", 0, errors).map((s, i) => parseTaskStage(s, `stages[${String(i)}]`, errors)));
 
   if (errors.length > 0 || !taskType) return { ok: false, errors };
-  const brief: Brief = { version: 1, outcome, taskType, requirements, exclusions, research };
+  const brief: Brief = { version: 1, outcome, taskType, requirements, exclusions, research, ...(productProfile ? { productProfile } : {}), ...(stages?.length ? { stages } : {}) };
   return { ok: true, brief, notes };
 }
 
@@ -227,6 +302,20 @@ const SCHEMA_EXAMPLE = `{
       "finding": "Stripe Checkout is hosted",
       "source": "https://stripe.com/docs"   // or null
     }
+  ],
+  "productProfile": {               // optional (R12): clarification/build profile
+    "intent": "<normalized intent>",
+    "projectMode": "existing",      // greenfield | existing | unknown
+    "decisions": [
+      { "id": "framework", "value": "Next.js", "state": "detected", "rationale": "package.json" }
+    ],
+    "assumptions": [],
+    "openQuestions": [
+      { "id": "deploy", "question": "Deploy target?", "blocking": false }
+    ]
+  },
+  "stages": [                       // optional (R13): task decomposition
+    { "id": "s1", "title": "Plan", "objective": "Define slice", "dependsOn": [], "checkpoint": "plan reviewed" }
   ]
 }`;
 

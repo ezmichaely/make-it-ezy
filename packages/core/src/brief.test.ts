@@ -133,6 +133,28 @@ describe("parseBrief", () => {
   it("rejects non-object input", () => {
     expect(errorsOf(null)).toEqual(["$: must be an object"]);
   });
+
+  it("accepts optional productProfile and stages (R12/R13)", () => {
+    const b = validBrief();
+    b.productProfile = {
+      intent: "Build a website",
+      projectMode: "greenfield",
+      decisions: [{ id: "framework", value: null, state: "delegated", rationale: "User delegated" }],
+      assumptions: ["Static site is enough"],
+      openQuestions: [{ id: "deploy", question: "Where to deploy?", blocking: false }],
+    };
+    b.stages = [
+      { id: "s1", title: "Clarify", objective: "Resolve profile", dependsOn: [], checkpoint: "profile approved" },
+      { id: "s2", title: "Build", objective: "Implement", dependsOn: ["s1"], checkpoint: "tests pass" },
+    ];
+    const r = parseBrief(b);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.brief.productProfile?.projectMode).toBe("greenfield");
+    expect(r.brief.productProfile?.decisions[0]?.state).toBe("delegated");
+    expect(r.brief.stages).toHaveLength(2);
+    expect(r.brief.stages?.[1]?.dependsOn).toEqual(["s1"]);
+  });
 });
 
 describe("sanitizeText", () => {

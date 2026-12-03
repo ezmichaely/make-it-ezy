@@ -25,6 +25,9 @@ export type HandoffItemInput = {
   /** Extra notes (e.g. plan notes) merged into handoff notes, deduped. */
   notes?: string[];
   contractors?: ContractorRecommendation[];
+  /** R12/R13 */
+  productProfile?: import("./brief-types.js").BuildProductProfile;
+  stages?: import("./brief-types.js").TaskStage[];
 };
 
 function summarizeForPrompt(project: {
@@ -140,6 +143,8 @@ function buildPrompt(
   research: ResearchFinding[] = [],
   uncovered: Requirement[] = [],
   workflow: WorkflowStage[] = [],
+  productProfile?: import("./brief-types.js").BuildProductProfile,
+  stages?: import("./brief-types.js").TaskStage[],
 ): string {
   const recommended = skills.filter((s) => s.bucket === "recommended");
   const optional = skills.filter((s) => s.bucket === "optional");
@@ -153,6 +158,26 @@ function buildPrompt(
     for (const r of research) {
       lines.push(`- ${r.kind} · ${r.finding}${r.source ? ` (${r.source})` : ""}`);
     }
+  }
+
+  if (productProfile) {
+    lines.push("", "Clarification profile:");
+    lines.push(`- intent: ${productProfile.intent}`);
+    lines.push(`- projectMode: ${productProfile.projectMode}`);
+    for (const d of productProfile.decisions) {
+      lines.push(`- decision ${d.id}: ${d.value ?? "(unset)"} [${d.state}]${d.rationale ? ` — ${d.rationale}` : ""}`);
+    }
+    for (const q of productProfile.openQuestions) {
+      lines.push(`- question [${q.blocking ? "blocking" : "optional"}]: ${q.question}`);
+    }
+  }
+
+  if (stages?.length) {
+    lines.push("", "Task stages (execute in order, checkpoint each):");
+    stages.forEach((s, i) => {
+      const deps = s.dependsOn.length ? ` depends:${s.dependsOn.join(",")}` : "";
+      lines.push(`${i + 1}. ${s.id} ${s.title}${deps} — ${s.objective} [checkpoint: ${s.checkpoint}]`);
+    });
   }
 
   appendWorkflowToPrompt(lines, workflow);
@@ -310,6 +335,8 @@ export function composeHandoffFromItems(
       items.research ?? [],
       uncovered,
       workflow,
+      items.productProfile,
+      items.stages,
     ),
     notes: [...new Set([...BASE_NOTES, ...(items.notes ?? [])])],
     basis: items.basis ?? "heuristic",
@@ -318,6 +345,8 @@ export function composeHandoffFromItems(
     excluded: items.excluded ?? [],
     workflow,
     contractors,
+    ...(items.productProfile ? { productProfile: items.productProfile } : {}),
+    ...(items.stages?.length ? { stages: items.stages } : {}),
   };
 }
 
@@ -347,6 +376,8 @@ export async function buildHandoff(
       excluded: plan.excluded,
       notes: plan.notes,
       contractors: plan.contractors,
+      ...(plan.productProfile ? { productProfile: plan.productProfile } : {}),
+      ...(plan.stages?.length ? { stages: plan.stages } : {}),
     },
     { cwd },
   );
