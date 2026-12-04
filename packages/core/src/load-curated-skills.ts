@@ -23,6 +23,29 @@ export function resolveCuratedCatalogDir(startDir?: string): string | null {
   return null;
 }
 
+function skillDirsFromCatalog(dir: string): string[] {
+  const out: string[] = [];
+  const scan = (base: string): void => {
+    let entries: { name: string; isDirectory: () => boolean }[];
+    try {
+      entries = readdirSync(base, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue;
+      if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) continue;
+      const full = join(base, entry.name);
+      if (existsSync(join(full, "SKILL.md"))) out.push(full);
+    }
+  };
+
+  scan(dir);
+  const skillsSubdir = join(dir, "skills");
+  if (existsSync(skillsSubdir)) scan(skillsSubdir);
+  return out;
+}
+
 export function loadCuratedSkills(query: string, catalogDir?: string | null): SkillHit[] {
   const dir = catalogDir === undefined ? resolveCuratedCatalogDir() : catalogDir;
   if (!dir || !existsSync(dir)) return [];
@@ -30,19 +53,8 @@ export function loadCuratedSkills(query: string, catalogDir?: string | null): Sk
   const tokens = tokenizeQuery(query);
   const hits: SkillHit[] = [];
 
-  let entries: { name: string; isDirectory: () => boolean }[];
-  try {
-    entries = readdirSync(dir, { withFileTypes: true });
-  } catch {
-    return [];
-  }
-
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    if (!/^[A-Za-z0-9_.-]+$/.test(entry.name)) continue;
-    const skillMd = join(dir, entry.name, "SKILL.md");
-    if (!existsSync(skillMd)) continue;
-
+  for (const skillDir of skillDirsFromCatalog(dir)) {
+    const skillMd = join(skillDir, "SKILL.md");
     let raw: string;
     try {
       raw = readFileSync(skillMd, "utf8");
@@ -51,7 +63,8 @@ export function loadCuratedSkills(query: string, catalogDir?: string | null): Sk
     }
 
     const fm = parseSkillFrontmatter(raw);
-    const name = sanitizeText(fm.name ?? entry.name);
+    const fallbackName = skillDir.split("/").at(-1) ?? "skill";
+    const name = sanitizeText(fm.name ?? fallbackName);
     const description = sanitizeText(fm.description ?? "");
     const score = scoreSkillText(tokens, name, description);
     if (tokens.length > 0 && score <= 0) continue;

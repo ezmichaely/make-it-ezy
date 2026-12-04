@@ -36,10 +36,10 @@ export const SUPERPOWERS_CONTRACTOR: Contractor = {
 /** Built-in Deep Research contractor entry (R19: one additional contractor). */
 export const DEEP_RESEARCH_CONTRACTOR: Contractor = {
   name: "deep-research",
-  source: "deep-research",
+  source: "builtin-skill:deep-research",
   taskTypes: ["research"],
   description:
-    "Deep Research is a structured research workflow for multi-source investigation and synthesis. It coordinates research, comparison, and evidence-backed reporting.",
+    "Deep Research is a structured research workflow for multi-source investigation and synthesis. It coordinates research, comparison, and evidence-backed reporting. Requires host environment to provide the deep-research skill.",
   ownsWorkflow: true,
   trustTier: "builtin",
 };

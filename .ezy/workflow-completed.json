@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R16-R19 capability catalog, loader, trust policy, multi-contractor routing",
+  "task": "R16-R19 catalog cleanup: curated layout, capabilities json, source fix",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-03T18:54:39.658Z",
+  "completedAt": "2026-12-04T15:36:55.088Z",
   "branch": "task/r16-capability-catalog-schema"
 }
