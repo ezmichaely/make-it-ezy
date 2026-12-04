@@ -72,6 +72,12 @@ export function validateWorkflowCompletion(raw, context = {}) {
     errors.push(`branch must match current branch "${context.branch}"`);
   }
 
+  if (!isNonEmptyString(raw.headCommit)) {
+    errors.push("headCommit must be a non-empty string");
+  } else if (context.headCommit && raw.headCommit !== context.headCommit) {
+    errors.push(`headCommit must match current HEAD "${context.headCommit}"`);
+  }
+
   return { ok: errors.length === 0, errors };
 }
 
@@ -87,8 +93,30 @@ function gitBranch(repoRoot) {
   }
 }
 
+function gitHeadCommit(repoRoot) {
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
 export function currentBranch(repoRoot) {
   return process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || gitBranch(repoRoot);
+}
+
+export function currentHeadCommit(repoRoot) {
+  return process.env.GITHUB_SHA || gitHeadCommit(repoRoot);
+}
+
+function shouldEnforceHeadCommit(branch) {
+  // Enforce HEAD match on integration contexts where stale evidence can slip through.
+  // Skip on feature PR branches to avoid self-referential commit-hash deadlock.
+  return !branch || branch === "HEAD" || branch === "main" || branch === "master";
 }
 
 export function checkWorkflowCompletion(repoRoot = process.cwd(), context = {}) {
@@ -121,7 +149,13 @@ function isMain() {
 
 export async function main() {
   const repoRoot = resolve(process.argv[2] ?? process.cwd());
-  const result = checkWorkflowCompletion(repoRoot, { branch: currentBranch(repoRoot) });
+  const branch = currentBranch(repoRoot);
+  const context = { branch };
+  if (shouldEnforceHeadCommit(branch)) {
+    const headCommit = currentHeadCommit(repoRoot);
+    if (headCommit) context.headCommit = headCommit;
+  }
+  const result = checkWorkflowCompletion(repoRoot, context);
   if (!result.ok) {
     for (const error of result.errors) process.stderr.write(`workflow completion check failed: ${error}\n`);
     process.exitCode = 1;

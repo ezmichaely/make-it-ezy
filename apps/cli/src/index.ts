@@ -491,7 +491,12 @@ async function handleUpdate(argv: string[]): Promise<number> {
 
 function handleVersion(): number {
   const cliPath = fileURLToPath(import.meta.url);
-  const resolvedCliPath = realpathSync(cliPath);
+  let resolvedCliPath: string;
+  try {
+    resolvedCliPath = realpathSync(cliPath);
+  } catch {
+    resolvedCliPath = resolve(cliPath);
+  }
   const version = readOwnPackageVersion(cliPath);
   const cwd = process.cwd();
   const projectRoot = findProjectRoot(cwd);
@@ -869,13 +874,6 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-function readCompareRecord(path: string): Record<string, unknown> {
-  const raw = readJsonFile(resolve(process.cwd(), path));
-  const rec = asRecord(raw);
-  if (!rec) throw new Error(`Invalid run record: ${path}`);
-  return rec;
-}
-
 function handleCompare(argv: string[]): number {
   const json = argv.includes("--json");
   const paths = argv.filter((a) => a !== "--json");
@@ -884,14 +882,37 @@ function handleCompare(argv: string[]): number {
     return 1;
   }
   const [aPath, bPath] = paths as [string, string];
-  let a: Record<string, unknown>;
-  let b: Record<string, unknown>;
+
+  const aResolved = resolve(process.cwd(), aPath);
+  let aRaw: unknown;
   try {
-    a = readCompareRecord(aPath);
-    b = readCompareRecord(bPath);
-  } catch (e) {
-    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
-    return 1;
+    aRaw = readJsonFile(aResolved);
+  } catch (err) {
+    process.stderr.write(
+      `Invalid run record: ${aResolved}\n- ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    return 2;
+  }
+  const a = asRecord(aRaw);
+  if (!a) {
+    process.stderr.write(`Invalid run record: ${aResolved}\n- expected a JSON object\n`);
+    return 2;
+  }
+
+  const bResolved = resolve(process.cwd(), bPath);
+  let bRaw: unknown;
+  try {
+    bRaw = readJsonFile(bResolved);
+  } catch (err) {
+    process.stderr.write(
+      `Invalid run record: ${bResolved}\n- ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    return 2;
+  }
+  const b = asRecord(bRaw);
+  if (!b) {
+    process.stderr.write(`Invalid run record: ${bResolved}\n- expected a JSON object\n`);
+    return 2;
   }
 
   const pick = (r: Record<string, unknown>) => {
