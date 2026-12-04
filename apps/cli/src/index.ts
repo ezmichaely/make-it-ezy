@@ -61,7 +61,7 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
-  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]
   ezy compare <runA.json> <runB.json> [--json]
   ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
@@ -613,6 +613,13 @@ function handleVersion(): number {
   return 0;
 }
 
+type VerificationTokenUsage = {
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  totalTokens?: number | null;
+  costUsd?: number | null;
+};
+
 type VerificationEvidenceInput = {
   execution?: "completed" | "failed" | "unknown";
   testsPassed?: boolean | null;
@@ -620,12 +627,16 @@ type VerificationEvidenceInput = {
   checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
   artifactProduced?: boolean;
   unmetRequirements?: string[];
+  timeBudgetMs?: number | null;
+  tokenUsage?: VerificationTokenUsage;
   verification?: {
     execution?: "completed" | "failed" | "unknown";
     testsPassed?: boolean | null;
     buildPassed?: boolean | null;
     checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
     artifactProduced?: boolean;
+    timeBudgetMs?: number | null;
+    tokenUsage?: VerificationTokenUsage;
   };
 };
 
@@ -712,6 +723,11 @@ async function handleVerify(argv: string[]): Promise<number> {
   let previousRunId: string | null = null;
   let retryReason: string | null = null;
   let interrupted: boolean | null = null;
+  let timeBudgetMs: number | null = null;
+  let tokenInput: number | null = null;
+  let tokenOutput: number | null = null;
+  let tokenTotal: number | null = null;
+  let costUsd: number | null = null;
   const positional: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
@@ -806,6 +822,47 @@ async function handleVerify(argv: string[]): Promise<number> {
       interrupted = true;
       continue;
     }
+    const readNumFlag = (name: string, value: string | undefined): number | null | "missing" => {
+      if (!value || value.startsWith("--")) return "missing";
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) return "missing";
+      return n;
+    };
+    if (a === "--time-budget-ms" || a.startsWith("--time-budget-ms=")) {
+      const raw = a.includes("=") ? a.slice("--time-budget-ms=".length) : rest[++i];
+      const n = readNumFlag("--time-budget-ms", raw);
+      if (n === "missing") { process.stderr.write("--time-budget-ms requires a non-negative number\n"); return 2; }
+      timeBudgetMs = n;
+      continue;
+    }
+    if (a === "--token-input" || a.startsWith("--token-input=")) {
+      const raw = a.includes("=") ? a.slice("--token-input=".length) : rest[++i];
+      const n = readNumFlag("--token-input", raw);
+      if (n === "missing") { process.stderr.write("--token-input requires a non-negative number\n"); return 2; }
+      tokenInput = n;
+      continue;
+    }
+    if (a === "--token-output" || a.startsWith("--token-output=")) {
+      const raw = a.includes("=") ? a.slice("--token-output=".length) : rest[++i];
+      const n = readNumFlag("--token-output", raw);
+      if (n === "missing") { process.stderr.write("--token-output requires a non-negative number\n"); return 2; }
+      tokenOutput = n;
+      continue;
+    }
+    if (a === "--total-tokens" || a.startsWith("--total-tokens=")) {
+      const raw = a.includes("=") ? a.slice("--total-tokens=".length) : rest[++i];
+      const n = readNumFlag("--total-tokens", raw);
+      if (n === "missing") { process.stderr.write("--total-tokens requires a non-negative number\n"); return 2; }
+      tokenTotal = n;
+      continue;
+    }
+    if (a === "--cost-usd" || a.startsWith("--cost-usd=")) {
+      const raw = a.includes("=") ? a.slice("--cost-usd=".length) : rest[++i];
+      const n = readNumFlag("--cost-usd", raw);
+      if (n === "missing") { process.stderr.write("--cost-usd requires a non-negative number\n"); return 2; }
+      costUsd = n;
+      continue;
+    }
     if (a.startsWith("--")) {
       process.stderr.write(`Unknown verify flag: ${a}\n`);
       return 2;
@@ -815,7 +872,7 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   const outcome = positional.join(" ").trim();
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
     return 1;
   }
 
@@ -854,6 +911,16 @@ async function handleVerify(argv: string[]): Promise<number> {
   const checks = evidence.checks ?? verificationInput.checks ?? [];
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
+
+  const evidenceTokenUsage = evidence.tokenUsage ?? verificationInput.tokenUsage ?? null;
+  const asFiniteOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const resolvedTimeBudgetMs = timeBudgetMs ?? asFiniteOrNull(evidence.timeBudgetMs) ?? asFiniteOrNull(verificationInput.timeBudgetMs);
+  const resolvedInputTokens = tokenInput ?? asFiniteOrNull(evidenceTokenUsage?.inputTokens);
+  const resolvedOutputTokens = tokenOutput ?? asFiniteOrNull(evidenceTokenUsage?.outputTokens);
+  const resolvedTotalTokens = tokenTotal ?? asFiniteOrNull(evidenceTokenUsage?.totalTokens) ?? (
+    resolvedInputTokens != null && resolvedOutputTokens != null ? resolvedInputTokens + resolvedOutputTokens : null
+  );
+  const resolvedCostUsd = costUsd ?? asFiniteOrNull(evidenceTokenUsage?.costUsd);
 
   const shouldRunScripts = !evidencePath && !noRun && (runScripts || yes || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
   const scriptRuns: {
@@ -962,6 +1029,13 @@ async function handleVerify(argv: string[]): Promise<number> {
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
     durationMs: endedAt.getTime() - startedAt.getTime(),
+    timeBudgetMs: resolvedTimeBudgetMs,
+    tokenUsage: {
+      inputTokens: resolvedInputTokens,
+      outputTokens: resolvedOutputTokens,
+      totalTokens: resolvedTotalTokens,
+      costUsd: resolvedCostUsd,
+    },
     source: evidencePath ? "evidence-file" : noRun ? "no-run" : "existing-tests-and-build",
     evidencePath: evidencePath ? resolve(cwd, evidencePath) : null,
     briefPath: effectiveBriefPath ? resolve(cwd, effectiveBriefPath) : null,
@@ -1023,12 +1097,15 @@ function handleCompare(argv: string[]): number {
   const pick = (r: Record<string, unknown>) => {
     const v = asRecord(r.verification);
     const git = asRecord(r.git);
+    const tokenUsage = asRecord(r.tokenUsage);
     const checksRaw = v?.checks;
     const checks = Array.isArray(checksRaw) ? checksRaw : [];
     return {
       runId: typeof r.runId === "string" ? r.runId : null,
       decision: typeof r.decision === "string" ? r.decision : null,
       durationMs: typeof r.durationMs === "number" ? r.durationMs : null,
+      timeBudgetMs: typeof r.timeBudgetMs === "number" ? r.timeBudgetMs : null,
+      totalTokens: typeof tokenUsage?.totalTokens === "number" ? tokenUsage.totalTokens : null,
       condition: typeof r.condition === "string" ? r.condition : null,
       source: typeof r.source === "string" ? r.source : null,
       testsPassed: typeof v?.testsPassed === "boolean" ? v.testsPassed : null,
@@ -1042,7 +1119,8 @@ function handleCompare(argv: string[]): number {
   const A = pick(a);
   const B = pick(b);
   const deltaMs = A.durationMs != null && B.durationMs != null ? B.durationMs - A.durationMs : null;
-  const report = { a: A, b: B, delta: { durationMs: deltaMs, decisionChanged: A.decision !== B.decision } };
+  const deltaTokens = A.totalTokens != null && B.totalTokens != null ? B.totalTokens - A.totalTokens : null;
+  const report = { a: A, b: B, delta: { durationMs: deltaMs, totalTokens: deltaTokens, decisionChanged: A.decision !== B.decision } };
 
   if (json) {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
@@ -1055,6 +1133,7 @@ function handleCompare(argv: string[]): number {
     `Compare: ${fmt(A.runId)} vs ${fmt(B.runId)}`,
     `Decision: ${fmt(A.decision)} -> ${fmt(B.decision)}${report.delta.decisionChanged ? " (changed)" : ""}`,
     `Duration: ${fmt(A.durationMs)}ms -> ${fmt(B.durationMs)}ms${deltaMs != null ? ` (delta ${deltaMs >= 0 ? "+" : ""}${deltaMs}ms)` : ""}`,
+    `Time budget: ${fmt(A.timeBudgetMs)}ms -> ${fmt(B.timeBudgetMs)}ms | Tokens: ${fmt(A.totalTokens)} -> ${fmt(B.totalTokens)}${deltaTokens != null ? ` (delta ${deltaTokens >= 0 ? "+" : ""}${deltaTokens})` : ""}`,
     `Condition: ${fmt(A.condition)} -> ${fmt(B.condition)}`,
     `Source: ${fmt(A.source)} -> ${fmt(B.source)}`,
     `Tests: ${fmt(A.testsPassed)} -> ${fmt(B.testsPassed)} | Build: ${fmt(A.buildPassed)} -> ${fmt(B.buildPassed)} | Checks: ${A.checks} -> ${B.checks}`,
