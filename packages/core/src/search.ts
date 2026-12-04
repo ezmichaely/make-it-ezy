@@ -82,6 +82,7 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
       query: trimmed,
       hits: [],
       localCount: 0,
+      curatedCount: 0,
       remoteCount: 0,
       remoteError: null,
       sourceStates: {},
@@ -93,7 +94,9 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
   const projectRoot = findProjectRoot(cwd) ?? cwd;
   const limit = options.limit ?? 12;
 
-  const local = options.remoteOnly ? [] : [...loadLocalSkills(projectRoot, trimmed), ...loadCuratedSkills(trimmed)];
+  const localSkills = options.remoteOnly ? [] : loadLocalSkills(projectRoot, trimmed);
+  const curatedSkills = options.remoteOnly ? [] : loadCuratedSkills(trimmed);
+  const local = [...localSkills, ...curatedSkills];
   let remote: SkillHit[] = [];
   const sourceStates: Record<string, SourceState> = {};
   let remoteError: string | null = null;
@@ -144,7 +147,8 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
   return {
     query: trimmed,
     hits: merged,
-    localCount: local.length,
+    localCount: localSkills.length,
+    curatedCount: curatedSkills.length,
     remoteCount: remote.length,
     remoteError,
     sourceStates,

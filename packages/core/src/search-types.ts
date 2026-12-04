@@ -19,6 +19,7 @@ export type SearchReport = {
   query: string;
   hits: SkillHit[];
   localCount: number;
+  curatedCount: number;
   remoteCount: number;
   /** First source error when no source succeeded; null when at least one source was available. */
   remoteError: string | null;
