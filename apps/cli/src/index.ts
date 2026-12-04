@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
@@ -36,6 +36,10 @@ import {
   runInstall,
   searchSkills,
   evaluateVerification,
+  buildCapabilityProvisionPlan,
+  loadCapabilityManifest,
+  loadCapabilityCatalog,
+  loadDefaultCapabilityCatalog,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
@@ -57,8 +61,10 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
-  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]
+  ezy verify export --out <file> [--dir <verification-dir>]
   ezy compare <runA.json> <runB.json> [--json]
+  ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
   ezy version
   ezy --v
@@ -79,7 +85,9 @@ Commands:
   recommend   Shortlist Recommended / Optional / Not needed. Never installs.
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
+  verify export  Export local verification records to a deterministic JSON file (no network)
   compare     Compare two local verification run records (concise delta; no network)
+  capability  Plan/inspect capability manifest actions (plan-only; no execution)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
   version     Print make-it-ezy package version and provenance
   brain       Show .ezy/brain.json (machine slice + optional agent slice)
@@ -440,6 +448,105 @@ export async function handleInstall(argv: string[]): Promise<number> {
 }
 
 
+function handleCapability(argv: string[]): number {
+  const sub = argv[0];
+  if (sub !== "plan") {
+    process.stderr.write("Usage: ezy capability plan [--manifest <path>] [--catalog <path>] [--json]\n");
+    return 1;
+  }
+
+  let manifestPath = ".ezy/capabilities.json";
+  let catalogPath: string | undefined;
+  let json = false;
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === undefined) continue;
+    if (a === "--json") { json = true; continue; }
+    if (a === "--manifest") {
+      const next = argv[++i];
+      if (!next || next.startsWith("--")) { process.stderr.write("--manifest requires a path\n"); return 2; }
+      manifestPath = next; continue;
+    }
+    if (a.startsWith("--manifest=")) {
+      manifestPath = a.slice("--manifest=".length);
+      if (!manifestPath) { process.stderr.write("--manifest requires a path\n"); return 2; }
+      continue;
+    }
+    if (a === "--catalog") {
+      const next = argv[++i];
+      if (!next || next.startsWith("--")) { process.stderr.write("--catalog requires a path\n"); return 2; }
+      catalogPath = next; continue;
+    }
+    if (a.startsWith("--catalog=")) {
+      catalogPath = a.slice("--catalog=".length);
+      if (!catalogPath) { process.stderr.write("--catalog requires a path\n"); return 2; }
+      continue;
+    }
+    if (a.startsWith("--")) {
+      process.stderr.write(`Unknown capability flag: ${a}\n`);
+      return 2;
+    }
+    process.stderr.write(`Unknown capability arg: ${a}\n`);
+    return 2;
+  }
+
+  const cwd = process.cwd();
+  const resolvedManifest = resolve(cwd, manifestPath);
+  if (!existsSync(resolvedManifest)) {
+    process.stderr.write(`Capability manifest not found: ${manifestPath}\n`);
+    return 1;
+  }
+
+  let manifest;
+  try {
+    manifest = loadCapabilityManifest(resolvedManifest);
+  } catch (err) {
+    process.stderr.write(String(err instanceof Error ? err.message : err) + "\n");
+    return 2;
+  }
+
+  let catalogEntries: ReturnType<typeof loadCapabilityCatalog>["entries"] | undefined;
+  // Load catalog: explicit path, else default project catalog, else none.
+  try {
+    if (catalogPath) {
+      catalogEntries = loadCapabilityCatalog(resolve(cwd, catalogPath)).entries;
+    } else {
+      const root = findProjectRoot(cwd);
+      const def = root ? loadDefaultCapabilityCatalog(root) : null;
+      catalogEntries = def?.entries;
+    }
+  } catch (err) {
+    process.stderr.write(`Invalid catalog: ${String(err instanceof Error ? err.message : err)}\n`);
+    return 2;
+  }
+
+  const plan = buildCapabilityProvisionPlan(manifest, catalogEntries ? { catalogEntries } : {});
+
+  if (json) {
+    process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
+    return 0;
+  }
+
+  const lines: string[] = [];
+  lines.push("Make It Ezy — capability plan (plan only, no execution)");
+  lines.push(`Manifest: ${manifestPath}`);
+  lines.push(`Actions: ${plan.actions.length} (allow=${plan.allowedCount}, needs-approval=${plan.approvalRequiredCount}, blocked=${plan.blockedCount})`);
+  for (const n of plan.notes) lines.push(`- ${n}`);
+  lines.push("");
+  for (const a of plan.actions) {
+    lines.push(`- ${a.capabilityId} [${a.scope}/${a.status}]`);
+    lines.push(`  action: ${a.actionKind}`);
+    lines.push(`  disposition: ${a.policy.disposition} (risk=${a.policy.risk}, approval=${a.policy.requiresApproval ? "required" : "not-required"}, autoRun=false)`);
+    if (a.source) lines.push(`  source: ${a.source}`);
+    if (a.installRef) lines.push(`  ref: ${a.installRef}`);
+    if (a.command) lines.push(`  command (plan only): ${a.command}`);
+    lines.push(`  note: ${a.note}`);
+    for (const r of a.policy.reasons) lines.push(`  policy: ${r}`);
+  }
+  process.stdout.write(lines.join("\n") + "\n");
+  return 0;
+}
+
 async function handleUpdate(argv: string[]): Promise<number> {
   const yes = argv.includes("--yes") || argv.includes("-y");
   const dryRun = argv.includes("--dry-run");
@@ -491,7 +598,12 @@ async function handleUpdate(argv: string[]): Promise<number> {
 
 function handleVersion(): number {
   const cliPath = fileURLToPath(import.meta.url);
-  const resolvedCliPath = realpathSync(cliPath);
+  let resolvedCliPath: string;
+  try {
+    resolvedCliPath = realpathSync(cliPath);
+  } catch {
+    resolvedCliPath = resolve(cliPath);
+  }
   const version = readOwnPackageVersion(cliPath);
   const cwd = process.cwd();
   const projectRoot = findProjectRoot(cwd);
@@ -503,6 +615,13 @@ function handleVersion(): number {
   return 0;
 }
 
+type VerificationTokenUsage = {
+  inputTokens?: number | null;
+  outputTokens?: number | null;
+  totalTokens?: number | null;
+  costUsd?: number | null;
+};
+
 type VerificationEvidenceInput = {
   execution?: "completed" | "failed" | "unknown";
   testsPassed?: boolean | null;
@@ -510,12 +629,16 @@ type VerificationEvidenceInput = {
   checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
   artifactProduced?: boolean;
   unmetRequirements?: string[];
+  timeBudgetMs?: number | null;
+  tokenUsage?: VerificationTokenUsage;
   verification?: {
     execution?: "completed" | "failed" | "unknown";
     testsPassed?: boolean | null;
     buildPassed?: boolean | null;
     checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
     artifactProduced?: boolean;
+    timeBudgetMs?: number | null;
+    tokenUsage?: VerificationTokenUsage;
   };
 };
 
@@ -585,6 +708,7 @@ function captureGitAttribution(cwd: string): GitAttribution | null {
 }
 
 async function handleVerify(argv: string[]): Promise<number> {
+  if (argv[0] === "export") return handleVerifyExport(argv.slice(1));
   const startedAt = new Date();
   const { path: briefPath, missing, rest } = extractBriefPath(argv);
   if (missing) {
@@ -602,6 +726,11 @@ async function handleVerify(argv: string[]): Promise<number> {
   let previousRunId: string | null = null;
   let retryReason: string | null = null;
   let interrupted: boolean | null = null;
+  let timeBudgetMs: number | null = null;
+  let tokenInput: number | null = null;
+  let tokenOutput: number | null = null;
+  let tokenTotal: number | null = null;
+  let costUsd: number | null = null;
   const positional: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const a = rest[i];
@@ -636,11 +765,21 @@ async function handleVerify(argv: string[]): Promise<number> {
       continue;
     }
     if (a === "--session-id") {
-      sessionId = rest[++i];
+      const next = rest[++i];
+      if (!next || next.startsWith("--")) {
+        process.stderr.write("--session-id requires a value\n");
+        return 2;
+      }
+      sessionId = next;
       continue;
     }
     if (a.startsWith("--session-id=")) {
-      sessionId = a.slice("--session-id=".length);
+      const v = a.slice("--session-id=".length);
+      if (!v) {
+        process.stderr.write("--session-id requires a value\n");
+        return 2;
+      }
+      sessionId = v;
       continue;
     }
     if (a === "--condition") {
@@ -686,6 +825,47 @@ async function handleVerify(argv: string[]): Promise<number> {
       interrupted = true;
       continue;
     }
+    const readNumFlag = (name: string, value: string | undefined): number | null | "missing" => {
+      if (!value || value.startsWith("--")) return "missing";
+      const n = Number(value);
+      if (!Number.isFinite(n) || n < 0) return "missing";
+      return n;
+    };
+    if (a === "--time-budget-ms" || a.startsWith("--time-budget-ms=")) {
+      const raw = a.includes("=") ? a.slice("--time-budget-ms=".length) : rest[++i];
+      const n = readNumFlag("--time-budget-ms", raw);
+      if (n === "missing") { process.stderr.write("--time-budget-ms requires a non-negative number\n"); return 2; }
+      timeBudgetMs = n;
+      continue;
+    }
+    if (a === "--token-input" || a.startsWith("--token-input=")) {
+      const raw = a.includes("=") ? a.slice("--token-input=".length) : rest[++i];
+      const n = readNumFlag("--token-input", raw);
+      if (n === "missing") { process.stderr.write("--token-input requires a non-negative number\n"); return 2; }
+      tokenInput = n;
+      continue;
+    }
+    if (a === "--token-output" || a.startsWith("--token-output=")) {
+      const raw = a.includes("=") ? a.slice("--token-output=".length) : rest[++i];
+      const n = readNumFlag("--token-output", raw);
+      if (n === "missing") { process.stderr.write("--token-output requires a non-negative number\n"); return 2; }
+      tokenOutput = n;
+      continue;
+    }
+    if (a === "--total-tokens" || a.startsWith("--total-tokens=")) {
+      const raw = a.includes("=") ? a.slice("--total-tokens=".length) : rest[++i];
+      const n = readNumFlag("--total-tokens", raw);
+      if (n === "missing") { process.stderr.write("--total-tokens requires a non-negative number\n"); return 2; }
+      tokenTotal = n;
+      continue;
+    }
+    if (a === "--cost-usd" || a.startsWith("--cost-usd=")) {
+      const raw = a.includes("=") ? a.slice("--cost-usd=".length) : rest[++i];
+      const n = readNumFlag("--cost-usd", raw);
+      if (n === "missing") { process.stderr.write("--cost-usd requires a non-negative number\n"); return 2; }
+      costUsd = n;
+      continue;
+    }
     if (a.startsWith("--")) {
       process.stderr.write(`Unknown verify flag: ${a}\n`);
       return 2;
@@ -695,7 +875,7 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   const outcome = positional.join(" ").trim();
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
     return 1;
   }
 
@@ -704,7 +884,18 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   let evidence: VerificationEvidenceInput = {};
   if (evidencePath) {
-    evidence = readJsonFile(resolve(cwd, evidencePath)) as VerificationEvidenceInput;
+    const resolvedEvidencePath = resolve(cwd, evidencePath);
+    try {
+      const raw = readJsonFile(resolvedEvidencePath);
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- expected a JSON object\n`);
+        return 2;
+      }
+      evidence = raw as VerificationEvidenceInput; // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- raw is unknown
+    } catch (err) {
+      process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- ${err instanceof Error ? err.message : String(err)}\n`);
+      return 2;
+    }
   }
 
   let brief: Brief | undefined;
@@ -723,6 +914,16 @@ async function handleVerify(argv: string[]): Promise<number> {
   const checks = evidence.checks ?? verificationInput.checks ?? [];
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
+
+  const evidenceTokenUsage = evidence.tokenUsage ?? verificationInput.tokenUsage ?? null;
+  const asFiniteOrNull = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  const resolvedTimeBudgetMs = timeBudgetMs ?? asFiniteOrNull(evidence.timeBudgetMs) ?? asFiniteOrNull(verificationInput.timeBudgetMs);
+  const resolvedInputTokens = tokenInput ?? asFiniteOrNull(evidenceTokenUsage?.inputTokens);
+  const resolvedOutputTokens = tokenOutput ?? asFiniteOrNull(evidenceTokenUsage?.outputTokens);
+  const resolvedTotalTokens = tokenTotal ?? asFiniteOrNull(evidenceTokenUsage?.totalTokens) ?? (
+    resolvedInputTokens != null && resolvedOutputTokens != null ? resolvedInputTokens + resolvedOutputTokens : null
+  );
+  const resolvedCostUsd = costUsd ?? asFiniteOrNull(evidenceTokenUsage?.costUsd);
 
   const shouldRunScripts = !evidencePath && !noRun && (runScripts || yes || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
   const scriptRuns: {
@@ -831,6 +1032,13 @@ async function handleVerify(argv: string[]): Promise<number> {
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
     durationMs: endedAt.getTime() - startedAt.getTime(),
+    timeBudgetMs: resolvedTimeBudgetMs,
+    tokenUsage: {
+      inputTokens: resolvedInputTokens,
+      outputTokens: resolvedOutputTokens,
+      totalTokens: resolvedTotalTokens,
+      costUsd: resolvedCostUsd,
+    },
     source: evidencePath ? "evidence-file" : noRun ? "no-run" : "existing-tests-and-build",
     evidencePath: evidencePath ? resolve(cwd, evidencePath) : null,
     briefPath: effectiveBriefPath ? resolve(cwd, effectiveBriefPath) : null,
@@ -848,11 +1056,75 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-function readCompareRecord(path: string): Record<string, unknown> {
-  const raw = readJsonFile(resolve(process.cwd(), path));
-  const rec = asRecord(raw);
-  if (!rec) throw new Error(`Invalid run record: ${path}`);
-  return rec;
+function handleVerifyExport(argv: string[]): number {
+  let outPath: string | undefined;
+  let dirPath: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a) continue;
+    if (a === "--out" || a.startsWith("--out=")) {
+      outPath = a.includes("=") ? a.slice("--out=".length) : argv[++i];
+      continue;
+    }
+    if (a === "--dir" || a.startsWith("--dir=")) {
+      dirPath = a.includes("=") ? a.slice("--dir=".length) : argv[++i];
+      continue;
+    }
+    if (a.startsWith("--")) {
+      process.stderr.write(`Unknown verify export flag: ${a}\n`);
+      return 2;
+    }
+    process.stderr.write(`Unexpected verify export argument: ${a}\n`);
+    return 2;
+  }
+  if (!outPath) {
+    process.stderr.write("Usage: ezy verify export --out <file> [--dir <verification-dir>]\n");
+    return 1;
+  }
+
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+  const sourceDir = dirPath ? resolve(cwd, dirPath) : join(projectRoot, ".ezy", "verification");
+  if (!existsSync(sourceDir)) {
+    process.stderr.write(`Verification directory not found: ${sourceDir}\n`);
+    return 1;
+  }
+
+  const files = readdirSync(sourceDir).filter((f) => f.endsWith(".json")).sort();
+  const records: Record<string, unknown>[] = [];
+  for (const file of files) {
+    const raw = readJsonFile(join(sourceDir, file));
+    const rec = asRecord(raw);
+    if (!rec) {
+      process.stderr.write(`Invalid verification record (expected JSON object): ${join(sourceDir, file)}\n`);
+      return 1;
+    }
+    records.push(rec);
+  }
+
+  records.sort((a, b) => {
+    const sa = typeof a.startedAt === "string" ? a.startedAt : "";
+    const sb = typeof b.startedAt === "string" ? b.startedAt : "";
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    const ra = typeof a.runId === "string" ? a.runId : "";
+    const rb = typeof b.runId === "string" ? b.runId : "";
+    if (ra !== rb) return ra < rb ? -1 : 1;
+    return 0;
+  });
+
+  const exportPayload = {
+    schemaVersion: 1,
+    kind: "ezy.verify.metrics-export",
+    sourceDir: dirPath ?? ".ezy/verification",
+    recordCount: records.length,
+    records,
+  };
+
+  const outAbs = resolve(cwd, outPath);
+  mkdirSync(dirname(outAbs), { recursive: true });
+  writeFileSync(outAbs, JSON.stringify(exportPayload, null, 2) + "\n", "utf8");
+  process.stdout.write(`Exported ${records.length} verification record(s) to ${outAbs}\n`);
+  return 0;
 }
 
 function handleCompare(argv: string[]): number {
@@ -863,25 +1135,51 @@ function handleCompare(argv: string[]): number {
     return 1;
   }
   const [aPath, bPath] = paths as [string, string];
-  let a: Record<string, unknown>;
-  let b: Record<string, unknown>;
+
+  const aResolved = resolve(process.cwd(), aPath);
+  let aRaw: unknown;
   try {
-    a = readCompareRecord(aPath);
-    b = readCompareRecord(bPath);
-  } catch (e) {
-    process.stderr.write(`${e instanceof Error ? e.message : String(e)}\n`);
-    return 1;
+    aRaw = readJsonFile(aResolved);
+  } catch (err) {
+    process.stderr.write(
+      `Invalid run record: ${aResolved}\n- ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    return 2;
+  }
+  const a = asRecord(aRaw);
+  if (!a) {
+    process.stderr.write(`Invalid run record: ${aResolved}\n- expected a JSON object\n`);
+    return 2;
+  }
+
+  const bResolved = resolve(process.cwd(), bPath);
+  let bRaw: unknown;
+  try {
+    bRaw = readJsonFile(bResolved);
+  } catch (err) {
+    process.stderr.write(
+      `Invalid run record: ${bResolved}\n- ${err instanceof Error ? err.message : String(err)}\n`,
+    );
+    return 2;
+  }
+  const b = asRecord(bRaw);
+  if (!b) {
+    process.stderr.write(`Invalid run record: ${bResolved}\n- expected a JSON object\n`);
+    return 2;
   }
 
   const pick = (r: Record<string, unknown>) => {
     const v = asRecord(r.verification);
     const git = asRecord(r.git);
+    const tokenUsage = asRecord(r.tokenUsage);
     const checksRaw = v?.checks;
     const checks = Array.isArray(checksRaw) ? checksRaw : [];
     return {
       runId: typeof r.runId === "string" ? r.runId : null,
       decision: typeof r.decision === "string" ? r.decision : null,
       durationMs: typeof r.durationMs === "number" ? r.durationMs : null,
+      timeBudgetMs: typeof r.timeBudgetMs === "number" ? r.timeBudgetMs : null,
+      totalTokens: typeof tokenUsage?.totalTokens === "number" ? tokenUsage.totalTokens : null,
       condition: typeof r.condition === "string" ? r.condition : null,
       source: typeof r.source === "string" ? r.source : null,
       testsPassed: typeof v?.testsPassed === "boolean" ? v.testsPassed : null,
@@ -895,7 +1193,8 @@ function handleCompare(argv: string[]): number {
   const A = pick(a);
   const B = pick(b);
   const deltaMs = A.durationMs != null && B.durationMs != null ? B.durationMs - A.durationMs : null;
-  const report = { a: A, b: B, delta: { durationMs: deltaMs, decisionChanged: A.decision !== B.decision } };
+  const deltaTokens = A.totalTokens != null && B.totalTokens != null ? B.totalTokens - A.totalTokens : null;
+  const report = { a: A, b: B, delta: { durationMs: deltaMs, totalTokens: deltaTokens, decisionChanged: A.decision !== B.decision } };
 
   if (json) {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
@@ -908,6 +1207,7 @@ function handleCompare(argv: string[]): number {
     `Compare: ${fmt(A.runId)} vs ${fmt(B.runId)}`,
     `Decision: ${fmt(A.decision)} -> ${fmt(B.decision)}${report.delta.decisionChanged ? " (changed)" : ""}`,
     `Duration: ${fmt(A.durationMs)}ms -> ${fmt(B.durationMs)}ms${deltaMs != null ? ` (delta ${deltaMs >= 0 ? "+" : ""}${deltaMs}ms)` : ""}`,
+    `Time budget: ${fmt(A.timeBudgetMs)}ms -> ${fmt(B.timeBudgetMs)}ms | Tokens: ${fmt(A.totalTokens)} -> ${fmt(B.totalTokens)}${deltaTokens != null ? ` (delta ${deltaTokens >= 0 ? "+" : ""}${deltaTokens})` : ""}`,
     `Condition: ${fmt(A.condition)} -> ${fmt(B.condition)}`,
     `Source: ${fmt(A.source)} -> ${fmt(B.source)}`,
     `Tests: ${fmt(A.testsPassed)} -> ${fmt(B.testsPassed)} | Build: ${fmt(A.buildPassed)} -> ${fmt(B.buildPassed)} | Checks: ${A.checks} -> ${B.checks}`,
@@ -1073,6 +1373,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "compare") {
     return handleCompare(args.slice(1));
+  }
+
+  if (command === "capability") {
+    return handleCapability(args.slice(1));
   }
 
   if (command === "update") {

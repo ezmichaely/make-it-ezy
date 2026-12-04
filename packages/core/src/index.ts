@@ -151,6 +151,41 @@ export type {
   CostClass,
   TrustTier,
 } from "./capability-catalog-types.js";
+export {
+  loadCapabilityManifest,
+  parseCapabilityManifest,
+  saveCapabilityManifest,
+  validateCapabilityManifest,
+} from "./capability-manifest.js";
+export type {
+  CapabilityManifestBindings,
+  CapabilityManifestExecutionProfile,
+  CapabilityManifestProject,
+  CapabilityManifestRef,
+  CapabilityManifestStatus,
+  CapabilityManifestTrustTier,
+  CapabilityManifestV1,
+  CapabilityScope,
+} from "./capability-manifest-types.js";
+
+export {
+  evaluateCapabilityActionPolicy,
+  evaluateManifestRefPolicy,
+} from "./capability-policy.js";
+export type {
+  CapabilityDisposition,
+  CapabilityActionKind,
+  CapabilityActionPolicy,
+  CapabilityActionPolicyInput,
+  CapabilityRisk,
+} from "./capability-policy.js";
+
+export { buildCapabilityProvisionPlan } from "./capability-provision.js";
+export type {
+  BuildProvisionPlanOptions,
+  CapabilityProvisionPlan,
+  ProvisionAction,
+} from "./capability-provision.js";
 export type {
   ClarificationQuestion,
   EvidenceAggregate,

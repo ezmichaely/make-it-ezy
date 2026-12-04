@@ -141,14 +141,17 @@ function readLatestVersion(): string | null {
   return version.length > 0 ? version : null;
 }
 
-export function detectEzyUpdateMode(cwd: string, cliPath: string, projectRoot: string | null): EzyUpdateMode {
-  let resolvedCli: string;
+function safeRealpath(path: string): string {
   try {
-    resolvedCli = realpathSync(cliPath);
+    return realpathSync(path);
   } catch {
-    resolvedCli = resolve(cliPath);
+    return resolve(path);
   }
-  const root = projectRoot ? realpathSync(projectRoot) : null;
+}
+
+export function detectEzyUpdateMode(cwd: string, cliPath: string, projectRoot: string | null): EzyUpdateMode {
+  const resolvedCli = safeRealpath(cliPath);
+  const root = projectRoot ? safeRealpath(projectRoot) : null;
 
   if (root) {
     const pkg = readJson(join(root, "package.json"));
@@ -188,7 +191,7 @@ export function buildEzyUpdatePlan(options: {
   projectRoot?: string | null;
 } = {}): EzyUpdatePlan {
   const cwd = options.cwd ?? process.cwd();
-  const cliPath = options.cliPath ?? realpathSync(fileURLToPath(import.meta.url));
+  const cliPath = options.cliPath ?? safeRealpath(fileURLToPath(import.meta.url));
   const projectRoot = options.projectRoot ?? null;
   const currentVersion = readOwnPackageVersion(cliPath);
   const latestVersion = options.latestVersion === undefined ? readLatestVersion() : options.latestVersion;

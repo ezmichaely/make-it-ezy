@@ -29,7 +29,7 @@ function skillsDir(projectRoot: string): string {
 export function isSkillInstalledLocally(skillName: string, cwd = process.cwd()): boolean {
   const root = findProjectRoot(cwd) ?? cwd;
   const dir = join(skillsDir(root), skillName);
-  return existsSync(join(dir, "SKILL.md")) || existsSync(dir);
+  return existsSync(join(dir, "SKILL.md"));
 }
 
 export function validateInstallSkillName(name: string): string | null {
@@ -128,6 +128,7 @@ export async function buildInstallPreview(
     }
   }
 
+  let matchedCurated = false;
   if (!source) {
     const report = await searchSkills(name, {
       cwd: projectRoot,
@@ -139,7 +140,10 @@ export async function buildInstallPreview(
     if (hit?.source) {
       source = hit.source;
       url = hit.url;
-      if (hit.sourceKind === "local" || hit.installedLocally) {
+      if (hit.sourceKind === "curated") {
+        matchedCurated = true;
+        notes.push("Matched curated catalog skill; available in repository catalog (no install needed).");
+      } else if (hit.sourceKind === "local" || hit.installedLocally) {
         notes.push("Matched a local/catalog hit; source taken from search metadata.");
       }
     } else if (report.hits.length > 0) {
@@ -152,6 +156,21 @@ export async function buildInstallPreview(
     }
   } else {
     url = source.includes("/") ? `https://github.com/${source}` : null;
+  }
+
+  if (matchedCurated) {
+    return {
+      skillName: name,
+      source,
+      destination,
+      projectRoot,
+      alreadyInstalled: true,
+      command: `# curated catalog skill (no install): ${name}`,
+      commandArgs: [],
+      riskNotes,
+      notes,
+      url,
+    };
   }
 
   if (source) {
