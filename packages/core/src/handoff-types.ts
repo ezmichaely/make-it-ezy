@@ -59,4 +59,13 @@ export type HandoffReport = {
   productProfile?: BuildProductProfile;
   /** R13: task decomposition stages. */
   stages?: TaskStage[];
+  /** Advisory capability-catalog matches (read-only). */
+  catalogMatches?: {
+    id: string;
+    name: string;
+    kind: string;
+    trustTier: string;
+    source: string;
+    matched: string[];
+  }[];
 };

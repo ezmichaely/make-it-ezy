@@ -15,10 +15,15 @@ describe("contractors R19", () => {
     expect(routed[0]?.reason).toContain("feature");
   });
 
-  it("routes research task type to deep-research (one additional contractor)", () => {
-    const routed = routeContractors("research");
+  it("routes deep research intent to deep-research (one additional contractor)", () => {
+    const routed = routeContractors("research", { outcome: "Compare Bun vs pnpm for monorepo CI speed and report tradeoffs" });
     expect(routed).toHaveLength(1);
     expect(routed[0]?.contractor).toMatchObject({ name: "deep-research", trustTier: "builtin" });
+  });
+
+  it("does not auto-route light research lookups to deep-research", () => {
+    expect(routeContractors("research", { outcome: "What is the latest Node LTS version?" })).toEqual([]);
+    expect(routeContractors("research")).toEqual([]);
   });
 
   it("does not route unsupported task types", () => {

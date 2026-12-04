@@ -1,6 +1,7 @@
 import { analyzeProject } from "./analyze.js";
 import { persistBrainAfterPlan } from "./brain.js";
 import { routeContractors } from "./contractors.js";
+import { loadDefaultCapabilityCatalog, queryCapabilityCatalog } from "./capability-catalog.js";
 import { loadLocalSkills } from "./load-local-skills.js";
 import type { Brief, Exclusion } from "./brief-types.js";
 import { extractRequirements } from "./requirements.js";
@@ -180,6 +181,20 @@ export async function planOutcome(
     );
   }
 
+  const catalog = loadDefaultCapabilityCatalog(projectRoot);
+  const catalogMatches = catalog
+    ? queryCapabilityCatalog(catalog.entries, { text: trimmed, limit: 3 })
+        .filter((r) => r.score > 0)
+        .map((r) => ({
+          id: r.entry.id,
+          name: r.entry.name,
+          kind: r.entry.kind,
+          trustTier: r.entry.trustTier,
+          source: r.entry.source,
+          matched: r.matched,
+        }))
+    : [];
+
   const report: PlanReport = {
     outcome: trimmed,
     capabilities: [
@@ -198,7 +213,8 @@ export async function planOutcome(
     research: brief?.research ?? [],
     uncovered: selection.uncovered,
     excluded: selection.excluded,
-    contractors: routeContractors(brief?.taskType ?? null),
+    contractors: routeContractors(brief?.taskType ?? null, { outcome: trimmed }),
+    ...(catalogMatches.length ? { catalogMatches } : {}),
     ...(brief?.productProfile ? { productProfile: brief.productProfile } : {}),
     ...(brief?.stages?.length ? { stages: brief.stages } : {}),
   };

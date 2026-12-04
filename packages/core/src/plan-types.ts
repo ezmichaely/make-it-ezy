@@ -48,6 +48,15 @@ export type PlanReport = {
   productProfile?: BuildProductProfile;
   /** R13: task decomposition stages. */
   stages?: TaskStage[];
+  /** Advisory capability-catalog matches (read-only; does not control selection). */
+  catalogMatches?: {
+    id: string;
+    name: string;
+    kind: string;
+    trustTier: string;
+    source: string;
+    matched: string[];
+  }[];
   /** Path of the brief file the plan was built from (set by the CLI; used for the Next hint). */
   briefPath?: string;
 };

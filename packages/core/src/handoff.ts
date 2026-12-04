@@ -28,6 +28,7 @@ export type HandoffItemInput = {
   /** R12/R13 */
   productProfile?: import("./brief-types.js").BuildProductProfile;
   stages?: import("./brief-types.js").TaskStage[];
+  catalogMatches?: HandoffReport["catalogMatches"];
 };
 
 function summarizeForPrompt(project: {
@@ -347,6 +348,7 @@ export function composeHandoffFromItems(
     contractors,
     ...(items.productProfile ? { productProfile: items.productProfile } : {}),
     ...(items.stages?.length ? { stages: items.stages } : {}),
+    ...(items.catalogMatches?.length ? { catalogMatches: items.catalogMatches } : {}),
   };
 }
 
@@ -378,6 +380,7 @@ export async function buildHandoff(
       contractors: plan.contractors,
       ...(plan.productProfile ? { productProfile: plan.productProfile } : {}),
       ...(plan.stages?.length ? { stages: plan.stages } : {}),
+      ...(plan.catalogMatches?.length ? { catalogMatches: plan.catalogMatches } : {}),
     },
     { cwd },
   );
