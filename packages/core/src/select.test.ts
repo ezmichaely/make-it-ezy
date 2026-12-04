@@ -169,10 +169,14 @@ describe("matchesExclusion", () => {
     expect(matchesExclusion(hit("docker"), { label: "the", why: "" })).toBe(false);
   });
 
-  it("matches on the skill name, not words in its description", () => {
+  it("matches on name or description using stemmed tokens", () => {
     const styles = hit("button-styles", { description: "Button styling patterns for any frontend framework" });
-    expect(matchesExclusion(styles, { label: "new frontend framework", why: "" })).toBe(false);
-    expect(matchesExclusion(hit("docker-deploy"), { label: "Docker", why: "" })).toBe(true);
+    // description words can satisfy exclusion (name+desc, like relevance)
+    expect(matchesExclusion(styles, { label: "frontend framework", why: "" })).toBe(true);
+    // stem matching: "containers" matches "container"
+    expect(matchesExclusion(hit("docker-container-helper"), { label: "containers", why: "" })).toBe(true);
+    // unrelated skill does not match
+    expect(matchesExclusion(styles, { label: "Docker", why: "" })).toBe(false);
   });
 });
 

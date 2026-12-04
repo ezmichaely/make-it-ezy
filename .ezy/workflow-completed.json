@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Wire catalog advisory and fix deep-research routing/availability ambiguity",
+  "task": "Fix core flow/CLI bugs on staging",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T18:28:44.794Z",
-  "branch": "task/fix-catalog-routing-ambiguities"
+  "completedAt": "2026-12-04T19:47:42.109Z",
+  "branch": "work/fix-core-bugs"
 }

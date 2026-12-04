@@ -589,6 +589,31 @@ describe("ezy CLI", () => {
     expect(secondRecord.interrupted).toBe(true);
   });
 
+  it("verify returns clean error for invalid evidence JSON", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "bad-evidence.json"), "{not json", "utf8");
+    const result = runEzy(["verify", "Do thing", "--evidence", "bad-evidence.json", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("bad-evidence.json");
+    expect(result.stderr).not.toContain("SyntaxError: Unexpected token");
+  });
+
+  it("verify returns clean error for missing evidence file", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["verify", "Do thing", "--evidence", "missing.json", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("missing.json");
+  });
+
+  it("verify --session-id missing value does not eat next flag", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["verify", "Do thing", "--session-id", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("--session-id requires a value");
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);

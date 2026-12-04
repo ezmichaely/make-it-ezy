@@ -78,7 +78,7 @@ export function loadCuratedSkills(query: string, catalogDir?: string | null): Sk
       path: skillMd,
       installs: null,
       score: score + 1.0,
-      installedLocally: false,
+      installedLocally: true,
       url: null,
     });
   }

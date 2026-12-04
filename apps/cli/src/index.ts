@@ -636,11 +636,21 @@ async function handleVerify(argv: string[]): Promise<number> {
       continue;
     }
     if (a === "--session-id") {
-      sessionId = rest[++i];
+      const next = rest[++i];
+      if (!next || next.startsWith("--")) {
+        process.stderr.write("--session-id requires a value\n");
+        return 2;
+      }
+      sessionId = next;
       continue;
     }
     if (a.startsWith("--session-id=")) {
-      sessionId = a.slice("--session-id=".length);
+      const v = a.slice("--session-id=".length);
+      if (!v) {
+        process.stderr.write("--session-id requires a value\n");
+        return 2;
+      }
+      sessionId = v;
       continue;
     }
     if (a === "--condition") {
@@ -704,7 +714,18 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   let evidence: VerificationEvidenceInput = {};
   if (evidencePath) {
-    evidence = readJsonFile(resolve(cwd, evidencePath)) as VerificationEvidenceInput;
+    const resolvedEvidencePath = resolve(cwd, evidencePath);
+    try {
+      const raw = readJsonFile(resolvedEvidencePath);
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- expected a JSON object\n`);
+        return 2;
+      }
+      evidence = raw as VerificationEvidenceInput; // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- raw is unknown
+    } catch (err) {
+      process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- ${err instanceof Error ? err.message : String(err)}\n`);
+      return 2;
+    }
   }
 
   let brief: Brief | undefined;

@@ -113,6 +113,47 @@ describe("searchSkills", () => {
     expect(report.hits.map((hit) => hit.name)).toContain("frontend-design");
   });
 
+  it("merges lockless local skills with remote hits by name (no dup, keeps provenance)", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-search-lockless-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fixture" }));
+    const skillDir = join(root, ".agents", "skills", "frontend-design");
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(
+      join(skillDir, "SKILL.md"),
+      `---
+name: frontend-design
+description: Create distinctive frontend interfaces
+---
+`,
+    );
+    // no skills-lock.json on purpose
+
+    const fetchImpl = async () =>
+      new Response(
+        JSON.stringify({
+          data: [
+            {
+              id: "anthropics/skills/frontend-design",
+              source: "anthropics/skills",
+              slug: "frontend-design",
+              name: "frontend-design",
+              installs: 1000,
+              url: "https://skills.sh/anthropics/skills/frontend-design",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+
+    const report = await searchSkills("frontend design", { cwd: root, fetchImpl });
+    const matches = report.hits.filter((h) => h.name === "frontend-design");
+    expect(matches).toHaveLength(1);
+    expect(matches[0]?.installedLocally).toBe(true);
+    expect(matches[0]?.source).toBe("anthropics/skills");
+    expect(matches[0]?.installs).toBe(1000);
+    expect(matches[0]?.path).toContain("frontend-design/SKILL.md");
+  });
+
   it("soft-fails when remote search errors", async () => {
     const root = fixtureProject();
     const fetchImpl = async () => {
@@ -127,6 +168,39 @@ describe("searchSkills", () => {
   });
 });
 
+  it("does not overwrite cached hits with an empty available result", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-search-cache-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "fixture" }));
+    const hit = {
+      id: "r:x-skill",
+      name: "x-skill",
+      description: "x skill",
+      source: "o/r",
+      sourceKind: "skills.sh" as const,
+      path: null,
+      installs: 1,
+      score: 1,
+      installedLocally: false,
+      url: null,
+    };
+    const good = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "available" as const, hits: [hit] }) };
+    const empty = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "available" as const, hits: [] }) };
+    const failing = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "error" as const, hits: [], error: "boom" }) };
+
+    const first = await searchSkills("x skill", { cwd: root, sources: [good] });
+    expect(first.hits.some((h) => h.name === "x-skill")).toBe(true);
+
+    const second = await searchSkills("x skill", { cwd: root, sources: [failing] });
+    expect(second.hits.some((h) => h.name === "x-skill")).toBe(true);
+    expect(second.notes.some((n) => n.includes("cached"))).toBe(true);
+
+    // Empty available result must not erase previously good cache.
+    await searchSkills("x skill", { cwd: root, sources: [empty] });
+    const third = await searchSkills("x skill", { cwd: root, sources: [failing] });
+    expect(third.hits.some((h) => h.name === "x-skill")).toBe(true);
+    expect(third.notes.some((n) => n.includes("cached"))).toBe(true);
+  });
+
 describe("curated pool", () => {
   it("discovers curated skills offline", async () => {
     const root = mkdtempSync(join(tmpdir(), "ezy-curated-"));
@@ -137,6 +211,9 @@ describe("curated pool", () => {
       // Force catalog resolution to repo catalog via env
     });
     // Curated pool is loaded from repo catalog regardless of project
-    expect(report.hits.some((h) => h.sourceKind === "curated")).toBe(true);
+    const curated = report.hits.filter((h) => h.sourceKind === "curated");
+    expect(curated.length).toBeGreaterThan(0);
+    expect(curated.every((h) => h.installedLocally)).toBe(true);
+    expect(curated.every((h) => !!h.path && h.path.includes("SKILL.md"))).toBe(true);
   });
 });
