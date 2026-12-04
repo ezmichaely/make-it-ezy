@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R20c+d capability approval gate and provisioning plan",
+  "task": "R21 minimal local token/time budgeting metrics",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T19:55:59.336Z",
-  "branch": "work/r20c-d-gates",
-  "headCommit": "bcd4fd33ccc342b3459e179ffef8459b0960a7d5"
+  "completedAt": "2026-12-04T19:58:22.313Z",
+  "branch": "work/r21-token-metrics",
+  "headCommit": "1b40dc05ddb3e327935d062266be6f8ed5a4d692"
 }

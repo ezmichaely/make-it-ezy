@@ -398,6 +398,13 @@ describe("ezy CLI", () => {
     expect(record.scriptRuns.build).toEqual({ found: false, ran: false, passed: null });
     expect(record.condition).toBeNull();
     expect(record.git).toBeNull();
+    expect((record as { timeBudgetMs: number | null }).timeBudgetMs).toBeNull();
+    expect((record as { tokenUsage: unknown }).tokenUsage).toEqual({
+      inputTokens: null,
+      outputTokens: null,
+      totalTokens: null,
+      costUsd: null,
+    });
   });
 
   it("ezy verify runs existing test and build scripts before evaluating outcome", () => {
@@ -483,6 +490,51 @@ describe("ezy CLI", () => {
     expect(result.status).toBe(2);
     expect(result.stdout).toContain('"decision": "UNCERTAIN"');
     expect(result.stdout).toContain("requirement-specific verified evidence");
+  });
+
+  it("ezy verify records optional token/time budget metrics from flags and evidence", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [{ id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] }],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        timeBudgetMs: 60000,
+        tokenUsage: { inputTokens: 100, outputTokens: 50, costUsd: 0.01 },
+      }),
+    );
+
+    const result = runEzy([
+      "verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json",
+      "--token-output", "75", "--total-tokens", "175",
+    ], cwd);
+    expect(result.status).toBe(0);
+    const records = readdirSync(join(cwd, ".ezy", "verification"));
+    const record = JSON.parse(readFileSync(join(cwd, ".ezy", "verification", records[0]!), "utf8")) as {
+      timeBudgetMs: number | null;
+      tokenUsage: { inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; costUsd: number | null };
+    };
+    expect(record.timeBudgetMs).toBe(60000);
+    expect(record.tokenUsage).toEqual({
+      inputTokens: 100,
+      outputTokens: 75, // flag overrides evidence
+      totalTokens: 175,  // flag overrides computed/evidence
+      costUsd: 0.01,
+    });
   });
 
   it("ezy verify captures git attribution and condition", () => {
