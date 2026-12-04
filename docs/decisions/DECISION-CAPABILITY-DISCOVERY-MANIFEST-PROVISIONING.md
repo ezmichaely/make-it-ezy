@@ -1,7 +1,7 @@
 # Decision: Capability Discovery, Project Manifest, and Runtime Provisioning (R20)
 
 **Date:** 2026-12-04  
-**Status:** R20a accepted (manifest schema decisions locked) + R20b minimal read/write/validate slice implemented by explicit approval (2026-12-05). R20c/R20d provisioning/runtime actions remain unapproved/undone.
+**Status:** R20a accepted (manifest schema decisions locked) + R20b minimal read/write/validate slice implemented by explicit approval (2026-12-05). R20c+d (approved slice) adds policy/approval-gate evaluation and a plan-only provisioning action planner (no auto-install, no auto-execution). Further runtime provisioning execution remains approval-gated.
 
 ## Decision
 
