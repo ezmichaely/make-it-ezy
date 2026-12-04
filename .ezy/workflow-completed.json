@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Harden remaining CLI and workflow evidence checks",
+  "task": "R20a+b capability manifest read/write/validate",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T19:48:08.413Z",
-  "branch": "work/fix-remaining-hardening",
-  "headCommit": "2cc2a1da019679ef276647a2fd678b4bb9953c68"
+  "completedAt": "2026-12-04T19:53:49.846Z",
+  "branch": "work/r20a-b-manifest",
+  "headCommit": "44ae21eec7835a78bd6ce5590c4c27c23971a637"
 }

@@ -1,13 +1,28 @@
 # Decision: Capability Discovery, Project Manifest, and Runtime Provisioning (R20)
 
 **Date:** 2026-12-04  
-**Status:** Proposed (R20 design-only; **high scope risk**; **explicit approval required before any implementation**)
+**Status:** R20a accepted (manifest schema decisions locked) + R20b minimal read/write/validate slice implemented by explicit approval (2026-12-05). R20c/R20d provisioning/runtime actions remain unapproved/undone.
 
 ## Decision
 
-Define a **minimal, local-first discovery + project manifest + provisioning design** for Ezy. R20 is **design only**: no runtime manifest implementation, no auto-provisioning, no marketplace, no package-manager rewrite.
+Define a **minimal, local-first discovery + project manifest + provisioning design** for Ezy. R20 started as design only; R20a/R20b are now the explicitly approved minimal manifest slice.
 
 Ezy should discover/select existing capabilities, record project-scoped decisions in a small manifest, and provision/activate only explicitly approved capabilities when implementation is later approved.
+
+## R20a locked manifest schema decisions (2026-12-05)
+
+- Manifest file: `.ezy/capabilities.json` (project-scoped, local).
+- Schema version: `1`.
+- Status enum: `discovered | selected | approved | available | blocked | rejected`.
+- Scope: `build | runtime` (each capability reference declares scope).
+- References only: manifest stores capability IDs/references, reason, status, trust/source metadata; **no full skill instructions** and no copied skill bodies.
+- Unknown/unapproved capabilities may be recorded as unresolved/blocked but must not be auto-provisioned.
+
+## R20b minimal implementation slice (2026-12-05)
+
+- `packages/core` exports manifest types + `parseCapabilityManifest`, `validateCapabilityManifest`, `loadCapabilityManifest`, `saveCapabilityManifest`.
+- Read/write/validate only. No install/provision actions, no CLI behavior change, no runtime activation.
+- R20c/R20d (execution-profile resolution/provisioning actions) remain unapproved.
 
 ## Context / problem
 
@@ -119,7 +134,7 @@ user request
 
 ## Boundaries / non-goals
 
-- **No implementation in R20.**
+- **R20b implements manifest read/write/validate only (explicitly approved).** No provisioning/runtime activation.
 - No marketplace/package manager/registry service.
 - No XLSX runtime dependency.
 - No auto-install/auto-provision/auto-execute.
@@ -152,4 +167,4 @@ Each phase needs its own approval/scope check.
 
 ## Approval gate
 
-R20 is **design only**. No manifest/provisioning implementation without explicit approval.
+R20a/R20b manifest schema + read/write/validate slice were explicitly approved and implemented. No provisioning/runtime activation, no auto-install, and no R20c/R20d implementation without explicit approval.
