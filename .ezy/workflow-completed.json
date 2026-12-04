@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R23 benchmark pilot protocol",
+  "task": "R25 security reviewer install decision packet",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T20:05:11.900Z",
-  "branch": "work/r23-benchmark-protocol",
-  "headCommit": "f4e1e4dc28fbae940cfc1193ed1b20bd6f746cab"
+  "completedAt": "2026-12-04T20:07:10.315Z",
+  "branch": "work/r25-security-reviewer-decision",
+  "headCommit": "e9d2afa850fc81fa57b5ef3e14ff081e92cb20f8"
 }
