@@ -1,6 +1,6 @@
 import { analyzeProject } from "./analyze.js";
 import { persistBrainAfterPlan } from "./brain.js";
-import { shouldUseSuperpowers, SUPERPOWERS_CONTRACTOR } from "./contractors.js";
+import { routeContractors } from "./contractors.js";
 import { loadLocalSkills } from "./load-local-skills.js";
 import type { Brief, Exclusion } from "./brief-types.js";
 import { extractRequirements } from "./requirements.js";
@@ -198,9 +198,7 @@ export async function planOutcome(
     research: brief?.research ?? [],
     uncovered: selection.uncovered,
     excluded: selection.excluded,
-    contractors: shouldUseSuperpowers(brief?.taskType ?? null)
-      ? [{ contractor: SUPERPOWERS_CONTRACTOR, reason: "Coding task type matches Superpowers workflow scope" }]
-      : [],
+    contractors: routeContractors(brief?.taskType ?? null),
     ...(brief?.productProfile ? { productProfile: brief.productProfile } : {}),
     ...(brief?.stages?.length ? { stages: brief.stages } : {}),
   };

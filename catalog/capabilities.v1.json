@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "contractor:superpowers",
+      "name": "Superpowers",
+      "description": "Structured coding workflow for design, planning, implementation, and verification.",
+      "kind": "contractor",
+      "source": "obra/superpowers",
+      "maintainer": "obra",
+      "domains": ["coding", "workflow"],
+      "capabilities": ["brainstorming", "planning", "tdd", "debugging", "verification"],
+      "triggers": ["feature", "bugfix", "refactor", "greenfield", "ui-change", "code"],
+      "taskTypes": ["feature", "bugfix", "refactor", "greenfield", "ui-change"],
+      "trustTier": "approved-community",
+      "reviewState": "reviewed",
+      "contextCost": "medium",
+      "ownsWorkflow": true,
+      "expectedOutputs": ["plan", "implementation", "verification"],
+      "verificationStatus": "tested"
+    },
+    {
+      "id": "contractor:deep-research",
+      "name": "Deep Research",
+      "description": "Multi-source research and synthesis workflow for complex questions. Requires host environment to provide the deep-research skill.",
+      "kind": "contractor",
+      "source": "builtin-skill:deep-research",
+      "domains": ["research", "analysis"],
+      "capabilities": ["research", "comparison", "synthesis", "reporting"],
+      "triggers": ["research", "investigate", "compare", "market", "literature"],
+      "taskTypes": ["research"],
+      "trustTier": "builtin",
+      "reviewState": "reviewed",
+      "contextCost": "medium",
+      "ownsWorkflow": true,
+      "install": { "kind": "none", "ref": "host-skill:deep-research" },
+      "requires": ["host-skill:deep-research"],
+      "expectedOutputs": ["report", "citations", "synthesis"],
+      "verificationStatus": "unknown",
+      "freshness": "unknown"
+    },
+    {
+      "id": "tool:ezy-verify",
+      "name": "Ezy Verify",
+      "description": "Bounded local outcome-evidence verification for Ezy plans and acceptance criteria.",
+      "kind": "tool",
+      "source": "make-it-ezy",
+      "maintainer": "Make It Ezy",
+      "domains": ["verification", "evidence"],
+      "capabilities": ["verification", "evidence", "outcome-check"],
+      "triggers": ["verify", "evidence", "acceptance", "outcome", "pass", "fail"],
+      "trustTier": "builtin",
+      "reviewState": "approved",
+      "contextCost": "low",
+      "install": { "kind": "builtin" },
+      "expectedOutputs": ["verification-record", "pass-fail-uncertain"],
+      "verificationStatus": "tested",
+      "freshness": "current"
+    }
+  ]
+}
