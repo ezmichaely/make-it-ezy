@@ -1,6 +1,6 @@
 import type { Exclusion } from "./brief-types.js";
 import type { Requirement } from "./plan-types.js";
-import { nameTokens, requirementRelevance, significantTokens } from "./score-skill.js";
+import { descriptionWords, nameTokens, requirementRelevance, significantTokens, stemToken } from "./score-skill.js";
 import type { SkillHit } from "./search-types.js";
 
 const RECOMMENDED_MAX = 4;
@@ -64,8 +64,12 @@ export function scoreCandidates(hits: SkillHit[], requirements: Requirement[]): 
 export function matchesExclusion(hit: SkillHit, exclusion: Exclusion): boolean {
   const wanted = significantTokens(exclusion.label);
   if (wanted.length === 0) return false;
-  const have = new Set(nameTokens(hit.name));
-  return wanted.every((t) => have.has(t));
+  const nameSet = new Set(nameTokens(hit.name).map(stemToken));
+  const descSet = new Set([...descriptionWords(hit.description)].map(stemToken));
+  return wanted.every((t) => {
+    const s = stemToken(t);
+    return nameSet.has(s) || descSet.has(s);
+  });
 }
 
 function rank(a: Candidate, b: Candidate): number {

@@ -28,7 +28,7 @@ export function stemToken(token: string): string {
   return token.length >= 4 && token.endsWith("s") && !token.endsWith("ss") ? token.slice(0, -1) : token;
 }
 
-function descriptionWords(description: string): Set<string> {
+export function descriptionWords(description: string): Set<string> {
   return new Set(description.toLowerCase().split(/[^a-z0-9+]+/i).filter((t) => t.length > 0));
 }
 

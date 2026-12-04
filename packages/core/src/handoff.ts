@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import { findProjectRoot } from "./find-project-root.js";
 import type { ContractorRecommendation } from "./contractors.js";
-import { isSkillInstalledLocally } from "./install.js";
+import { isSkillInstalledLocally, validateInstallSource } from "./install.js";
 import type { Brief, Exclusion, ResearchFinding } from "./brief-types.js";
 import { planOutcome, preferRecommendItem } from "./plan.js";
 import type { Requirement } from "./plan-types.js";
@@ -48,6 +48,10 @@ function summarizeForPrompt(project: {
 
 function skillPath(projectRoot: string, name: string): string {
   return join(projectRoot, ".agents", "skills", name);
+}
+
+function isInstallableSource(source: string): boolean {
+  return validateInstallSource(source) === null;
 }
 
 function buildWorkflow(
@@ -106,7 +110,7 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
   lines.push("", "Workflow (run in order):");
   for (const stage of workflow) {
     if (stage.type === "contractor") {
-      const installLine = `ezy install ${stage.contractorName} --source ${stage.contractorSource}`;
+      const installable = isInstallableSource(stage.contractorSource);
       lines.push(
         `${stage.order}. Contractor ${stage.contractorName} (${stage.contractorSource}) — ${stage.reason}`,
       );
@@ -114,7 +118,15 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
         lines.push(
           `   Route to the contractor as one unit. Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
         );
+      } else if (!installable) {
+        lines.push(
+          `   Requires host skill ${stage.contractorName} (${stage.contractorSource}); not installed locally. Ensure the host environment provides this skill before using this workflow.`,
+        );
+        lines.push(
+          `   Route to the contractor as one unit when available. Follow its own process (e.g. structured research workflow). Context: ${stage.task}`,
+        );
       } else {
+        const installLine = `ezy install ${stage.contractorName} --source ${stage.contractorSource}`;
         lines.push(
           `   This contractor must be installed first. Run \`${installLine}\` before using this workflow.`,
         );
@@ -238,6 +250,23 @@ function dedupeItems(items: RecommendItem[]): RecommendItem[] {
   return [...byName.values()];
 }
 
+function isAvailableLocalHit(hit: RecommendItem["hit"], cwd: string): boolean {
+  return (
+    hit.installedLocally ||
+    hit.sourceKind === "local" ||
+    hit.sourceKind === "curated" ||
+    isSkillInstalledLocally(hit.name, cwd)
+  );
+}
+
+function resolveHandoffPath(hit: RecommendItem["hit"], projectRoot: string, _cwd: string): string {
+  // Curated catalog assets keep their real catalog path (do not rewrite to .agents/skills).
+  if (hit.sourceKind === "curated" && hit.path) {
+    return hit.path;
+  }
+  return skillPath(projectRoot, hit.name);
+}
+
 function mapItems(
   items: RecommendItem[],
   bucket: "recommended" | "optional",
@@ -246,13 +275,13 @@ function mapItems(
   coversByName: Map<string, string[]>,
 ): HandoffSkill[] {
   return dedupeItems(items).map((item) => {
-    const installed = isSkillInstalledLocally(item.hit.name, cwd);
+    const installed = isAvailableLocalHit(item.hit, cwd);
     return {
       name: item.hit.name,
       source: item.hit.source || "(unknown)",
       reason: item.reason,
       installed,
-      path: skillPath(projectRoot, item.hit.name),
+      path: resolveHandoffPath(item.hit, projectRoot, cwd),
       bucket,
       covers: coversByName.get(item.hit.name.toLowerCase()) ?? [],
     };
@@ -310,7 +339,11 @@ export function composeHandoffFromItems(
   for (const stage of workflow) {
     if (stage.type === "contractor" && !stage.installed && !seenInstall.has(stage.contractorName)) {
       seenInstall.add(stage.contractorName);
-      checklist.push(`ezy install ${stage.contractorName} --source ${stage.contractorSource}`);
+      if (isInstallableSource(stage.contractorSource)) {
+        checklist.push(`ezy install ${stage.contractorName} --source ${stage.contractorSource}`);
+      } else {
+        checklist.push(`Requires host skill (not installed locally): ${stage.contractorName}`);
+      }
     }
   }
   for (const s of skills) {

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SUPERPOWERS_CONTRACTOR } from "./contractors.js";
+import { DEEP_RESEARCH_CONTRACTOR, SUPERPOWERS_CONTRACTOR } from "./contractors.js";
 import { buildHandoff, composeHandoffFromItems } from "./handoff.js";
 import { formatHandoff } from "./format.js";
 import * as planMod from "./plan.js";
@@ -134,6 +134,74 @@ describe("buildHandoff", () => {
     expect(report.skills[0]?.path).toMatch(/\.agents[/\\]skills[/\\]missing-skill$/);
     expect(report.prompt).toMatch(/missing-skill.*\.agents[/\\]skills[/\\]missing-skill/);
     expect(report.prompt).toMatch(/install first/i);
+  });
+
+  it("does not emit invalid install command for host-provided deep-research contractor", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-handoff-research-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "research" }));
+
+    const report = composeHandoffFromItems(
+      "Compare Bun vs pnpm for monorepo CI speed and report tradeoffs",
+      {
+        capabilities: ["research", "synthesis / report"],
+        recommended: [],
+        optional: [],
+        contractors: [
+          {
+            contractor: DEEP_RESEARCH_CONTRACTOR,
+            reason: 'Task type "research" matches deep-research workflow scope',
+          },
+        ],
+      },
+      { cwd: root },
+    );
+
+    expect(report.checklist.some((c) => c.includes("ezy install deep-research"))).toBe(false);
+    expect(report.checklist.some((c) => c.includes("builtin-skill:deep-research") && c.toLowerCase().includes("install"))).toBe(false);
+    expect(report.checklist.some((c) => /requires host skill/i.test(c) && /not installed locally/i.test(c) && c.includes("deep-research"))).toBe(true);
+    expect(report.prompt).toContain("Requires host skill deep-research");
+    expect(report.prompt).toContain("not installed locally");
+    expect(report.prompt).not.toContain("ezy install deep-research --source builtin-skill:deep-research");
+  });
+
+  it("treats curated catalog skills as available assets (no install, keeps real path)", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-handoff-curated-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "curated" }));
+    const realPath = join(root, "catalog", "skills", "my-skill", "SKILL.md");
+    mkdirSync(join(root, "catalog", "skills", "my-skill"), { recursive: true });
+    writeFileSync(realPath, "---\nname: my-skill\ndescription: test\n---\n");
+
+    const report = composeHandoffFromItems(
+      "Use curated skill",
+      {
+        capabilities: ["discovery"],
+        recommended: [
+          {
+            hit: {
+              id: "curated:my-skill",
+              name: "my-skill",
+              source: "curated",
+              sourceKind: "curated",
+              path: realPath,
+              description: "test",
+              url: null,
+              score: 5,
+              installs: null,
+              installedLocally: true,
+            },
+            reason: "catalog match",
+          },
+        ],
+        optional: [],
+      },
+      { cwd: root },
+    );
+
+    expect(report.skills[0]?.installed).toBe(true);
+    expect(report.skills[0]?.path).toBe(realPath);
+    expect(report.checklist.some((c) => c.includes("ezy install my-skill"))).toBe(false);
+    expect(report.prompt).toContain(realPath);
+    expect(report.prompt).not.toMatch(/install first/i);
   });
 
   it("composeHandoffFromItems keeps recommend picks (query path)", () => {

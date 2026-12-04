@@ -27,6 +27,18 @@ describe("install", () => {
     expect(isSkillInstalledLocally("missing", root)).toBe(false);
   });
 
+  it("does not treat an empty directory without SKILL.md as installed", async () => {
+    const root = fixtureEmpty();
+    const dir = join(root, ".agents", "skills", "half-installed");
+    mkdirSync(dir, { recursive: true });
+    expect(isSkillInstalledLocally("half-installed", root)).toBe(false);
+    const preview = await buildInstallPreview("half-installed", {
+      cwd: root,
+      source: "owner/repo",
+    });
+    expect(preview.alreadyInstalled).toBe(false);
+  });
+
   it("builds a preview with explicit source", async () => {
     const root = fixtureEmpty();
     const preview = await buildInstallPreview("taste", {
