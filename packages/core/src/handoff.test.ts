@@ -285,7 +285,8 @@ describe("buildHandoff", () => {
     expect(report.basis).toBe("brief");
     expect(report.research).toHaveLength(1);
     expect(report.skills[0]?.covers.length).toBeGreaterThan(0);
-    expect(report.prompt).toContain("Why these skills");
+    expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).not.toContain("Why these skills");
     expect(report.prompt).toContain("Use Stripe Checkout sessions");
   });
 
@@ -376,7 +377,9 @@ describe("buildHandoff", () => {
     expect(report.excluded).toEqual([{ label: "Subscriptions", why: "Out of scope" }]);
     expect(report.notes).toContain("Plan note");
     expect(report.notes.filter((n) => n === "Plan note")).toHaveLength(1);
-    expect(report.prompt).toContain("Uncovered (handle directly): webhooks — Receive events");
+    expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).toContain("webhooks");
+    expect(report.prompt).not.toContain("Uncovered (handle directly): webhooks — Receive events");
     const text = formatHandoff(report);
     expect(text).toContain("Basis: agent brief");
     expect(text).toContain("Excluded\n- Subscriptions — Out of scope");

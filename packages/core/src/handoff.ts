@@ -219,8 +219,9 @@ function buildPrompt(
     }
   }
 
+  const hasWorkflow = workflow.length > 0;
   const withCovers = skills.filter((s) => s.covers.length);
-  if (withCovers.length) {
+  if (withCovers.length && !hasWorkflow) {
     lines.push("");
     lines.push("Why these skills:");
     for (const s of withCovers) {
@@ -228,7 +229,7 @@ function buildPrompt(
     }
   }
 
-  if (uncovered.length) {
+  if (uncovered.length && !hasWorkflow) {
     lines.push("");
     for (const u of uncovered) {
       lines.push(`Uncovered (handle directly): ${u.label} — ${u.rationale}`);

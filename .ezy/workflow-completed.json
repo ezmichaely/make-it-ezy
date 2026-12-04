@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R22 minimal metrics export format",
+  "task": "R24 handoff overhead evidence pilot and prompt dedupe",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T20:01:11.953Z",
-  "branch": "work/r22-metrics-export",
-  "headCommit": "9e21d881cb746b27f1c35b1c287e89e6c298b0d0"
+  "completedAt": "2026-12-04T20:03:02.458Z",
+  "branch": "work/r24-evidence-pilot",
+  "headCommit": "6e3ae6c44b715aa7e3c380ec73a2968fefc23bd9"
 }

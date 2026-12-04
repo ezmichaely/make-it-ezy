@@ -274,7 +274,8 @@ describe("ezy CLI", () => {
     expect(plan.stdout).toContain("Basis: agent brief");
     const next = runEzy(["next", "add stripe", "--brief=./brief.json", "--local-only"], cwd);
     expect(next.status).toBe(0);
-    expect(next.stdout).toContain("Why these skills");
+    expect(next.stdout).toContain("Workflow (run in order)");
+    expect(next.stdout).not.toContain("Why these skills");
   });
 
   it("install --plan with invalid brief exits 2", () => {
