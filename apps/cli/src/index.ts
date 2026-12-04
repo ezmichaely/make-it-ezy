@@ -36,6 +36,10 @@ import {
   runInstall,
   searchSkills,
   evaluateVerification,
+  buildCapabilityProvisionPlan,
+  loadCapabilityManifest,
+  loadCapabilityCatalog,
+  loadDefaultCapabilityCatalog,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
@@ -59,6 +63,7 @@ Usage:
   ezy brief "<outcome>"
   ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]
   ezy compare <runA.json> <runB.json> [--json]
+  ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
   ezy version
   ezy --v
@@ -80,6 +85,7 @@ Commands:
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   compare     Compare two local verification run records (concise delta; no network)
+  capability  Plan/inspect capability manifest actions (plan-only; no execution)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
   version     Print make-it-ezy package version and provenance
   brain       Show .ezy/brain.json (machine slice + optional agent slice)
@@ -439,6 +445,105 @@ export async function handleInstall(argv: string[]): Promise<number> {
   return result.ok ? 0 : 1;
 }
 
+
+function handleCapability(argv: string[]): number {
+  const sub = argv[0];
+  if (sub !== "plan") {
+    process.stderr.write("Usage: ezy capability plan [--manifest <path>] [--catalog <path>] [--json]\n");
+    return 1;
+  }
+
+  let manifestPath = ".ezy/capabilities.json";
+  let catalogPath: string | undefined;
+  let json = false;
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === undefined) continue;
+    if (a === "--json") { json = true; continue; }
+    if (a === "--manifest") {
+      const next = argv[++i];
+      if (!next || next.startsWith("--")) { process.stderr.write("--manifest requires a path\n"); return 2; }
+      manifestPath = next; continue;
+    }
+    if (a.startsWith("--manifest=")) {
+      manifestPath = a.slice("--manifest=".length);
+      if (!manifestPath) { process.stderr.write("--manifest requires a path\n"); return 2; }
+      continue;
+    }
+    if (a === "--catalog") {
+      const next = argv[++i];
+      if (!next || next.startsWith("--")) { process.stderr.write("--catalog requires a path\n"); return 2; }
+      catalogPath = next; continue;
+    }
+    if (a.startsWith("--catalog=")) {
+      catalogPath = a.slice("--catalog=".length);
+      if (!catalogPath) { process.stderr.write("--catalog requires a path\n"); return 2; }
+      continue;
+    }
+    if (a.startsWith("--")) {
+      process.stderr.write(`Unknown capability flag: ${a}\n`);
+      return 2;
+    }
+    process.stderr.write(`Unknown capability arg: ${a}\n`);
+    return 2;
+  }
+
+  const cwd = process.cwd();
+  const resolvedManifest = resolve(cwd, manifestPath);
+  if (!existsSync(resolvedManifest)) {
+    process.stderr.write(`Capability manifest not found: ${manifestPath}\n`);
+    return 1;
+  }
+
+  let manifest;
+  try {
+    manifest = loadCapabilityManifest(resolvedManifest);
+  } catch (err) {
+    process.stderr.write(String(err instanceof Error ? err.message : err) + "\n");
+    return 2;
+  }
+
+  let catalogEntries: ReturnType<typeof loadCapabilityCatalog>["entries"] | undefined;
+  // Load catalog: explicit path, else default project catalog, else none.
+  try {
+    if (catalogPath) {
+      catalogEntries = loadCapabilityCatalog(resolve(cwd, catalogPath)).entries;
+    } else {
+      const root = findProjectRoot(cwd);
+      const def = root ? loadDefaultCapabilityCatalog(root) : null;
+      catalogEntries = def?.entries;
+    }
+  } catch (err) {
+    process.stderr.write(`Invalid catalog: ${String(err instanceof Error ? err.message : err)}\n`);
+    return 2;
+  }
+
+  const plan = buildCapabilityProvisionPlan(manifest, catalogEntries ? { catalogEntries } : {});
+
+  if (json) {
+    process.stdout.write(JSON.stringify(plan, null, 2) + "\n");
+    return 0;
+  }
+
+  const lines: string[] = [];
+  lines.push("Make It Ezy — capability plan (plan only, no execution)");
+  lines.push(`Manifest: ${manifestPath}`);
+  lines.push(`Actions: ${plan.actions.length} (allow=${plan.allowedCount}, needs-approval=${plan.approvalRequiredCount}, blocked=${plan.blockedCount})`);
+  for (const n of plan.notes) lines.push(`- ${n}`);
+  lines.push("");
+  for (const a of plan.actions) {
+    lines.push(`- ${a.capabilityId} [${a.scope}/${a.status}]`);
+    lines.push(`  action: ${a.actionKind}`);
+    lines.push(`  disposition: ${a.policy.disposition} (risk=${a.policy.risk}, approval=${a.policy.requiresApproval ? "required" : "not-required"}, autoRun=false)`);
+    if (a.source) lines.push(`  source: ${a.source}`);
+    if (a.installRef) lines.push(`  ref: ${a.installRef}`);
+    if (a.command) lines.push(`  command (plan only): ${a.command}`);
+    lines.push(`  note: ${a.note}`);
+    for (const r of a.policy.reasons) lines.push(`  policy: ${r}`);
+  }
+  process.stdout.write(lines.join("\n") + "\n");
+  return 0;
+}
 
 async function handleUpdate(argv: string[]): Promise<number> {
   const yes = argv.includes("--yes") || argv.includes("-y");
@@ -1115,6 +1220,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "compare") {
     return handleCompare(args.slice(1));
+  }
+
+  if (command === "capability") {
+    return handleCapability(args.slice(1));
   }
 
   if (command === "update") {

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -656,5 +656,61 @@ describe("ezy CLI", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Unknown command");
+  });
+
+  it("capability plan is plan-only and enforces trust policy", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(join(cwd, ".ezy", "capabilities.json"), JSON.stringify({
+      version: 1,
+      required: [
+        { capabilityId: "contractor:superpowers", scope: "build", status: "selected", trustTier: "approved-community", source: "obra/superpowers" },
+        { capabilityId: "skill:unknown", scope: "build", status: "selected", trustTier: "unknown", source: "someone/repo" }
+      ],
+      optional: []
+    }));
+    // include a catalog entry so superpowers can be planned safely
+    mkdirSync(join(cwd, "catalog"), { recursive: true });
+    writeFileSync(join(cwd, "catalog", "capabilities.v1.json"), JSON.stringify({
+      version: 1,
+      entries: [{
+        id: "contractor:superpowers",
+        name: "Superpowers",
+        description: "d",
+        kind: "contractor",
+        source: "obra/superpowers",
+        domains: ["coding"],
+        capabilities: ["planning"],
+        triggers: ["feature"],
+        trustTier: "approved-community",
+        contextCost: "medium",
+        install: { kind: "skills-cli", ref: "superpowers" }
+      }]
+    }));
+
+    const result = runEzy(["capability", "plan", "--manifest", ".ezy/capabilities.json"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("plan only, no execution");
+    expect(result.stdout).toContain("contractor:superpowers");
+    expect(result.stdout).toContain("disposition: needs-approval");
+    expect(result.stdout).toContain("autoRun=false");
+    expect(result.stdout).toContain("command (plan only): npx --yes skills@1.9.1 add obra/superpowers --skill superpowers");
+    expect(result.stdout).toContain("skill:unknown");
+    expect(result.stdout).toContain("disposition: blocked");
+    // no execution happened - no installed skill dir created
+    expect(existsSync(join(cwd, ".agents", "skills", "superpowers"))).toBe(false);
+  });
+
+  it("capability plan fails clearly for missing/invalid manifest", () => {
+    const cwd = fixtureWithSkill();
+    const missing = runEzy(["capability", "plan", "--manifest", ".ezy/nope.json"], cwd);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("not found");
+
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(join(cwd, ".ezy", "capabilities.json"), "{");
+    const invalid = runEzy(["capability", "plan"], cwd);
+    expect(invalid.status).toBe(2);
+    expect(invalid.stderr).toMatch(/Invalid capability manifest/);
   });
 });
