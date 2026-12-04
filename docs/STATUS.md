@@ -90,12 +90,12 @@ When implementation changes materially:
 
 ## Known coordination drift (docs/report only)
 
-Verified 2026-12-03 via GitHub CLI (read-only; no issue/PR state changes made):
+Verified 2026-12-05 via GitHub CLI (read-only; no issue/PR state changes made):
 
-- PR #91 (`feat: add bounded ezy verify outcome slice`, merged 2026-12-01, merge `c71fb05f76eaa8392fdc585777666536bab76ec6`) is merged, but issue #76 (`0.1.8: Add ezy verify outcome evidence slice`) remains OPEN.
-- PR #92 (`feat: add ezy update and version commands`, merged 2026-12-01, merge `74c5faa36cec24db6155653d81d4f0db396006a5`) is merged, but issue #72 (`0.1.8: ezy update + ezy version`) remains OPEN.
-- Issue #89 (`Docs: mark Phase 8 complete and Phase 9 current`, OPEN) and PR #90 (`docs: add Phase 9 approved workplan`, OPEN, base `main`, head `task/89-phase9-approved-workplan`) proposed Phase 8 complete / Phase 9 current. R1 decision (Option 2, 2026-12-03) selected a fresh superseding PR based on current main instead of merging PR #90 as-is. This PR carries that authority update; PR #90 remains open until explicitly closed/superseded by maintainer decision.
+- Issue #89 (`Docs: mark Phase 8 complete and Phase 9 current`, OPEN) remains open after R1 Option 2 superseding authority update merged (PR #105) and PR #90 was closed as superseded. Needs evidence-based tracker reconciliation/close decision.
+- Issue #95 (`Audit: Fix Fable-identified Ezy planning, verification, evidence, and build-version inconsistencies`, OPEN) remains the umbrella audit tracker; residual work is tracked by the 0.1.8 workpath/issues.
+- PR #70 (`chore(main): release 0.1.8`, OPEN) remains release-coordination work and must not be merged until all GitHub issues are resolved.
 
 ## Last verified
 
-2026-12-03 — R1 Option 2 follow-up: Phase 8 marked complete and Phase 9 marked current in roadmap authority docs via fresh superseding PR (do not merge PR #90 as-is). Bounded `ezy verify` remains shipped; full Phase 9 outcome verification continues.
+2026-12-05 — Main includes R16–R20 catalog/trust/routing design+minimal slices (PR #119 merged). Phase 8 remains complete and Phase 9 remains current; bounded `ezy verify` shipped, full outcome verification continues.
