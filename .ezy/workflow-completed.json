@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R24 handoff overhead evidence pilot and prompt dedupe",
+  "task": "R23 benchmark pilot protocol",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T20:03:02.458Z",
-  "branch": "work/r24-evidence-pilot",
-  "headCommit": "6e3ae6c44b715aa7e3c380ec73a2968fefc23bd9"
+  "completedAt": "2026-12-04T20:05:11.900Z",
+  "branch": "work/r23-benchmark-protocol",
+  "headCommit": "f4e1e4dc28fbae940cfc1193ed1b20bd6f746cab"
 }
