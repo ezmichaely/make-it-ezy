@@ -41,11 +41,13 @@ export {
   BUILTIN_CONTRACTORS,
   DEEP_RESEARCH_CONTRACTOR,
   isContractorTrustRoutable,
+  isDeepResearchIntent,
   routeContractors,
   shouldUseSuperpowers,
   SUPERPOWERS_CONTRACTOR,
   type Contractor,
   type ContractorRecommendation,
+  type RouteContractorsOptions,
 } from "./contractors.js";
 export {
   buildInstallPreview,
@@ -132,7 +134,13 @@ export {
   proposeImprovement,
 } from "./lifecycle.js";
 export { evaluateVerification } from "./verify.js";
-export { loadCapabilityCatalog, parseCapabilityCatalog, queryCapabilityCatalog } from "./capability-catalog.js";
+export {
+  loadCapabilityCatalog,
+  loadDefaultCapabilityCatalog,
+  parseCapabilityCatalog,
+  queryCapabilityCatalog,
+  resolveDefaultCapabilityCatalogPath,
+} from "./capability-catalog.js";
 export type {
   CapabilityCatalogEntryV1,
   CapabilityCatalogQuery,

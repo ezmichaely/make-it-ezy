@@ -351,6 +351,15 @@ export function formatPlan(report: PlanReport): string {
     lines.push(`- ${line}`);
   }
 
+  if (report.catalogMatches?.length) {
+    lines.push("");
+    lines.push("Catalog (advisory)");
+    for (const m of report.catalogMatches) {
+      const matched = m.matched.length ? ` · matched: ${m.matched.join(", ")}` : "";
+      lines.push(`- ${m.name} (${m.kind}, ${m.trustTier}) — ${m.source}${matched}`);
+    }
+  }
+
   lines.push("");
   lines.push("Next");
   const briefFlag =
@@ -431,6 +440,15 @@ export function formatHandoff(report: HandoffReport): string {
     lines.push("Uncovered");
     for (const u of report.uncovered) {
       lines.push(`- ${u.label} — no matching skill; agent handles directly`);
+    }
+  }
+
+  if (report.catalogMatches?.length) {
+    lines.push("");
+    lines.push("Catalog (advisory)");
+    for (const m of report.catalogMatches) {
+      const matched = m.matched.length ? ` · matched: ${m.matched.join(", ")}` : "";
+      lines.push(`- ${m.name} (${m.kind}, ${m.trustTier}) — ${m.source}${matched}`);
     }
   }
 

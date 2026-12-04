@@ -67,12 +67,52 @@ export function shouldUseSuperpowers(taskType: string | null): boolean {
   return SUPERPOWERS_TASK_TYPES.includes(taskType) && isContractorTrustRoutable(SUPERPOWERS_CONTRACTOR);
 }
 
+const DEEP_RESEARCH_SIGNALS = [
+  "deep research",
+  "compare",
+  "comparison",
+  "versus",
+  " vs ",
+  "tradeoff",
+  "trade-offs",
+  "benchmark",
+  "market",
+  "literature",
+  "survey",
+  "landscape",
+  "synthesis",
+  "report",
+  "multi-source",
+  "multisource",
+  "evaluate options",
+  "which should we",
+  "pros and cons",
+  "state of",
+  "best practices",
+];
+
+export function isDeepResearchIntent(outcome: string | null | undefined): boolean {
+  const text = (outcome ?? "").toLowerCase();
+  if (!text.trim()) return false;
+  return DEEP_RESEARCH_SIGNALS.some((s) => text.includes(s));
+}
+
+export type RouteContractorsOptions = {
+  outcome?: string | null;
+};
+
 /** R19: route supported contractors deterministically. One contractor per task type for now. */
-export function routeContractors(taskType: string | null): ContractorRecommendation[] {
+export function routeContractors(
+  taskType: string | null,
+  options: RouteContractorsOptions = {},
+): ContractorRecommendation[] {
   if (!taskType) return [];
   for (const contractor of BUILTIN_CONTRACTORS) {
     if (!contractor.taskTypes.includes(taskType)) continue;
     if (!isContractorTrustRoutable(contractor)) continue;
+    if (contractor.name === "deep-research" && !isDeepResearchIntent(options.outcome)) {
+      continue;
+    }
     return [{ contractor, reason: `Task type "${taskType}" matches ${contractor.name} workflow scope` }];
   }
   return [];

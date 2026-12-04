@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { STOPWORDS, tokenizeQuery } from "./score-skill.js";
 import type {
   CapabilityCatalogEntryV1,
@@ -148,6 +149,21 @@ function normTokens(values: string[]): Set<string> {
   const out = new Set<string>();
   for (const v of values) for (const t of tokenizeQuery(v)) if (!STOPWORDS.has(t)) out.add(t);
   return out;
+}
+
+export function resolveDefaultCapabilityCatalogPath(projectRoot: string): string | null {
+  const candidate = join(projectRoot, "catalog", "capabilities.v1.json");
+  return existsSync(candidate) ? candidate : null;
+}
+
+export function loadDefaultCapabilityCatalog(projectRoot: string): CapabilityCatalogV1 | null {
+  const path = resolveDefaultCapabilityCatalogPath(projectRoot);
+  if (!path) return null;
+  try {
+    return loadCapabilityCatalog(path);
+  } catch {
+    return null;
+  }
 }
 
 export function queryCapabilityCatalog(
