@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "R25 security reviewer install decision packet",
+  "task": "R26 skill capability safety review pass runbook",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T20:07:10.315Z",
-  "branch": "work/r25-security-reviewer-decision",
-  "headCommit": "e9d2afa850fc81fa57b5ef3e14ff081e92cb20f8"
+  "completedAt": "2026-12-04T20:09:27.638Z",
+  "branch": "work/r26-safety-review-pass",
+  "headCommit": "15290e50a3d966e994d0a614e0a7f075afbbe597"
 }
