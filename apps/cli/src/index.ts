@@ -1063,11 +1063,21 @@ function handleVerifyExport(argv: string[]): number {
     const a = argv[i];
     if (!a) continue;
     if (a === "--out" || a.startsWith("--out=")) {
-      outPath = a.includes("=") ? a.slice("--out=".length) : argv[++i];
+      const v = a.includes("=") ? a.slice("--out=".length) : argv[++i];
+      if (!v || v.startsWith("--")) {
+        process.stderr.write("--out requires a path value.\n");
+        return 2;
+      }
+      outPath = v;
       continue;
     }
     if (a === "--dir" || a.startsWith("--dir=")) {
-      dirPath = a.includes("=") ? a.slice("--dir=".length) : argv[++i];
+      const v = a.includes("=") ? a.slice("--dir=".length) : argv[++i];
+      if (!v || v.startsWith("--")) {
+        process.stderr.write("--dir requires a path value.\n");
+        return 2;
+      }
+      dirPath = v;
       continue;
     }
     if (a.startsWith("--")) {
@@ -1090,14 +1100,27 @@ function handleVerifyExport(argv: string[]): number {
     return 1;
   }
 
-  const files = readdirSync(sourceDir).filter((f) => f.endsWith(".json")).sort();
+  let files: string[];
+  try {
+    files = readdirSync(sourceDir).filter((f) => f.endsWith(".json")).sort();
+  } catch (err) {
+    process.stderr.write(`Unable to read verification directory: ${sourceDir}\n- ${err instanceof Error ? err.message : String(err)}\n`);
+    return 1;
+  }
   const records: Record<string, unknown>[] = [];
   for (const file of files) {
-    const raw = readJsonFile(join(sourceDir, file));
+    const full = join(sourceDir, file);
+    let raw: unknown;
+    try {
+      raw = readJsonFile(full);
+    } catch (err) {
+      process.stderr.write(`Invalid verification record: ${full}\n- ${err instanceof Error ? err.message : String(err)}\n`);
+      return 2;
+    }
     const rec = asRecord(raw);
     if (!rec) {
-      process.stderr.write(`Invalid verification record (expected JSON object): ${join(sourceDir, file)}\n`);
-      return 1;
+      process.stderr.write(`Invalid verification record (expected JSON object): ${full}\n`);
+      return 2;
     }
     records.push(rec);
   }

@@ -92,7 +92,30 @@ function planForRef(ref: CapabilityManifestRef, entry: CapabilityCatalogEntryV1 
       command = `npx ${commandArgs.join(" ")}`;
       note = "Plan only: install via pinned skills CLI after explicit human approval. Not executed.";
     } else {
-      note = `Cannot plan safe skills install: ${nameErr ?? srcErr}`;
+      const policy = evaluateCapabilityActionPolicy({
+        actionKind: "none",
+        trustTier,
+        status: ref.status,
+        source,
+        reviewState: entry?.reviewState,
+        hasInstallRef: Boolean(installRef),
+      });
+      return {
+        capabilityId: ref.capabilityId,
+        scope: ref.scope,
+        status: ref.status,
+        actionKind: "install-skill",
+        ...(source ? { source } : {}),
+        ...(installRef ? { installRef } : {}),
+        note: `Cannot plan safe skills install: ${nameErr ?? srcErr}`,
+        policy: {
+          ...policy,
+          disposition: "blocked",
+          requiresApproval: false,
+          autoRunAllowed: false,
+          reasons: [...policy.reasons, `Blocked: invalid skills install metadata (${nameErr ?? srcErr})`],
+        },
+      };
     }
   } else if (!entry) {
     actionKind = "manual";
