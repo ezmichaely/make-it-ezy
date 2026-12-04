@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Fix main flow/docs ambiguities (status/workpath drift, search counts, catalog README)",
+  "task": "Fix workpath/status drift and catalog/search ambiguity on PR120",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,6 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T16:56:25.832Z",
+  "completedAt": "2026-12-04T17:14:46.612Z",
   "branch": "task/fix-main-flow-ambiguities"
 }
