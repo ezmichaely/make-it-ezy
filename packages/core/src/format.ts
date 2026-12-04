@@ -70,11 +70,12 @@ export function formatAnalysis(analysis: ProjectAnalysis): string {
 }
 
 export function formatSearch(report: SearchReport): string {
+  const curated = report.curatedCount ? ` · Curated matches: ${String(report.curatedCount)}` : "";
   const lines = [
     "Make It Ezy — search",
     "",
     `Query: ${report.query || "(empty)"}`,
-    `Local matches: ${report.localCount} · Remote matches: ${report.remoteCount}`,
+    `Local matches: ${String(report.localCount)}${curated} · Remote matches: ${String(report.remoteCount)}`,
     "",
   ];
 

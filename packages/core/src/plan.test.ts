@@ -129,6 +129,7 @@ describe("planOutcome", () => {
         hit({ name: "onboarding", source: "carol/skills", score: 6, installs: 1, description: "onboarding flow" }),
       ],
       localCount: 0,
+      curatedCount: 0,
       remoteCount: 3,
       remoteError: null,
       notes: [],
