@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
@@ -62,6 +62,7 @@ Usage:
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
   ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]
+  ezy verify export --out <file> [--dir <verification-dir>]
   ezy compare <runA.json> <runB.json> [--json]
   ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
@@ -84,6 +85,7 @@ Commands:
   recommend   Shortlist Recommended / Optional / Not needed. Never installs.
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
+  verify export  Export local verification records to a deterministic JSON file (no network)
   compare     Compare two local verification run records (concise delta; no network)
   capability  Plan/inspect capability manifest actions (plan-only; no execution)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
@@ -706,6 +708,7 @@ function captureGitAttribution(cwd: string): GitAttribution | null {
 }
 
 async function handleVerify(argv: string[]): Promise<number> {
+  if (argv[0] === "export") return handleVerifyExport(argv.slice(1));
   const startedAt = new Date();
   const { path: briefPath, missing, rest } = extractBriefPath(argv);
   if (missing) {
@@ -1051,6 +1054,77 @@ async function handleVerify(argv: string[]): Promise<number> {
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+function handleVerifyExport(argv: string[]): number {
+  let outPath: string | undefined;
+  let dirPath: string | undefined;
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (!a) continue;
+    if (a === "--out" || a.startsWith("--out=")) {
+      outPath = a.includes("=") ? a.slice("--out=".length) : argv[++i];
+      continue;
+    }
+    if (a === "--dir" || a.startsWith("--dir=")) {
+      dirPath = a.includes("=") ? a.slice("--dir=".length) : argv[++i];
+      continue;
+    }
+    if (a.startsWith("--")) {
+      process.stderr.write(`Unknown verify export flag: ${a}\n`);
+      return 2;
+    }
+    process.stderr.write(`Unexpected verify export argument: ${a}\n`);
+    return 2;
+  }
+  if (!outPath) {
+    process.stderr.write("Usage: ezy verify export --out <file> [--dir <verification-dir>]\n");
+    return 1;
+  }
+
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+  const sourceDir = dirPath ? resolve(cwd, dirPath) : join(projectRoot, ".ezy", "verification");
+  if (!existsSync(sourceDir)) {
+    process.stderr.write(`Verification directory not found: ${sourceDir}\n`);
+    return 1;
+  }
+
+  const files = readdirSync(sourceDir).filter((f) => f.endsWith(".json")).sort();
+  const records: Record<string, unknown>[] = [];
+  for (const file of files) {
+    const raw = readJsonFile(join(sourceDir, file));
+    const rec = asRecord(raw);
+    if (!rec) {
+      process.stderr.write(`Invalid verification record (expected JSON object): ${join(sourceDir, file)}\n`);
+      return 1;
+    }
+    records.push(rec);
+  }
+
+  records.sort((a, b) => {
+    const sa = typeof a.startedAt === "string" ? a.startedAt : "";
+    const sb = typeof b.startedAt === "string" ? b.startedAt : "";
+    if (sa !== sb) return sa < sb ? -1 : 1;
+    const ra = typeof a.runId === "string" ? a.runId : "";
+    const rb = typeof b.runId === "string" ? b.runId : "";
+    if (ra !== rb) return ra < rb ? -1 : 1;
+    return 0;
+  });
+
+  const exportPayload = {
+    schemaVersion: 1,
+    kind: "ezy.verify.metrics-export",
+    sourceDir: dirPath ?? ".ezy/verification",
+    recordCount: records.length,
+    records,
+  };
+
+  const outAbs = resolve(cwd, outPath);
+  mkdirSync(dirname(outAbs), { recursive: true });
+  writeFileSync(outAbs, JSON.stringify(exportPayload, null, 2) + "\n", "utf8");
+  process.stdout.write(`Exported ${records.length} verification record(s) to ${outAbs}\n`);
+  return 0;
 }
 
 function handleCompare(argv: string[]): number {

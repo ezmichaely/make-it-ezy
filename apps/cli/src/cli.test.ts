@@ -596,6 +596,44 @@ describe("ezy CLI", () => {
     expect(report.delta.decisionChanged).toBe(true);
   });
 
+  it("ezy verify export writes a deterministic metrics export file", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-export-"));
+    const dir = join(cwd, ".ezy", "verification");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "b.json"), JSON.stringify({
+      version: 1, runId: "run-b", startedAt: "2026-01-02T00:00:00.000Z", endedAt: "2026-01-02T00:00:01.000Z",
+      decision: "FAIL", durationMs: 1000, timeBudgetMs: 5000,
+      tokenUsage: { inputTokens: 10, outputTokens: 20, totalTokens: 30, costUsd: null },
+      verification: { testsPassed: false, buildPassed: true, checks: [] },
+    }));
+    writeFileSync(join(dir, "a.json"), JSON.stringify({
+      version: 1, runId: "run-a", startedAt: "2026-01-01T00:00:00.000Z", endedAt: "2026-01-01T00:00:01.000Z",
+      decision: "PASS", durationMs: 500, timeBudgetMs: null,
+      tokenUsage: { inputTokens: null, outputTokens: null, totalTokens: null, costUsd: null },
+      verification: { testsPassed: true, buildPassed: true, checks: [{ id: "c1", passed: true }] },
+    }));
+
+    const out = join(cwd, "metrics.json");
+    const result = runEzy(["verify", "export", "--out", out], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Exported 2 verification record(s)");
+
+    const exported = JSON.parse(readFileSync(out, "utf8")) as {
+      schemaVersion: number;
+      kind: string;
+      sourceDir: string;
+      recordCount: number;
+      records: { runId: string; timeBudgetMs: number | null; tokenUsage: { totalTokens: number | null } }[];
+    };
+    expect(exported.schemaVersion).toBe(1);
+    expect(exported.kind).toBe("ezy.verify.metrics-export");
+    expect(exported.sourceDir).toBe(".ezy/verification");
+    expect(exported.recordCount).toBe(2);
+    expect(exported.records.map((r) => r.runId)).toEqual(["run-a", "run-b"]);
+    expect(exported.records[1]?.timeBudgetMs).toBe(5000);
+    expect(exported.records[1]?.tokenUsage.totalTokens).toBe(30);
+  });
+
   it("ezy verify records retry linkage metadata", () => {
     const cwd = fixtureWithSkill();
     mkdirSync(join(cwd, ".ezy"), { recursive: true });

@@ -187,6 +187,14 @@ Current:
 - Reports concise deltas: decision, durationMs, condition, source, tests/build/check counts, git branch/commit. `--json` emits machine-readable report.
 - Local only; uses existing record fields only; no network, no telemetry.
 
+## `ezy verify export`
+
+`ezy verify export --out <file> [--dir <verification-dir>]`
+
+- Reads local verification run records from `.ezy/verification/*.json` (or `--dir`) and writes a deterministic JSON export file.
+- Records are sorted by `startedAt`, then `runId`; export includes `schemaVersion: 1`, `kind: "ezy.verify.metrics-export"`, `sourceDir`, `recordCount`, and `records`.
+- Local-only; no network; no hosted telemetry.
+
 ## Repository workflow completion evidence
 
 Shipped for repository maintenance:
