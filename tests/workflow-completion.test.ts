@@ -27,6 +27,7 @@ const validEvidence = {
   status: "completed",
   completedAt: "2026-11-29T00:00:00.000Z",
   branch: "task/fix-ezy-bootstrap-workflow-enforcement",
+  headCommit: "0123456789abcdef0123456789abcdef01234567",
 };
 
 afterEach(() => {
@@ -67,6 +68,28 @@ describe("workflow completion evidence", () => {
     expect(result.ok).toBe(false);
     expect(result.errors.some((e) => e.includes("branch must match"))).toBe(true);
   });
+
+  it("rejects missing headCommit", () => {
+    expect(validateWorkflowCompletion({ ...validEvidence, headCommit: "" }).ok).toBe(false);
+    expect(validateWorkflowCompletion({ ...validEvidence, headCommit: undefined }).ok).toBe(false);
+  });
+
+  it("rejects headCommit mismatch when head commit context is provided", () => {
+    const result = validateWorkflowCompletion(validEvidence, {
+      branch: validEvidence.branch,
+      headCommit: "ffffffffffffffffffffffffffffffffffffffff",
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.some((e) => e.includes("headCommit must match"))).toBe(true);
+  });
+
+  it("accepts matching headCommit when head commit context is provided", () => {
+    const result = validateWorkflowCompletion(validEvidence, {
+      branch: validEvidence.branch,
+      headCommit: validEvidence.headCommit,
+    });
+    expect(result).toEqual({ ok: true, errors: [] });
+  });
   it("accepts inherited evidence on integration and bot branches", () => {
     for (const branch of ["main", "master", "HEAD", "dependabot/npm_and_yarn/foo", "release-please--branches--main--components--make-it-ezy"]) {
       const result = validateWorkflowCompletion(validEvidence, { branch });
@@ -97,6 +120,7 @@ describe("workflow completion evidence", () => {
       repoRoot: repo,
       task: "Fix Ezy Bootstrap + Workflow Enforcement",
       branch: "task/fix-ezy-bootstrap-workflow-enforcement",
+      headCommit: "0123456789abcdef0123456789abcdef01234567",
       now: Date.parse("2026-11-29T00:00:00.000Z"),
     });
 
@@ -111,22 +135,24 @@ describe("workflow completion evidence", () => {
       status: "completed",
       completedAt: "2026-11-29T00:00:00.000Z",
       branch: "task/fix-ezy-bootstrap-workflow-enforcement",
+      headCommit: "0123456789abcdef0123456789abcdef01234567",
     });
-    expect(checkWorkflowCompletion(repo, { branch: result.artifact.branch })).toEqual({ ok: true, errors: [] });
+    expect(checkWorkflowCompletion(repo, { branch: result.artifact.branch, headCommit: result.artifact.headCommit })).toEqual({ ok: true, errors: [] });
     expect(readFileSync(join(evidenceDir, "brain.json"), "utf8")).toContain("keep");
     expect(readFileSync(join(evidenceDir, "brief.json"), "utf8")).toContain("keep");
   });
 
   it("completion helper refuses missing or invalid required context", () => {
     const repo = makeRepo();
-    expect(() => completeWorkflow({ repoRoot: repo, task: "", branch: "task/example" })).toThrow(/task is required/);
-    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "" })).toThrow(/branch is required/);
-    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "HEAD" })).toThrow(/branch is required/);
+    expect(() => completeWorkflow({ repoRoot: repo, task: "", branch: "task/example", headCommit: "abc" })).toThrow(/task is required/);
+    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "", headCommit: "abc" })).toThrow(/branch is required/);
+    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "HEAD", headCommit: "abc" })).toThrow(/branch is required/);
+    expect(() => completeWorkflow({ repoRoot: repo, task: "example", branch: "task/example", headCommit: "" })).toThrow(/headCommit is required/);
   });
 
   it("existing repository behavior remains unaffected when artifact is valid", () => {
     const repo = makeRepo();
-    completeWorkflow({ repoRoot: repo, task: "example", branch: "task/example" });
+    completeWorkflow({ repoRoot: repo, task: "example", branch: "task/example", headCommit: "abc123" });
     expect(checkWorkflowCompletion(repo, { branch: "task/example" }).ok).toBe(true);
     expect(checkWorkflowCompletion(repo, { branch: "other" }).ok).toBe(false);
   });

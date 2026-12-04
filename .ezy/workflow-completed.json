@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Fix core flow/CLI bugs on staging",
+  "task": "Harden remaining CLI and workflow evidence checks",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T19:47:42.109Z",
-  "branch": "work/fix-core-bugs"
+  "completedAt": "2026-12-04T19:48:08.413Z",
+  "branch": "work/fix-remaining-hardening",
+  "headCommit": "2cc2a1da019679ef276647a2fd678b4bb9953c68"
 }

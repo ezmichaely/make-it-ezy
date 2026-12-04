@@ -607,6 +607,44 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain("missing.json");
   });
 
+  it("verify rejects non-object evidence JSON cleanly", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "array.json"), "[]", "utf8");
+    const result = runEzy(["verify", "Do thing", "--evidence", "array.json", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("expected a JSON object");
+  });
+
+  it("compare returns clean error for missing run record", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "a.json"), JSON.stringify({ decision: "pass", verification: { testsPassed: true, buildPassed: true, checks: [] } }), "utf8");
+    const result = runEzy(["compare", "a.json", "missing.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid run record");
+    expect(result.stderr).toContain("missing.json");
+  });
+
+  it("compare returns clean error for invalid JSON run record", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "a.json"), "{not json", "utf8");
+    writeFileSync(join(cwd, "b.json"), "{}", "utf8");
+    const result = runEzy(["compare", "a.json", "b.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid run record");
+    expect(result.stderr).toContain("a.json");
+  });
+
+  it("compare returns clean error for non-object run record", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "a.json"), "[]", "utf8");
+    writeFileSync(join(cwd, "b.json"), "{}", "utf8");
+    const result = runEzy(["compare", "a.json", "b.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid run record");
+    expect(result.stderr).toContain("expected a JSON object");
+  });
+
   it("verify --session-id missing value does not eat next flag", () => {
     const cwd = fixtureWithSkill();
     const result = runEzy(["verify", "Do thing", "--session-id", "--no-run"], cwd);
