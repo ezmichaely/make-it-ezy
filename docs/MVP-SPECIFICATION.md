@@ -187,6 +187,18 @@ Current:
 - Reports concise deltas: decision, durationMs, condition, source, tests/build/check counts, git branch/commit. `--json` emits machine-readable report.
 - Local only; uses existing record fields only; no network, no telemetry.
 
+## `ezy capability plan`
+
+`ezy capability plan [--manifest <file>] [--catalog <file>] [--json]`
+
+Minimal R20c+d planning surface (local, no auto-execution):
+
+- reads a capability manifest (default `.ezy/capabilities.json`) and validates schema;
+- resolves catalog metadata when available (explicit `--catalog` or default catalog);
+- returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
+- for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
+- never installs, enables tools, configures providers, or runs provisioning actions.
+
 ## `ezy verify export`
 
 `ezy verify export --out <file> [--dir <verification-dir>]`

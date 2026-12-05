@@ -160,4 +160,32 @@ describe("capability provision plan (R20d)", () => {
     expect(plan.actions[0]?.policy.disposition).toBe("blocked");
     expect(plan.actions[0]?.command).toBeUndefined();
   });
+
+  it("blocks invalid skills-cli install metadata (no needs-approval)", () => {
+    const plan = buildCapabilityProvisionPlan({
+      version: 1,
+      required: [
+        { capabilityId: "skill:bad", scope: "build", status: "selected", trustTier: "approved-community", source: "acme/bad source" },
+      ],
+      optional: [],
+    }, {
+      catalogEntries: [{
+        id: "skill:bad",
+        kind: "skill",
+        name: "bad",
+        description: "bad",
+        source: "acme/bad source",
+        trustTier: "approved-community",
+        reviewState: "reviewed",
+        domains: [],
+        capabilities: [],
+        triggers: [],
+        install: { kind: "skills-cli", ref: "../oops", command: "npx --yes skills@1.9.1 add acme/repo --skill ../oops" },
+      }],
+    });
+    expect(plan.actions[0]?.actionKind).toBe("install-skill");
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
+    expect(plan.actions[0]?.command).toBeUndefined();
+    expect(plan.actions[0]?.note).toContain("Cannot plan safe skills install");
+  });
 });

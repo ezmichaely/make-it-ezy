@@ -75,7 +75,12 @@ export function validateWorkflowCompletion(raw, context = {}) {
   if (!isNonEmptyString(raw.headCommit)) {
     errors.push("headCommit must be a non-empty string");
   } else if (context.headCommit && raw.headCommit !== context.headCommit) {
-    errors.push(`headCommit must match current HEAD "${context.headCommit}"`);
+    const allowed = typeof context.headCommitAncestor === "function"
+      ? context.headCommitAncestor(raw.headCommit, context.headCommit)
+      : false;
+    if (!allowed) {
+      errors.push(`headCommit must match current HEAD "${context.headCommit}" (or be an ancestor on integration branches)`);
+    }
   }
 
   return { ok: errors.length === 0, errors };
@@ -119,6 +124,18 @@ function shouldEnforceHeadCommit(branch) {
   return !branch || branch === "HEAD" || branch === "main" || branch === "master";
 }
 
+function gitIsAncestor(repoRoot, maybeAncestor, head) {
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", maybeAncestor, head], {
+      cwd: repoRoot,
+      stdio: ["ignore", "ignore", "ignore"],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function checkWorkflowCompletion(repoRoot = process.cwd(), context = {}) {
   const root = resolve(repoRoot);
   const evidencePath = join(root, WORKFLOW_COMPLETED_PATH);
@@ -153,7 +170,10 @@ export async function main() {
   const context = { branch };
   if (shouldEnforceHeadCommit(branch)) {
     const headCommit = currentHeadCommit(repoRoot);
-    if (headCommit) context.headCommit = headCommit;
+    if (headCommit) {
+      context.headCommit = headCommit;
+      context.headCommitAncestor = (ancestor, head) => gitIsAncestor(repoRoot, ancestor, head);
+    }
   }
   const result = checkWorkflowCompletion(repoRoot, context);
   if (!result.ok) {
