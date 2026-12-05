@@ -1118,8 +1118,8 @@ function handleVerifyExport(argv: string[]): number {
       return 2;
     }
     const rec = asRecord(raw);
-    if (!rec) {
-      process.stderr.write(`Invalid verification record (expected JSON object): ${full}\n`);
+    if (!rec || typeof rec.runId !== "string" || typeof rec.decision !== "string") {
+      process.stderr.write(`Invalid verification record (expected object with runId/decision): ${full}\n`);
       return 2;
     }
     records.push(rec);

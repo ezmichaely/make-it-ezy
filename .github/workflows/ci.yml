@@ -57,6 +57,10 @@ jobs:
           cd "$work_dir"
           ezy --help
           ezy plan x --local-only
+          mkdir -p .ezy/verification
+          printf '{"version":1,"required":[],"optional":[]}\n' > .ezy/capabilities.json
+          ezy capability plan --json
+          ezy verify export --out ./verify-export.json
 
       - name: ESLint (strict)
         run: pnpm lint
