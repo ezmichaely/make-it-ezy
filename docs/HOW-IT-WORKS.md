@@ -33,6 +33,7 @@
 | External skill installation approval | gates | approves/initiates |
 | Skill execution | — | ✓ |
 | Coding/research | — | ✓ |
+| Capability manifest / provisioning plan | R20c+d (approved slice): local manifest + policy-gated provisioning plan only; no auto-exec | ✓ via `ezy capability plan` (plan only) |
 | Final outcome verification | Phase 9 current; `ezy verify` bounded local evidence slice using `evaluateOutcome`; not autonomous/full lifecycle | ✓ host still verifies today; `ezy verify` can record evidence |
 | Repository workflow completion evidence | — | ✓ host records `.ezy/workflow-completed.json`; CI checks minimum contract; not outcome verification |
 

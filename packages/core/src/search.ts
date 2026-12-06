@@ -44,17 +44,43 @@ async function runSource(
 
 function mergeHits(local: SkillHit[], remote: SkillHit[]): SkillHit[] {
   const byKey = new Map<string, SkillHit>();
+  const keyFor = (hit: SkillHit): string => `${hit.source}/${hit.name}`.toLowerCase();
+  const nameKey = (hit: SkillHit): string => hit.name.toLowerCase();
 
   for (const hit of local) {
-    byKey.set(`${hit.source}/${hit.name}`.toLowerCase(), hit);
+    byKey.set(keyFor(hit), hit);
+  }
+
+  // Secondary index by name for stable merge when local provenance is generic/missing (e.g. lockless local skill).
+  const byName = new Map<string, string>();
+  for (const [k, hit] of byKey) {
+    const nk = nameKey(hit);
+    if (!byName.has(nk)) byName.set(nk, k);
   }
 
   for (const hit of remote) {
-    const key = `${hit.source}/${hit.name}`.toLowerCase();
-    const existing = byKey.get(key);
-    if (existing) {
-      byKey.set(key, {
+    const key = keyFor(hit);
+    let existingKey = byKey.has(key) ? key : undefined;
+    if (!existingKey) {
+      const nk = nameKey(hit);
+      const nameMatchKey = byName.get(nk);
+      if (nameMatchKey) {
+        const nameMatch = byKey.get(nameMatchKey);
+        // Merge by name to avoid dups when local identity is generic (lockless) or same skill appears from another source.
+        if (nameMatch && (nameMatch.source === "local" || nameMatch.sourceKind === "local" || nameMatch.sourceKind === "curated")) {
+          existingKey = nameMatchKey;
+        }
+      }
+    }
+
+    if (existingKey) {
+      const existing = byKey.get(existingKey);
+      if (!existing) continue;
+      const existingGeneric = existing.source === "local";
+      byKey.set(existingKey, {
         ...existing,
+        // Preserve better provenance when local lock metadata was missing.
+        source: existingGeneric && hit.source && hit.source !== "local" ? hit.source : existing.source,
         installs: hit.installs ?? existing.installs,
         url: existing.url ?? hit.url,
         score: Math.max(existing.score, hit.score) + 1,
@@ -62,6 +88,8 @@ function mergeHits(local: SkillHit[], remote: SkillHit[]): SkillHit[] {
       });
     } else {
       byKey.set(key, hit);
+      const nk = nameKey(hit);
+      if (!byName.has(nk)) byName.set(nk, key);
     }
   }
 
@@ -111,8 +139,10 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
       sourceStates[r.source] = r.state;
       if (r.state === "available") {
         remote.push(...r.hits);
-        rememberHits(cache, trimmed, r.source, r.hits);
-        cacheChanged = true;
+        if (r.hits.length > 0) {
+          rememberHits(cache, trimmed, r.source, r.hits);
+          cacheChanged = true;
+        }
         continue;
       }
       // Source failed — fall back to its previously discovered hits, if any.
@@ -135,11 +165,13 @@ export async function searchSkills(query: string, options: SearchOptions = {}): 
     notes.push("Local-only mode: remote sources were not queried.");
   }
 
-  // Mark remote hits that are also installed locally
-  const localNames = new Set(local.map((h) => `${h.source}/${h.name}`.toLowerCase()));
+  // Mark remote hits that are also installed locally (match by name; lockless local skills may lack source provenance).
+  const localKeys = new Set(local.map((h) => `${h.source}/${h.name}`.toLowerCase()));
+  const localNameSet = new Set(local.map((h) => h.name.toLowerCase()));
   remote = remote.map((hit) => ({
     ...hit,
-    installedLocally: localNames.has(`${hit.source}/${hit.name}`.toLowerCase()),
+    installedLocally:
+      localKeys.has(`${hit.source}/${hit.name}`.toLowerCase()) || localNameSet.has(hit.name.toLowerCase()),
   }));
 
   const merged = mergeHits(local, remote).slice(0, limit);

@@ -36,6 +36,7 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-CAPABILITY-CATALOG-V1-SCHEMA.md` | Accepted for R17 implementation (R16 schema approved; R17 same PR #119 by explicit exemption) |
 | `DECISION-CAPABILITY-TRUST-PROVENANCE.md` | Proposed (R18 design/policy; no enforcement code) |
 | `DECISION-CAPABILITY-DISCOVERY-MANIFEST-PROVISIONING.md` | Proposed (R20 design-only; no implementation) |
+| `DECISION-SECURITY-REVIEWER-INSTALL.md` | Proposed (R25 decision packet; no install; explicit human approval required) |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence

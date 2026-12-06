@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -274,7 +274,8 @@ describe("ezy CLI", () => {
     expect(plan.stdout).toContain("Basis: agent brief");
     const next = runEzy(["next", "add stripe", "--brief=./brief.json", "--local-only"], cwd);
     expect(next.status).toBe(0);
-    expect(next.stdout).toContain("Why these skills");
+    expect(next.stdout).toContain("Workflow (run in order)");
+    expect(next.stdout).not.toContain("Why these skills");
   });
 
   it("install --plan with invalid brief exits 2", () => {
@@ -398,6 +399,13 @@ describe("ezy CLI", () => {
     expect(record.scriptRuns.build).toEqual({ found: false, ran: false, passed: null });
     expect(record.condition).toBeNull();
     expect(record.git).toBeNull();
+    expect((record as { timeBudgetMs: number | null }).timeBudgetMs).toBeNull();
+    expect((record as { tokenUsage: unknown }).tokenUsage).toEqual({
+      inputTokens: null,
+      outputTokens: null,
+      totalTokens: null,
+      costUsd: null,
+    });
   });
 
   it("ezy verify runs existing test and build scripts before evaluating outcome", () => {
@@ -485,6 +493,51 @@ describe("ezy CLI", () => {
     expect(result.stdout).toContain("requirement-specific verified evidence");
   });
 
+  it("ezy verify records optional token/time budget metrics from flags and evidence", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Add ezy verify",
+        taskType: "feature",
+        requirements: [{ id: "req-1", label: "Outcome is proven", priority: "required", why: "Phase 9", searchTerms: ["verify"] }],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({
+        execution: "completed",
+        testsPassed: true,
+        buildPassed: true,
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        timeBudgetMs: 60000,
+        tokenUsage: { inputTokens: 100, outputTokens: 50, costUsd: 0.01 },
+      }),
+    );
+
+    const result = runEzy([
+      "verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--evidence", "evidence.json",
+      "--token-output", "75", "--total-tokens", "175",
+    ], cwd);
+    expect(result.status).toBe(0);
+    const records = readdirSync(join(cwd, ".ezy", "verification"));
+    const record = JSON.parse(readFileSync(join(cwd, ".ezy", "verification", records[0]!), "utf8")) as {
+      timeBudgetMs: number | null;
+      tokenUsage: { inputTokens: number | null; outputTokens: number | null; totalTokens: number | null; costUsd: number | null };
+    };
+    expect(record.timeBudgetMs).toBe(60000);
+    expect(record.tokenUsage).toEqual({
+      inputTokens: 100,
+      outputTokens: 75, // flag overrides evidence
+      totalTokens: 175,  // flag overrides computed/evidence
+      costUsd: 0.01,
+    });
+  });
+
   it("ezy verify captures git attribution and condition", () => {
     const cwd = fixtureWithSkill();
     mkdirSync(join(cwd, ".ezy"), { recursive: true });
@@ -544,6 +597,61 @@ describe("ezy CLI", () => {
     expect(report.delta.decisionChanged).toBe(true);
   });
 
+  it("ezy verify export writes a deterministic metrics export file", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-export-"));
+    const dir = join(cwd, ".ezy", "verification");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "b.json"), JSON.stringify({
+      version: 1, runId: "run-b", startedAt: "2026-01-02T00:00:00.000Z", endedAt: "2026-01-02T00:00:01.000Z",
+      decision: "FAIL", durationMs: 1000, timeBudgetMs: 5000,
+      tokenUsage: { inputTokens: 10, outputTokens: 20, totalTokens: 30, costUsd: null },
+      verification: { testsPassed: false, buildPassed: true, checks: [] },
+    }));
+    writeFileSync(join(dir, "a.json"), JSON.stringify({
+      version: 1, runId: "run-a", startedAt: "2026-01-01T00:00:00.000Z", endedAt: "2026-01-01T00:00:01.000Z",
+      decision: "PASS", durationMs: 500, timeBudgetMs: null,
+      tokenUsage: { inputTokens: null, outputTokens: null, totalTokens: null, costUsd: null },
+      verification: { testsPassed: true, buildPassed: true, checks: [{ id: "c1", passed: true }] },
+    }));
+
+    const out = join(cwd, "metrics.json");
+    const result = runEzy(["verify", "export", "--out", out], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Exported 2 verification record(s)");
+
+    const exported = JSON.parse(readFileSync(out, "utf8")) as {
+      schemaVersion: number;
+      kind: string;
+      sourceDir: string;
+      recordCount: number;
+      records: { runId: string; timeBudgetMs: number | null; tokenUsage: { totalTokens: number | null } }[];
+    };
+    expect(exported.schemaVersion).toBe(1);
+    expect(exported.kind).toBe("ezy.verify.metrics-export");
+    expect(exported.sourceDir).toBe(".ezy/verification");
+    expect(exported.recordCount).toBe(2);
+    expect(exported.records.map((r) => r.runId)).toEqual(["run-a", "run-b"]);
+    expect(exported.records[1]?.timeBudgetMs).toBe(5000);
+    expect(exported.records[1]?.tokenUsage.totalTokens).toBe(30);
+  });
+
+  it("ezy verify export returns clean errors for bad args/records", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-export-bad-"));
+    const bad = runEzy(["verify", "export", "--out", "--dir", dir], dir);
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain("--out requires a path value");
+
+    const missing = runEzy(["verify", "export", "--out", join(dir, "out.json"), "--dir", join(dir, "nope")], dir);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("Verification directory not found");
+
+    mkdirSync(join(dir, ".ezy", "verification"), { recursive: true });
+    writeFileSync(join(dir, ".ezy", "verification", "bad.json"), "{not json", "utf8");
+    const invalid = runEzy(["verify", "export", "--out", join(dir, "out.json")], dir);
+    expect(invalid.status).toBe(2);
+    expect(invalid.stderr).toContain("Invalid verification record");
+  });
+
   it("ezy verify records retry linkage metadata", () => {
     const cwd = fixtureWithSkill();
     mkdirSync(join(cwd, ".ezy"), { recursive: true });
@@ -589,9 +697,128 @@ describe("ezy CLI", () => {
     expect(secondRecord.interrupted).toBe(true);
   });
 
+  it("verify returns clean error for invalid evidence JSON", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "bad-evidence.json"), "{not json", "utf8");
+    const result = runEzy(["verify", "Do thing", "--evidence", "bad-evidence.json", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("bad-evidence.json");
+    expect(result.stderr).not.toContain("SyntaxError: Unexpected token");
+  });
+
+  it("verify returns clean error for missing evidence file", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["verify", "Do thing", "--evidence", "missing.json", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("missing.json");
+  });
+
+  it("verify rejects non-object evidence JSON cleanly", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "array.json"), "[]", "utf8");
+    const result = runEzy(["verify", "Do thing", "--evidence", "array.json", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("expected a JSON object");
+  });
+
+  it("compare returns clean error for missing run record", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "a.json"), JSON.stringify({ decision: "pass", verification: { testsPassed: true, buildPassed: true, checks: [] } }), "utf8");
+    const result = runEzy(["compare", "a.json", "missing.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid run record");
+    expect(result.stderr).toContain("missing.json");
+  });
+
+  it("compare returns clean error for invalid JSON run record", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "a.json"), "{not json", "utf8");
+    writeFileSync(join(cwd, "b.json"), "{}", "utf8");
+    const result = runEzy(["compare", "a.json", "b.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid run record");
+    expect(result.stderr).toContain("a.json");
+  });
+
+  it("compare returns clean error for non-object run record", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "a.json"), "[]", "utf8");
+    writeFileSync(join(cwd, "b.json"), "{}", "utf8");
+    const result = runEzy(["compare", "a.json", "b.json"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid run record");
+    expect(result.stderr).toContain("expected a JSON object");
+  });
+
+  it("verify --session-id missing value does not eat next flag", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["verify", "Do thing", "--session-id", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("--session-id requires a value");
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain("Unknown command");
+  });
+
+  it("capability plan is plan-only and enforces trust policy", () => {
+    const cwd = fixtureWithSkill();
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(join(cwd, ".ezy", "capabilities.json"), JSON.stringify({
+      version: 1,
+      required: [
+        { capabilityId: "contractor:superpowers", scope: "build", status: "selected", trustTier: "approved-community", source: "obra/superpowers" },
+        { capabilityId: "skill:unknown", scope: "build", status: "selected", trustTier: "unknown", source: "someone/repo" }
+      ],
+      optional: []
+    }));
+    // include a catalog entry so superpowers can be planned safely
+    mkdirSync(join(cwd, "catalog"), { recursive: true });
+    writeFileSync(join(cwd, "catalog", "capabilities.v1.json"), JSON.stringify({
+      version: 1,
+      entries: [{
+        id: "contractor:superpowers",
+        name: "Superpowers",
+        description: "d",
+        kind: "contractor",
+        source: "obra/superpowers",
+        domains: ["coding"],
+        capabilities: ["planning"],
+        triggers: ["feature"],
+        trustTier: "approved-community",
+        contextCost: "medium",
+        install: { kind: "skills-cli", ref: "superpowers" }
+      }]
+    }));
+
+    const result = runEzy(["capability", "plan", "--manifest", ".ezy/capabilities.json"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("plan only, no execution");
+    expect(result.stdout).toContain("contractor:superpowers");
+    expect(result.stdout).toContain("disposition: needs-approval");
+    expect(result.stdout).toContain("autoRun=false");
+    expect(result.stdout).toContain("command (plan only): npx --yes skills@1.9.1 add obra/superpowers --skill superpowers");
+    expect(result.stdout).toContain("skill:unknown");
+    expect(result.stdout).toContain("disposition: blocked");
+    // no execution happened - no installed skill dir created
+    expect(existsSync(join(cwd, ".agents", "skills", "superpowers"))).toBe(false);
+  });
+
+  it("capability plan fails clearly for missing/invalid manifest", () => {
+    const cwd = fixtureWithSkill();
+    const missing = runEzy(["capability", "plan", "--manifest", ".ezy/nope.json"], cwd);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("not found");
+
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(join(cwd, ".ezy", "capabilities.json"), "{");
+    const invalid = runEzy(["capability", "plan"], cwd);
+    expect(invalid.status).toBe(2);
+    expect(invalid.stderr).toMatch(/Invalid capability manifest/);
   });
 });

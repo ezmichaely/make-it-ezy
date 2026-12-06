@@ -164,15 +164,16 @@ Current:
 
 ## Bounded `ezy verify` outcome evidence slice
 
-`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted]`
+`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
 
 - Loads acceptance criteria from `.ezy/brief.json` or `--brief`; `.ezy/brief.json` is optional validated intake.
 - `--run` or `--yes` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery.
 - Default is safe: without `--run`/`--yes`, scripts are not run unless confirmed interactively; `--no-run` makes the skip explicit.
-- `--evidence <path>` reads local JSON evidence (`execution`, `testsPassed`, `buildPassed`, `checks`, `artifactProduced`, `unmetRequirements`, optional nested `verification`) and skips running test/build. Each check may include `requirementIds: string[]` mapping it to acceptance criterion IDs; unmapped passing checks are supporting evidence only and do not satisfy required criteria.
+- `--evidence <path>` reads local JSON evidence (`execution`, `testsPassed`, `buildPassed`, `checks`, `artifactProduced`, `unmetRequirements`, optional nested `verification`) and skips running test/build. Each check may include `requirementIds: string[]` mapping it to acceptance criterion IDs; unmapped passing checks are supporting evidence only and do not satisfy required criteria. Optional local metrics fields may also be provided via evidence (`timeBudgetMs`, `tokenUsage.inputTokens/outputTokens/totalTokens/costUsd`, top-level or nested in `verification`).
 - `--no-run` skips running test/build.
+- Optional local budgeting flags record metrics when available: `--time-budget-ms`, `--token-input`, `--token-output`, `--total-tokens`, `--cost-usd`. Flags override evidence values when both are provided.
 - Reuses `packages/core/src/lifecycle.ts` `evaluateOutcome` via `evaluateVerification`; outputs `PASS|FAIL|UNCERTAIN`, `reasons`, `unmetRequirements`, `evidence`, `nextAction`, human-readable reasons in JSON, and machine-readable JSON.
-- Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `attempt`, `previousRunId`, `retryReason`, `interrupted`, `cliVersion`, `originalIntent`, `projectRoot`, `cwd`, `condition` (`--condition` or `EZY_BENCH_CONDITION`), `git` attribution (`branch`, `commit`, `dirty`, `headMessage`, `changedFiles`, capped), `acceptanceCriteria`, verification inputs, `scriptRuns`, `packageManager`, `scriptRunRoot`, outcome, timestamps, `durationMs`, `source`, evidence/brief paths.
+- Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `attempt`, `previousRunId`, `retryReason`, `interrupted`, `cliVersion`, `originalIntent`, `projectRoot`, `cwd`, `condition` (`--condition` or `EZY_BENCH_CONDITION`), `git` attribution (`branch`, `commit`, `dirty`, `headMessage`, `changedFiles`, capped), `acceptanceCriteria`, verification inputs, `scriptRuns`, `packageManager`, `scriptRunRoot`, outcome, timestamps, `durationMs`, `timeBudgetMs`, `tokenUsage` (`inputTokens/outputTokens/totalTokens/costUsd`, null when unavailable), `source`, evidence/brief paths.
 - `UNCERTAIN` when evidence is insufficient, no acceptance criteria are recorded, or required acceptance criteria lack requirement-specific verified evidence. `PASS` is not inferred from command completion alone; tests/build are supporting evidence only.
 - Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; invalid usage/brief/evidence 1/2 as applicable.
 - **Not** repository-workflow completion. `.ezy/workflow-completed.json`, `pnpm workflow:complete`, `pnpm workflow:check`, `pnpm check:ci` remain separate; `ezy verify` does not generate or validate `.ezy/workflow-completed.json`.
@@ -185,6 +186,26 @@ Current:
 - Compares two local verification run records (`.ezy/verification/<runId>.json`).
 - Reports concise deltas: decision, durationMs, condition, source, tests/build/check counts, git branch/commit. `--json` emits machine-readable report.
 - Local only; uses existing record fields only; no network, no telemetry.
+
+## `ezy capability plan`
+
+`ezy capability plan [--manifest <file>] [--catalog <file>] [--json]`
+
+Minimal R20c+d planning surface (local, no auto-execution):
+
+- reads a capability manifest (default `.ezy/capabilities.json`) and validates schema;
+- resolves catalog metadata when available (explicit `--catalog` or default catalog);
+- returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
+- for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
+- never installs, enables tools, configures providers, or runs provisioning actions.
+
+## `ezy verify export`
+
+`ezy verify export --out <file> [--dir <verification-dir>]`
+
+- Reads local verification run records from `.ezy/verification/*.json` (or `--dir`) and writes a deterministic JSON export file.
+- Records are sorted by `startedAt`, then `runId`; export includes `schemaVersion: 1`, `kind: "ezy.verify.metrics-export"`, `sourceDir`, `recordCount`, and `records`.
+- Local-only; no network; no hosted telemetry.
 
 ## Repository workflow completion evidence
 

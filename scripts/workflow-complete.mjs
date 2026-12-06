@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
   currentBranch,
+  currentHeadCommit,
   validateWorkflowCompletion,
   WORKFLOW_COMPLETED_PATH,
   WORKFLOW_COMPLETED_STATUS,
@@ -40,6 +41,10 @@ export function completeWorkflow(options = {}) {
   if (!isNonEmptyString(branch) || branch === "HEAD") {
     throw new Error("branch is required; could not determine current branch");
   }
+  const headCommit = (options.headCommit ?? currentHeadCommit(repoRoot)).trim();
+  if (!isNonEmptyString(headCommit)) {
+    throw new Error("headCommit is required; could not determine current HEAD commit");
+  }
 
   const completedAt = new Date(options.now ?? Date.now()).toISOString();
   const artifact = {
@@ -50,9 +55,10 @@ export function completeWorkflow(options = {}) {
     status: WORKFLOW_COMPLETED_STATUS,
     completedAt,
     branch,
+    headCommit,
   };
 
-  const validation = validateWorkflowCompletion(artifact, { branch });
+  const validation = validateWorkflowCompletion(artifact, { branch, headCommit });
   if (!validation.ok) {
     throw new Error(`refusing to generate invalid workflow completion evidence: ${validation.errors.join("; ")}`);
   }

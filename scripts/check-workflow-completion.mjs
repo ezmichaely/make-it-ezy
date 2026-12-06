@@ -72,6 +72,17 @@ export function validateWorkflowCompletion(raw, context = {}) {
     errors.push(`branch must match current branch "${context.branch}"`);
   }
 
+  if (!isNonEmptyString(raw.headCommit)) {
+    errors.push("headCommit must be a non-empty string");
+  } else if (context.headCommit && raw.headCommit !== context.headCommit) {
+    const allowed = typeof context.headCommitAncestor === "function"
+      ? context.headCommitAncestor(raw.headCommit, context.headCommit)
+      : false;
+    if (!allowed) {
+      errors.push(`headCommit must match current HEAD "${context.headCommit}" (or be an ancestor on integration branches)`);
+    }
+  }
+
   return { ok: errors.length === 0, errors };
 }
 
@@ -87,8 +98,42 @@ function gitBranch(repoRoot) {
   }
 }
 
+function gitHeadCommit(repoRoot) {
+  try {
+    return execFileSync("git", ["rev-parse", "HEAD"], {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
+  } catch {
+    return "";
+  }
+}
+
 export function currentBranch(repoRoot) {
   return process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || gitBranch(repoRoot);
+}
+
+export function currentHeadCommit(repoRoot) {
+  return process.env.GITHUB_SHA || gitHeadCommit(repoRoot);
+}
+
+function shouldEnforceHeadCommit(branch) {
+  // Enforce HEAD match on integration contexts where stale evidence can slip through.
+  // Skip on feature PR branches to avoid self-referential commit-hash deadlock.
+  return !branch || branch === "HEAD" || branch === "main" || branch === "master";
+}
+
+function gitIsAncestor(repoRoot, maybeAncestor, head) {
+  try {
+    execFileSync("git", ["merge-base", "--is-ancestor", maybeAncestor, head], {
+      cwd: repoRoot,
+      stdio: ["ignore", "ignore", "ignore"],
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export function checkWorkflowCompletion(repoRoot = process.cwd(), context = {}) {
@@ -121,7 +166,16 @@ function isMain() {
 
 export async function main() {
   const repoRoot = resolve(process.argv[2] ?? process.cwd());
-  const result = checkWorkflowCompletion(repoRoot, { branch: currentBranch(repoRoot) });
+  const branch = currentBranch(repoRoot);
+  const context = { branch };
+  if (shouldEnforceHeadCommit(branch)) {
+    const headCommit = currentHeadCommit(repoRoot);
+    if (headCommit) {
+      context.headCommit = headCommit;
+      context.headCommitAncestor = (ancestor, head) => gitIsAncestor(repoRoot, ancestor, head);
+    }
+  }
+  const result = checkWorkflowCompletion(repoRoot, context);
   if (!result.ok) {
     for (const error of result.errors) process.stderr.write(`workflow completion check failed: ${error}\n`);
     process.exitCode = 1;

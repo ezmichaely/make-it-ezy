@@ -86,4 +86,17 @@ describe("ezy update/version", () => {
     expect(plan.mode).toBe("workspace");
     expect(plan.command).toBeNull();
   });
+
+  it("handles missing projectRoot and cliPath paths without throwing", () => {
+    const plan = buildEzyUpdatePlan({
+      cwd: "/no/such/cwd",
+      cliPath: "/no/such/cli/dist/index.js",
+      latestVersion: "99.0.0",
+      packageManager: "npm",
+      projectRoot: "/no/such/project",
+    });
+
+    expect(plan.mode).toBe("global");
+    expect(plan.updateAvailable).toBe(true);
+  });
 });

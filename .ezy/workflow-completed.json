@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Wire catalog advisory and fix deep-research routing/availability ambiguity",
+  "task": "Staging rollup R20-R26 + bugfixes merged",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,6 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T18:28:44.794Z",
-  "branch": "task/fix-catalog-routing-ambiguities"
+  "completedAt": "2026-12-06T10:14:58.336Z",
+  "branch": "staging/0.1.8-r-slices",
+  "headCommit": "893c741cfed323cb57613ab62e14102c424060ad"
 }
