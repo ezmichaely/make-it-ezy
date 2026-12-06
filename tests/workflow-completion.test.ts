@@ -78,9 +78,19 @@ describe("workflow completion evidence", () => {
     const result = validateWorkflowCompletion(validEvidence, {
       branch: validEvidence.branch,
       headCommit: "ffffffffffffffffffffffffffffffffffffffff",
+      headCommitAncestor: () => false,
     });
     expect(result.ok).toBe(false);
     expect(result.errors.some((e) => e.includes("headCommit must match"))).toBe(true);
+  });
+
+  it("accepts headCommit when it is an ancestor of current HEAD (integration deadlock-safe)", () => {
+    const result = validateWorkflowCompletion(validEvidence, {
+      branch: "main",
+      headCommit: "1111111111111111111111111111111111111111",
+      headCommitAncestor: () => true,
+    });
+    expect(result.ok).toBe(true);
   });
 
   it("accepts matching headCommit when head commit context is provided", () => {

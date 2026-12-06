@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Staging rollup R20-R26 + bugfixes merged",
+  "task": "Fix staging audit: verify export errors, provision policy, workflow ancestor check + gap fixes",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-04T20:15:34.217Z",
-  "branch": "work/fix-staging-rollup-evidence",
-  "headCommit": "81ee8ce31edcf1950484e01639b5e9a5cb0539b9"
+  "completedAt": "2026-12-05T01:57:59.863Z",
+  "branch": "work/fix-staging-audit-finds",
+  "headCommit": "b42f0049ba95c1dcd09bfb6232c0f1e9b2fa6eb1"
 }

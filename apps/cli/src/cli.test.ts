@@ -635,6 +635,23 @@ describe("ezy CLI", () => {
     expect(exported.records[1]?.tokenUsage.totalTokens).toBe(30);
   });
 
+  it("ezy verify export returns clean errors for bad args/records", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-export-bad-"));
+    const bad = runEzy(["verify", "export", "--out", "--dir", dir], dir);
+    expect(bad.status).toBe(2);
+    expect(bad.stderr).toContain("--out requires a path value");
+
+    const missing = runEzy(["verify", "export", "--out", join(dir, "out.json"), "--dir", join(dir, "nope")], dir);
+    expect(missing.status).toBe(1);
+    expect(missing.stderr).toContain("Verification directory not found");
+
+    mkdirSync(join(dir, ".ezy", "verification"), { recursive: true });
+    writeFileSync(join(dir, ".ezy", "verification", "bad.json"), "{not json", "utf8");
+    const invalid = runEzy(["verify", "export", "--out", join(dir, "out.json")], dir);
+    expect(invalid.status).toBe(2);
+    expect(invalid.stderr).toContain("Invalid verification record");
+  });
+
   it("ezy verify records retry linkage metadata", () => {
     const cwd = fixtureWithSkill();
     mkdirSync(join(cwd, ".ezy"), { recursive: true });

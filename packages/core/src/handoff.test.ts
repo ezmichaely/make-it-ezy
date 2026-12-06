@@ -488,6 +488,21 @@ describe("buildHandoff", () => {
     expect(text).not.toContain("Uncovered");
   });
 
+  it("dedupes duplicate recommended skill names (keeps preferred item)", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-handoff-dedupe-"));
+    const report = composeHandoffFromItems("x", {
+      recommended: [
+        { hit: { id: "remote:a/b/skill-a", path: null, name: "skill-a", source: "a/b", sourceKind: "skills.sh", description: "", url: null, score: 5, installs: 10, installedLocally: false }, reason: "low" },
+        { hit: { id: "remote:a/b/skill-a", path: null, name: "Skill-A", source: "a/b", sourceKind: "skills.sh", description: "", url: null, score: 9, installs: 100, installedLocally: false }, reason: "better" },
+      ],
+      optional: [
+        { hit: { id: "remote:a/b/skill-a", path: null, name: "skill-a", source: "a/b", sourceKind: "skills.sh", description: "", url: null, score: 1, installs: 1, installedLocally: false }, reason: "dup optional" },
+      ],
+    }, { cwd: root });
+    expect(report.skills.filter((s) => s.name.toLowerCase() === "skill-a")).toHaveLength(1);
+    expect(report.skills[0]?.reason).toContain("better");
+  });
+
   it("lists install lines for every missing recommended skill (6 required picks)", () => {
     const root = mkdtempSync(join(tmpdir(), "ezy-handoff-six-"));
     const recommended = ["a", "b", "c", "d", "e", "f"].map((n) => ({
