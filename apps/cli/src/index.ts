@@ -720,7 +720,6 @@ async function handleVerify(argv: string[]): Promise<number> {
   let evidencePath: string | undefined;
   let noRun = false;
   let runScripts = false;
-  let yes = false;
   let sessionId = process.env.EZY_SESSION_ID;
   const conditionRaw = process.env.EZY_BENCH_CONDITION?.trim();
   let condition = conditionRaw && conditionRaw.length > 0 ? conditionRaw : null;
@@ -762,7 +761,7 @@ async function handleVerify(argv: string[]): Promise<number> {
       continue;
     }
     if (a === "--yes" || a === "-y") {
-      yes = true;
+      // accepted so old commands keep working; does not run scripts
       continue;
     }
     if (a === "--session-id") {
@@ -1065,7 +1064,7 @@ function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
 }
 
-function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string): string[] {
+function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string, nested = false): string[] {
   const errors: string[] = [];
   const allowed = new Set([
     "execution",
@@ -1078,6 +1077,11 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string)
     "tokenUsage",
     "verification",
   ]);
+  // verify reads these at the top level only, so a nested copy would be silently ignored.
+  if (nested) {
+    allowed.delete("unmetRequirements");
+    allowed.delete("verification");
+  }
   for (const key of Object.keys(raw)) {
     if (!allowed.has(key)) errors.push(`${pathLabel}.${key}: unknown field`);
   }
@@ -1093,7 +1097,7 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string)
   if ("artifactProduced" in raw && typeof raw.artifactProduced !== "boolean") {
     errors.push(`${pathLabel}.artifactProduced: must be boolean`);
   }
-  if ("execution" in raw && !["completed", "failed", "unknown"].includes(String(raw.execution))) {
+  if ("execution" in raw && !["completed", "failed", "unknown"].includes(raw.execution as string)) {
     errors.push(`${pathLabel}.execution: must be completed|failed|unknown`);
   }
   if ("unmetRequirements" in raw) {
@@ -1146,11 +1150,14 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string)
     }
   }
   if ("verification" in raw) {
-    const nested = asRecord(raw.verification);
-    if (!nested) {
+    const inner = asRecord(raw.verification);
+    if (!inner) {
       errors.push(`${pathLabel}.verification: must be object`);
     } else {
-      errors.push(...validateVerifyEvidence(nested, `${pathLabel}.verification`));
+      errors.push(...validateVerifyEvidence(inner, `${pathLabel}.verification`, true));
+      for (const key of Object.keys(inner)) {
+        if (key in raw) errors.push(`${pathLabel}.${key}: set it at the top level or in verification, not both`);
+      }
     }
   }
   return errors;

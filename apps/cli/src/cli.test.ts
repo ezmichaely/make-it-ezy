@@ -808,6 +808,21 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain("unknown field");
   });
 
+  it.each([
+    [{ verification: { unmetRequirements: ["login"] } }, "unknown field"],
+    [{ verification: { verification: { execution: "failed" } } }, "unknown field"],
+    [{ testsPassed: true, verification: { testsPassed: false } }, "not both"],
+    [{ execution: ["failed"] }, "completed|failed|unknown"],
+  ])("verify rejects evidence it would otherwise ignore: %j", (evidence, message) => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "evidence.json"), JSON.stringify(evidence));
+
+    const result = runEzy(["verify", "Outcome", "--evidence", "evidence.json"], cwd);
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(message);
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);
