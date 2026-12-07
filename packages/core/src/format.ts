@@ -102,7 +102,7 @@ export function formatSearch(report: SearchReport): string {
         lines.push(`   next: ezy inspect ${hit.name}`);
       } else if (hit.source.includes("/")) {
         lines.push(`   next: ezy inspect ${hit.name}  (install first if needed)`);
-        lines.push(`   list:  npx skills add ${hit.source} --skill ${hit.name} -l`);
+        lines.push(`   list:  npx --yes skills@1.9.1 add ${hit.source} --skill ${hit.name} -l`);
       }
       lines.push("");
     });

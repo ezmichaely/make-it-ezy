@@ -9,7 +9,8 @@ Read root [`AGENTS.md`](./AGENTS.md) first, then [`docs/AGENT-WORKFLOW.md`](./do
 ```bash
 pnpm install
 pnpm skills:install   # link .agents/skills to global builder home (see BUILDER-SKILLS.md)
-pnpm check            # lint + typecheck + test + build (same gates as CI)
+pnpm check            # lint + typecheck + test + build
+pnpm check:ci         # check + prod audit + workflow completion evidence (run before push/PR)
 pnpm test:watch
 pnpm dev:ezy analyze
 ```
@@ -26,7 +27,7 @@ Vendored builder skills: see [`docs/BUILDER-SKILLS.md`](./docs/BUILDER-SKILLS.md
 
 ## Scope
 
-Prefer thin, tested slices with a short design under `docs/archive/specs/superpowers/` (or a new `docs/superpowers/specs/` directory created as needed; completed designs move to `docs/archive/specs/superpowers/`) when behavior changes. That area is builder/proposal space, not current product authority. There is no standing `docs/superpowers/` directory in the repository.
+Prefer thin, tested slices. If you need a short design/spec for a behavior change, keep it clearly labeled as proposal/history and do not treat it as current product authority. There is no standing `docs/superpowers/` directory in the repository; historical Superpowers specs live under `docs/archive/specs/superpowers/`.
 
 ## Shipping a roadmap phase (doc sync)
 

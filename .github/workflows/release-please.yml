@@ -40,6 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ needs.release-please.outputs.tag_name }}
+          persist-credentials: false
 
       - uses: pnpm/action-setup@v4
 
@@ -91,15 +92,36 @@ jobs:
         id: pack
 
       - name: Publish to npm
-        run: npm publish "${{ steps.pack.outputs.tarball }}" --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          if npm view "make-it-ezy@${version}" version >/dev/null 2>&1; then
+            echo "make-it-ezy@${version} already published to npm; skipping."
+          else
+            npm publish "${{ steps.pack.outputs.tarball }}" --access public
+          fi
+
+      - name: Configure GitHub Packages auth
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://npm.pkg.github.com
+          scope: '@ezmichaely'
 
       - name: Publish to GitHub Packages
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
         run: |
           set -euo pipefail
+          version="${RELEASE_TAG#v}"
+          if npm view "@ezmichaely/make-it-ezy@${version}" version --registry https://npm.pkg.github.com >/dev/null 2>&1; then
+            echo "@ezmichaely/make-it-ezy@${version} already published to GitHub Packages; skipping."
+            exit 0
+          fi
           work="$(mktemp -d)"
           tar -xzf "${{ steps.pack.outputs.tarball }}" -C "$work"
           cd "$work/package"

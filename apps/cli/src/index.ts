@@ -99,6 +99,7 @@ Commands:
 
 Flags:
   --local-only   Skip remote network lookups (search/inspect/recommend/plan/next/install)
+  --skip-remote  Skip remote checks (doctor)
   --yes, -y      Approve install/update without interactive confirm
   --dry-run      Show update plan without changing anything
   --source       Explicit skills source (owner/repo)
@@ -106,7 +107,7 @@ Flags:
   --plan         Build candidate list from ezy plan
   --query        Build candidate list from ezy recommend
 
-Flow: ANALYZE → REQUIREMENTS → DISCOVER → FILTER → PLAN → INSTALL → NEXT
+Flow: ANALYZE → REQUIREMENTS → DISCOVER → SELECT → PLAN → NEXT (handoff)
 Skill execution is not in this slice; ezy verify records bounded outcome evidence.
 `;
 
@@ -875,7 +876,7 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   const outcome = positional.join(" ").trim();
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
     return 1;
   }
 
@@ -1002,6 +1003,7 @@ async function handleVerify(argv: string[]): Promise<number> {
     linkedPreviousRunId ??= previousRunId;
     if (attempt === 1) attempt = 2;
   }
+  const scriptsRan = scriptRuns.test.ran || scriptRuns.build.ran;
   const record = {
     version: 1,
     runId,
@@ -1039,7 +1041,7 @@ async function handleVerify(argv: string[]): Promise<number> {
       totalTokens: resolvedTotalTokens,
       costUsd: resolvedCostUsd,
     },
-    source: evidencePath ? "evidence-file" : noRun ? "no-run" : "existing-tests-and-build",
+    source: evidencePath ? "evidence-file" : scriptsRan ? "existing-tests-and-build" : "no-run",
     evidencePath: evidencePath ? resolve(cwd, evidencePath) : null,
     briefPath: effectiveBriefPath ? resolve(cwd, effectiveBriefPath) : null,
   };
@@ -1250,20 +1252,34 @@ async function main(argv: string[]): Promise<number> {
   }
 
   if (command === "doctor") {
-    const flags = new Set(args.slice(1).filter((a) => a.startsWith("--")));
-    const report = await runDoctor({ skipRemote: flags.has("--skip-remote") });
+    const flags = args.slice(1).filter((a) => a.startsWith("--"));
+    const unknown = flags.filter((a) => a !== "--skip-remote");
+    if (unknown.length > 0) {
+      process.stderr.write(`Unknown doctor flag: ${unknown[0]}\nUsage: ezy doctor [--skip-remote]\n`);
+      return 2;
+    }
+    const report = await runDoctor({ skipRemote: flags.includes("--skip-remote") });
     process.stdout.write(formatDoctor(report) + "\n");
     return report.ok ? 0 : 1;
   }
 
   if (command === "analyze") {
+    if (args.length > 1) {
+      process.stderr.write("Usage: ezy analyze\n");
+      return 2;
+    }
     const analysis = analyzeProject();
     process.stdout.write(formatAnalysis(analysis) + "\n");
     return 0;
   }
 
   if (command === "search") {
-    const flags = new Set(args.slice(1).filter((a) => a.startsWith("--")));
+    const flags = args.slice(1).filter((a) => a.startsWith("--"));
+    const unknown = flags.filter((a) => a !== "--local-only");
+    if (unknown.length > 0) {
+      process.stderr.write(`Unknown search flag: ${unknown[0]}\nUsage: ezy search <query> [--local-only]\n`);
+      return 2;
+    }
     const queryParts = args.slice(1).filter((a) => !a.startsWith("--"));
     const query = queryParts.join(" ").trim();
     if (!query) {
@@ -1271,14 +1287,19 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     const report = await searchSkills(query, {
-      localOnly: flags.has("--local-only"),
+      localOnly: flags.includes("--local-only"),
     });
     process.stdout.write(formatSearch(report) + "\n");
     return 0;
   }
 
   if (command === "inspect") {
-    const flags = new Set(args.slice(1).filter((a) => a.startsWith("--")));
+    const flags = args.slice(1).filter((a) => a.startsWith("--"));
+    const unknown = flags.filter((a) => a !== "--local-only");
+    if (unknown.length > 0) {
+      process.stderr.write(`Unknown inspect flag: ${unknown[0]}\nUsage: ezy inspect <skill> [--local-only]\n`);
+      return 2;
+    }
     const nameParts = args.slice(1).filter((a) => !a.startsWith("--"));
     const name = nameParts.join(" ").trim();
     if (!name) {
@@ -1286,14 +1307,19 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     const report = await inspectSkill(name, {
-      skipRemote: flags.has("--local-only"),
+      skipRemote: flags.includes("--local-only"),
     });
     process.stdout.write(formatInspect(report) + "\n");
     return report.found ? 0 : 1;
   }
 
   if (command === "recommend") {
-    const flags = new Set(args.slice(1).filter((a) => a.startsWith("--")));
+    const flags = args.slice(1).filter((a) => a.startsWith("--"));
+    const unknown = flags.filter((a) => a !== "--local-only");
+    if (unknown.length > 0) {
+      process.stderr.write(`Unknown recommend flag: ${unknown[0]}\nUsage: ezy recommend <query> [--local-only]\n`);
+      return 2;
+    }
     const queryParts = args.slice(1).filter((a) => !a.startsWith("--"));
     const query = queryParts.join(" ").trim();
     if (!query) {
@@ -1301,14 +1327,19 @@ async function main(argv: string[]): Promise<number> {
       return 1;
     }
     const report = await recommendSkills(query, {
-      localOnly: flags.has("--local-only"),
+      localOnly: flags.includes("--local-only"),
     });
     process.stdout.write(formatRecommend(report) + "\n");
     return 0;
   }
 
   if (command === "brief") {
-    const outcome = args.slice(1).filter((a) => !a.startsWith("--")).join(" ").trim();
+    const unknown = args.slice(1).filter((a) => a.startsWith("--"));
+    if (unknown.length > 0) {
+      process.stderr.write(`Unknown brief flag: ${unknown[0]}\nUsage: ezy brief "<outcome>"\n`);
+      return 2;
+    }
+    const outcome = args.slice(1).join(" ").trim();
     if (!outcome) {
       process.stderr.write('Usage: ezy brief "<outcome>"\n');
       return 1;

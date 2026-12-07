@@ -1,6 +1,6 @@
 # Release checklist
 
-> Release checklist. Publishing to npm/GitHub Packages is automated by `.github/workflows/publish.yml` on `release: published` (see `docs/RELEASE-PUBLISHING.md`); a maintainer must merge the Release Please PR, and `NPM_TOKEN` must be configured. Do not publish manually unless that workflow is disabled.
+> Release checklist. Publishing to npm/GitHub Packages is automated by the `publish` job in `.github/workflows/release-please.yml` when release-please creates a release (`release_created == true`). See `docs/RELEASE-PUBLISHING.md`. A maintainer must merge the Release Please PR, and `NPM_TOKEN` must be configured for npm publishing. Do not publish manually unless that workflow is disabled.
 
 ## Preconditions
 
@@ -57,7 +57,7 @@ rm -rf "$tmp" "$prefix" "$work"
 ## Publish
 
 - [ ] Maintainer confirms npm auth, package ownership, and 2FA/publish policy (or configures npm trusted publishing/OIDC).
-- [ ] Release Please PR merged; `.github/workflows/publish.yml` runs on `release: published` and publishes to npm + GitHub Packages. Do not publish manually unless that workflow is disabled.
+- [ ] Release Please PR merged; `.github/workflows/release-please.yml` `publish` job runs after a release is created and publishes to npm + GitHub Packages. Do not publish manually unless that workflow is disabled.
 - [ ] After publish: `npm view make-it-ezy version` and fresh global install smoke.
 
 ## Notes

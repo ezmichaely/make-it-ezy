@@ -164,7 +164,7 @@ Current:
 
 ## Bounded `ezy verify` outcome evidence slice
 
-`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
+`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
 
 - Loads acceptance criteria from `.ezy/brief.json` or `--brief`; `.ezy/brief.json` is optional validated intake.
 - `--run` or `--yes` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery.
@@ -173,7 +173,7 @@ Current:
 - `--no-run` skips running test/build.
 - Optional local budgeting flags record metrics when available: `--time-budget-ms`, `--token-input`, `--token-output`, `--total-tokens`, `--cost-usd`. Flags override evidence values when both are provided.
 - Reuses `packages/core/src/lifecycle.ts` `evaluateOutcome` via `evaluateVerification`; outputs `PASS|FAIL|UNCERTAIN`, `reasons`, `unmetRequirements`, `evidence`, `nextAction`, human-readable reasons in JSON, and machine-readable JSON.
-- Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `attempt`, `previousRunId`, `retryReason`, `interrupted`, `cliVersion`, `originalIntent`, `projectRoot`, `cwd`, `condition` (`--condition` or `EZY_BENCH_CONDITION`), `git` attribution (`branch`, `commit`, `dirty`, `headMessage`, `changedFiles`, capped), `acceptanceCriteria`, verification inputs, `scriptRuns`, `packageManager`, `scriptRunRoot`, outcome, timestamps, `durationMs`, `timeBudgetMs`, `tokenUsage` (`inputTokens/outputTokens/totalTokens/costUsd`, null when unavailable), `source`, evidence/brief paths.
+- Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `attempt`, `previousRunId`, `retryReason`, `interrupted`, `cliVersion`, `originalIntent`, `projectRoot`, `cwd`, `condition` (`--condition` or `EZY_BENCH_CONDITION`), `git` attribution (`branch`, `commit`, `dirty`, `headMessage`, `changedFiles`, capped), `acceptanceCriteria`, verification inputs, `scriptRuns`, `packageManager`, `scriptRunRoot`, outcome, timestamps, `durationMs`, `timeBudgetMs`, `tokenUsage` (`inputTokens/outputTokens/totalTokens/costUsd`, null when unavailable), `source` (`evidence-file`, `existing-tests-and-build`, or `no-run`), and evidence/brief paths.
 - `UNCERTAIN` when evidence is insufficient, no acceptance criteria are recorded, or required acceptance criteria lack requirement-specific verified evidence. `PASS` is not inferred from command completion alone; tests/build are supporting evidence only.
 - Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; invalid usage/brief/evidence 1/2 as applicable.
 - **Not** repository-workflow completion. `.ezy/workflow-completed.json`, `pnpm workflow:complete`, `pnpm workflow:check`, `pnpm check:ci` remain separate; `ezy verify` does not generate or validate `.ezy/workflow-completed.json`.
@@ -212,7 +212,7 @@ Minimal R20c+d planning surface (local, no auto-execution):
 Shipped for repository maintenance:
 
 - tracked `.ezy/workflow-completed.json`;
-- `version: 1`, `task`, `workflowName`, ordered `workflow`, `status: "completed"`, `completedAt`, `branch`;
+- `version: 1`, `task`, `workflowName`, ordered `workflow`, `status: "completed"`, `completedAt`, `branch`, `headCommit`;
 - `pnpm workflow:complete --task "<task identity>"` (`scripts/workflow-complete.mjs`; `WORKFLOW_TASK`, `--repo`, current branch; refuses missing task/branch; writes only artifact; no inference; no Ezy);
 - `pnpm workflow:check` (`scripts/check-workflow-completion.mjs`);
 - `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`;

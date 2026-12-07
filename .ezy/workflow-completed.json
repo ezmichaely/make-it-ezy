@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "Staging rollup R20-R26 + bugfixes merged",
+  "task": "cli-reconciliation-hardening",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-06T10:14:58.336Z",
-  "branch": "staging/0.1.8-r-slices",
-  "headCommit": "893c741cfed323cb57613ab62e14102c424060ad"
+  "completedAt": "2026-12-07T09:28:52.743Z",
+  "branch": "task/cli-reconciliation-hardening",
+  "headCommit": "6b2d27ace166ca73bb0d559847d531b50e4d44fc"
 }

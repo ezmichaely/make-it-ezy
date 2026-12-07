@@ -724,6 +724,19 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain("expected a JSON object");
   });
 
+  it("verify records source no-run when scripts were not run", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["verify", "Do thing", "--no-run"], cwd);
+    expect(result.status).toBe(2);
+    const record = JSON.parse(result.stdout) as {
+      source: string;
+      scriptRuns: { test: { ran: boolean }; build: { ran: boolean } };
+    };
+    expect(record.source).toBe("no-run");
+    expect(record.scriptRuns.test.ran).toBe(false);
+    expect(record.scriptRuns.build.ran).toBe(false);
+  });
+
   it("compare returns clean error for missing run record", () => {
     const cwd = fixtureWithSkill();
     writeFileSync(join(cwd, "a.json"), JSON.stringify({ decision: "pass", verification: { testsPassed: true, buildPassed: true, checks: [] } }), "utf8");
