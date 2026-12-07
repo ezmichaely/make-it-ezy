@@ -38,6 +38,7 @@ Release notes are built from **merged PR titles**, not commits (`"changelog-type
 
 - The `PR title` workflow (`.github/workflows/pr-title.yml`) fails a PR whose title is not a Conventional Commit or contains an internal task code such as `R12`, and sets labels from the title: `feat` → `enhancement`, `fix`/`perf`/`revert` → `bug`, `(security)` scope → `security`, `!` → `breaking`, everything else (`docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style`) → `skip-changelog`. It runs no repository code. Dependabot and release-please PRs are skipped.
 - `.github/release.yml` groups the notes: Breaking changes, Security, Features, Fixes, Dependencies, Other; `skip-changelog` PRs are left out.
+- The `polish release notes` job in `release-please.yml` runs `scripts/format-release-notes.mjs` after release-please on every push to `main`. It removes author and URL tails ("by @user in …") and GitHub boilerplate, turns `fix(scope): text` into `**scope:** text ([#N](…))`, and links the version header to the compare view. It runs on the release PR body, its `CHANGELOG.md` (through the contents API, no checkout with a write token) and, after a release, the GitHub Release. Sections up to 0.1.7 were rewritten by hand in the same style.
 - To fix a line before release, edit the PR title (the label follows); release-please regenerates the release PR on the next push to `main`.
 - The version bump still comes from commit messages (`feat` → minor, `fix` → patch, pre-1.0 rules apply); the Breaking section is display only.
 

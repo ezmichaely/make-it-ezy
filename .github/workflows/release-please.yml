@@ -24,6 +24,68 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
+  polish-notes:
+    # Rewrites GitHub-generated notes into the changelog style (no authors, linked version
+    # header): scripts/format-release-notes.mjs. Runs after release-please on every push to main.
+    name: polish release notes
+    needs: release-please
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Polish the open release PR and its CHANGELOG.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          pr="$(gh pr list --state open --label "autorelease: pending" --json number,headRefName -q '.[0] | select(.) | "\(.number) \(.headRefName)"')"
+          if [ -z "$pr" ]; then
+            echo "No open release PR."
+            exit 0
+          fi
+          read -r number branch <<< "$pr"
+          work="$(mktemp -d)"
+
+          gh pr view "$number" --json body -q .body > "$work/body.md"
+          cp "$work/body.md" "$work/body.orig"
+          node scripts/format-release-notes.mjs "$work/body.md"
+          cmp -s "$work/body.md" "$work/body.orig" || gh pr edit "$number" --body-file "$work/body.md"
+
+          gh api "repos/$GH_REPO/contents/CHANGELOG.md?ref=$branch" > "$work/file.json"
+          sha="$(jq -r .sha "$work/file.json")"
+          jq -r .content "$work/file.json" | base64 -d > "$work/CHANGELOG.md"
+          cp "$work/CHANGELOG.md" "$work/CHANGELOG.orig"
+          node scripts/format-release-notes.mjs "$work/CHANGELOG.md"
+          if ! cmp -s "$work/CHANGELOG.md" "$work/CHANGELOG.orig"; then
+            gh api -X PUT "repos/$GH_REPO/contents/CHANGELOG.md" \
+              -f message="chore: polish release notes" \
+              -f branch="$branch" \
+              -f sha="$sha" \
+              -f content="$(base64 -w0 "$work/CHANGELOG.md")" > /dev/null
+            echo "CHANGELOG.md polished on $branch"
+          fi
+
+      - name: Polish the GitHub Release notes
+        if: ${{ needs.release-please.outputs.release_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.release-please.outputs.tag_name }}
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          gh release view "$TAG" --json body -q .body > "$work/notes.md"
+          cp "$work/notes.md" "$work/notes.orig"
+          node scripts/format-release-notes.mjs "$work/notes.md"
+          cmp -s "$work/notes.md" "$work/notes.orig" || gh release edit "$TAG" --notes-file "$work/notes.md"
+
   publish:
     name: build · pack · publish (npm + GitHub Packages)
     needs: release-please
