@@ -1,166 +1,87 @@
 # Roadmap
 
-**This file owns phase order and current phase status.**
+**This file owns phase order, current status, and what is deliberately not current.** Other docs link here instead of repeating it. Audits and plans never set the phase; only this file does.
 
-## Current phase — 2026-12-03
+## Current state (2026-12-08)
 
-**Phase 8 — Launch and Distribution is complete. Phase 9 — Outcome Verification is current.**
+**Phase 8 — Launch and Distribution is complete. Phase 9 — Outcome Verification is current. Phase 10 — Web UI is later.**
 
-Phases 0–7 are shipped. Phase 8 shipped launch/distribution foundation and the first broker-directed workflow slice:
+- Scope today: coding tasks in a repository, JS/TS first, Python next. Other domains later, one at a time.
+- Planning path: `analyze → requirements → search → select → plan → handoff`.
+- Ezy decides what is needed; the host agent does the work.
+- Shipped (details in `docs/MVP-SPECIFICATION.md`): CLI, discovery, selection, gated install and adapters, project-aware planning, `ezy brief` with validated `.ezy/brief.json`, Project Brain (`.ezy/brain.json`), `ezy next` handoff (`--prompt-only` for agents), contractor routing (Superpowers, deep-research), plan-only `ezy capability plan`, and a bounded `ezy verify` evidence slice (`PASS|FAIL|UNCERTAIN`; not autonomous verification).
+- `packages/core/src/lifecycle.ts` holds boundary contracts. Only `evaluateOutcome` is used (by `ezy verify`); they do not control the CLI pipeline.
+- Current audit: [`docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`](./audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md) (evidence, not a work order).
 
-- contractor routing;
-- ordered workflow output;
-- host-agent adapter support.
+### Release coordination
 
-Phase 9 is current. Bounded `ezy verify` outcome-evidence slice is already shipped; full Phase 9 outcome verification work continues. Phase 10 is Web UI.
+- PR #70 (release 0.1.8) merges after PR #139 (merged) and the follow-up security PR are on `main`, so 0.1.8 ships those fixes. It does not wait for every open issue.
 
-### Status rule
+### Approved next work (owner decisions, 2026-12-08)
 
-Do not use audits or work plans to infer the current phase. Only this file controls phase ordering.
+Each item still needs its own issue and branch; none is shipped.
 
-## Scope
+| Item | Issue | Note |
+|---|---|---|
+| Follow-up security PR: sanitize `brain.json`/manifest text before prompts, installer timeout and post-install check, `reviewState` gate, network notice, flag/error fixes | to open | before 0.1.8 |
+| Correctness fixes: `verify --run` PASS hint, remote search scoring on real descriptions, one contractor source, one selector, full "Not needed" list, `brain.json` write notice, typechecked tests, adapter conformance test | to open | |
+| Lifecycle integration decision, then `ezy plan --clarify` (via `buildIntentIntake`) | #88 | an accepted decision must change the lifecycle boundary first |
+| Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
+| Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`) | #73 (+#74) | before 0.1.9 |
+| Contractor ↔ repo compatibility check | #80 | |
 
-**General by design, specific by launch.**
+## Phases
 
-| Status | Scope |
-|---|---|
-| Today | Coding tasks in a repository; JS/TS first and Python next |
-| Later | Other domains, one at a time |
+| Phase | Name | Status |
+|---|---|---|
+| 0 | Research | Done |
+| 1 | Minimal CLI | Done |
+| 2 | Discovery | Done |
+| 3 | Decision engine | Done |
+| 4 | Install + adapters | Done |
+| 5 | Project Capability Planner (project-aware `plan`/`next`, minimum useful selection) | Done |
+| 6 | Agent Brief + decision quality (`ezy brief`, validated brief, requirement-covering selection) | Done |
+| 7 | Project Brain (`.ezy/brain.json`; persistent context, not an autonomous memory engine) | Done |
+| 8 | Launch and Distribution (single npm package, first broker workflow slice, contractor routing, adapters) | Complete |
+| 9 | Outcome Verification (clearer requirement-evidence contracts; deeper verification where justified) | **Current** |
+| 10 | Web UI (same core decision layer; not the long-term control cockpit) | Later |
 
-Ezy decides what is needed. The host agent does the work.
+### Future horizon (directional, not a queue)
 
-## Phase 0 — Research
+Refine each phase only when the previous one is complete. Appearing here is not approval.
 
-**Done.**
-
-## Phase 1 — Minimal CLI
-
-**Done.**
-
-## Phase 2 — Discovery
-
-**Done.**
-
-## Phase 3 — Decision engine
-
-**Done.**
-
-## Phase 4 — Install + adapters
-
-**Done.**
-
-## Phase 5 — Project Capability Planner
-
-**Done.**
-
-- project-aware `plan` / `next`;
-- goal + project requirements;
-- minimum useful skill selection.
-
-## Phase 6 — Agent Brief + Decision Quality
-
-**Done.**
-
-- `ezy brief`;
-- validated `.ezy/brief.json`;
-- requirement-covering selection.
-
-## Phase 7 — Project Brain
-
-**Done.**
-
-- `.ezy/brain.json`;
-- machine slice;
-- optional host-maintained agent slice.
-
-Project Brain is persistent context, not an autonomous memory/decision engine.
-
-## Phase 8 — Launch and Distribution
-
-**Complete.**
-
-Shipped scope includes launch/distribution foundation, the first broker workflow slice, and continued CLI/adapter/distribution quality work through 0.1.8. Remaining release coordination (e.g. PR #70) is tracked separately and does not reopen Phase 8 as the current phase.
-
-Lifecycle contracts in `packages/core/src/lifecycle.ts` are exported boundary contracts. They are **not** the controlling CLI/planner pipeline.
-
-## Phase 9 — Outcome Verification
-
-**Current.**
-
-- bounded `ezy verify` outcome-evidence slice is already shipped (see MVP spec);
-- verify whether the requested outcome was achieved with clearer requirement-evidence contracts;
-- add deeper verification where justified;
-- keep repository workflow completion evidence separate from outcome verification.
-
-## Phase 10 — Web UI
-
-**Later.**
-
-Use the same core decision layer. The UI must not create a second product architecture. A minimal Phase 10 UI is **not** the eventual FUTURE-ECOSYSTEM single control cockpit (agent control, provider routing, unified control plane); see [`docs/architecture/FUTURE-ECOSYSTEM.md`](./architecture/FUTURE-ECOSYSTEM.md).
-
-## Future horizon — directional roadmap
-
-These phases are now the explicit destination path beyond the currently scheduled phases. Their detailed scope should be refined when the preceding phase is complete; they are not permission to start all of them at once.
-
-### Phase 11 — Capability Ecosystem
-
-**Future.**
-
-- mature capability registry and metadata;
-- stronger capability evaluation/trust state;
-- capability composition beyond the first broker slice;
-- controlled external capability discovery;
-- lifecycle behavior only where it is actually implemented.
-
-### Phase 12 — Host Integration Expansion
-
-**Future.**
-
-- prove one or two host integrations end-to-end;
-- standardize adapter boundaries;
-- expand to additional coding hosts where justified;
-- keep the core decision layer host-agnostic.
-
-Potential hosts include Codex, Claude Code, Cursor, OpenCode, Qwen Code, and other compatible hosts.
-
-### Phase 13 — Project Continuity
-
-**Future.**
-
-- strengthen Project Brain as a durable current-state model;
-- make resume/recovery reliable after long gaps;
-- preserve decisions, outcomes, blockers, and next actions;
-- make stale historical material clearly distinguishable from current state.
-
-The goal is that a user can return after forgetting most of the project and recover what matters without reconstructing the project manually.
-
-### Phase 14 — Broader Domain Expansion
-
-**Future / conditional.**
-
-Only after the coding workflow is stable.
-
-Expand beyond repository coding one domain at a time, reusing the core decision/context/routing model rather than creating unrelated domain-specific architectures.
-
-### Beyond Phase 14 — unscheduled / decision-gated
-
-Phases 0–14 are a directional horizon, not a committed queue. Beyond Phase 14, agent-control/router integration, Home Node / eventual Home AI ecosystem, and the long-term single UI + control plane are **unscheduled and decision-gated**; see [`docs/architecture/FUTURE-ECOSYSTEM.md`](./architecture/FUTURE-ECOSYSTEM.md). They are not current work and are not approved merely by appearing here. FUTURE-ECOSYSTEM is an architectural compass, not today's implementation backlog.
+- **Phase 11 — Capability Ecosystem:** mature registry and metadata, stronger evaluation/trust state, composition beyond the first broker slice, controlled external discovery.
+- **Phase 12 — Host Integration Expansion:** prove one or two hosts end-to-end (Codex, Claude Code, Cursor, OpenCode, Qwen Code…), standardize adapter boundaries, keep the core host-agnostic.
+- **Phase 13 — Project Continuity:** Project Brain as a durable current-state model; reliable resume after long gaps; decisions, blockers and next actions preserved.
+- **Phase 14 — Broader Domain Expansion (conditional):** only after the coding workflow is stable; one domain at a time on the same core.
+- **Beyond:** agent-control/router integration, model/provider routing, Home Ezy Node, single UI + control plane. Unscheduled and decision-gated; see `docs/architecture/FUTURE-ECOSYSTEM.md`.
 
 ## Deliberately not current
 
 Do not pull these into current work without an explicit decision:
 
-- autonomous Soft-C execution;
+- autonomous Soft-C execution or trusted auto-install;
 - deep trusted-auto verification;
-- mandatory Superpowers;
-- mandatory Graphify;
-- giant skill marketplace/catalog;
-- hosted telemetry;
+- mandatory Superpowers or Graphify;
+- a giant skill marketplace or catalog;
+- hosted telemetry or a shared learning service;
 - autonomous self-improvement;
+- provider/model routing inside Ezy;
+- `--json` on `plan`/`next`/`brief` (only when the Web UI starts);
 - multi-domain expansion before the coding path is stable.
+
+## Ideas (not approved)
+
+Captured from older plans, audits and handoffs before they were removed (sources in `docs/archive/README.md`). Each needs an issue and owner approval before work starts.
+
+- `docs:check` gate: CI fails on doc contradictions or a doc count above the cap.
+- "Ezy must be able to say no": explicit plan states such as *no safe candidate*, *insufficient evidence*, *security blocked*.
+- Trust artifacts: record a recomputed hash of an inspected skill and re-check it on change (version-aware trust).
+- `ezy coverage`: report requirements no catalog entry covers, to decide what the catalog should contain.
+- Shadowed-skill note: say which same-name skill was dropped during selection.
+- Exit-code contract test (0 ok, 1 failure, 2 usage/UNCERTAIN) across all commands.
+- Property-based tests for selection; record/replay tests for the skills.sh network path.
 
 ## Adding roadmap work
 
-A roadmap item is not approved merely because it appears in an audit, plan, research document, or conversation.
-
-New work enters the roadmap only after explicit acceptance.
+A roadmap item is approved only by explicit owner acceptance, recorded here or in `docs/decisions/`. An audit, plan, research document or conversation is not approval.

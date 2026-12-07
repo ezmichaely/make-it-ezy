@@ -2,7 +2,7 @@
 
 **Status:** Draft protocol — **DO NOT RUN until this protocol is approved.**  
 **Date:** 2026-12-05  
-**Related:** `docs/0.1.8-EXECUTION-WORKPATH.md` (R23), R21 local verify metrics (PR #123 fields), `docs/MVP-SPECIFICATION.md` (`ezy verify` / `ezy compare`).
+**Related:** R21 local verify metrics (PR #123 fields), `docs/MVP-SPECIFICATION.md` (`ezy verify` / `ezy compare`).
 
 ## Objective
 
