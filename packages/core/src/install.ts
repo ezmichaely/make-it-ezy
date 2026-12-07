@@ -136,26 +136,34 @@ export async function buildInstallPreview(
       ...(options.localOnly ? { localOnly: true } : {}),
       ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     });
-    const hit = report.hits.find((h) => isExactRemoteSkillMatch(h.name, name));
-    if (hit?.source) {
-      source = hit.source;
-      url = hit.url;
-      if (hit.sourceKind === "curated") {
-        matchedCurated = true;
-        notes.push("Matched curated catalog skill; available in repository catalog (no install needed).");
-      } else if (hit.sourceKind === "local" || hit.installedLocally) {
-        notes.push("Matched a local/catalog hit; source taken from search metadata.");
+    const exactMatches = report.hits.filter((h) => isExactRemoteSkillMatch(h.name, name) && h.source);
+    const uniqueSources = [...new Set(exactMatches.map((h) => h.source))];
+    if (uniqueSources.length > 1) {
+      notes.push(`Found multiple sources for "${name}": ${uniqueSources.join(", ")}. Pass --source owner/repo to choose.`);
+    } else {
+      const hit = exactMatches[0];
+      if (hit?.source) {
+        source = hit.source;
+        url = hit.url;
+        notes.push(`Selected source: ${source} (${hit.sourceKind}).`);
+        if (hit.sourceKind === "curated") {
+          matchedCurated = true;
+          notes.push("Matched curated catalog skill; available in repository catalog (no install needed).");
+        } else if (hit.sourceKind === "local" || hit.installedLocally) {
+          notes.push("Matched a local/catalog hit; source taken from search metadata.");
+        }
+      } else if (report.hits.length > 0) {
+        notes.push(
+          `Remote search returned no exact name match for "${name}"; pass --source owner/repo.`,
+        );
       }
-    } else if (report.hits.length > 0) {
-      notes.push(
-        `Remote search returned no exact name match for "${name}"; pass --source owner/repo.`,
-      );
     }
     if (report.remoteError) {
       notes.push(`Remote source lookup unavailable: ${report.remoteError}`);
     }
   } else {
     url = source.includes("/") ? `https://github.com/${source}` : null;
+    notes.push(`Using explicit source: ${source}.`);
   }
 
   if (matchedCurated) {
