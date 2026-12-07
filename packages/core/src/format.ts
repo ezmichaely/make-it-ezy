@@ -376,6 +376,29 @@ export function formatPlan(report: PlanReport): string {
   return lines.join("\n");
 }
 
+/**
+ * Compact handoff for agents (`ezy next --prompt-only`): basis, requirements,
+ * checklist and the prompt. The full report repeats most of the prompt; agents
+ * only need the prompt plus the install checklist.
+ */
+export function formatHandoffPromptOnly(report: HandoffReport): string {
+  const lines = [
+    `Basis: ${report.basis === "brief" ? "agent brief" : "heuristic fallback — run ezy brief for a researched plan"}`,
+    `Requirements: ${report.capabilities.length ? report.capabilities.join("; ") : "(none)"}`,
+    "",
+    "Checklist",
+  ];
+  if (!report.checklist.length) {
+    lines.push("(none)");
+  } else {
+    report.checklist.forEach((item, i) => {
+      lines.push(`${i + 1}. ${item}`);
+    });
+  }
+  lines.push("", "Prompt", "```", report.prompt || "(provide an outcome)", "```");
+  return lines.join("\n");
+}
+
 export function formatHandoff(report: HandoffReport): string {
   const lines = [
     "Make It Ezy — next",

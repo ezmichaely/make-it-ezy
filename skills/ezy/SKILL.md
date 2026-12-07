@@ -32,12 +32,12 @@ Always run commands with **cwd = the project the user wants changed** (not the M
 1. **Clarify the outcome** in one short phrase if the user was vague.
 2. **Brief:** run `ezy brief "<outcome>"` (or the `node …/dist/index.js brief "…"` form). It prints the project summary, research instructions, the brief schema, and the next command. Research the outcome as instructed (classify the research type; research only what the decision needs; prefer primary sources and record each `source`; list exclusions with reasons), then write `.ezy/brief.json`. Trivial outcomes may skip this step; planning then falls back to heuristics and says so. The printed schema includes hard limits (max 200 chars per string, max 10 list items, etc.); if `ezy next`/`plan` reports `Invalid brief` and exits `2`, trim/correct `.ezy/brief.json` to those printed limits and re-run — Ezy does not auto-truncate or repair invalid briefs.
 3. **Handoff:**  
-   `ezy next "<outcome>" --brief .ezy/brief.json`  
-   (omit `--brief` if you skipped the brief). Use network unless the user asked for `--local-only`. If it exits 2, fix the brief at the reported paths and re-run.  
+   `ezy next "<outcome>" --brief .ezy/brief.json --prompt-only`  
+   (omit `--brief` if you skipped the brief; `--prompt-only` prints only basis, requirements, checklist and the prompt — drop it if you need the full report). Use network unless the user asked for `--local-only`. If it exits 2, fix the brief at the reported paths and re-run.  
    Planning is **project-aware** (uses the current project + outcome + brief; prefers a minimum skill set).
-4. **Show** Project / Requirements / Skills / **Workflow** (if present) / Checklist briefly to the user.
+4. **Show** Requirements / Skills / **Workflow** (if present) / Checklist briefly to the user (all are in the prompt-only output).
 5. **Install (gated):** If the checklist lists `ezy install …`, ask for approval, then run those install commands (include `--source` when the checklist provides it; add `--brief .ezy/brief.json` only to `ezy install --plan …` commands, if you used a brief). Do **not** pass `--yes` unless the user already approved non-interactive install.
-6. **Re-run** `ezy next "<outcome>" [--brief .ezy/brief.json]` (brief only if used) after installs if skills were missing before.
+6. **Re-run** `ezy next "<outcome>" [--brief .ezy/brief.json] --prompt-only` (brief only if used) after installs if skills were missing before.
 7. **Execute the Prompt / Workflow:**  
    - If the handoff includes a **Workflow** section, run stages **in order** (contractor → recommended skills → custom uncovered steps).  
    - For a **contractor** stage (e.g. Superpowers), follow that skill set’s **own** process under `.agents/skills/` — do not replace it with ad-hoc steps.  

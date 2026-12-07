@@ -20,6 +20,7 @@ import {
   formatBrainHuman,
   formatDoctor,
   formatHandoff,
+  formatHandoffPromptOnly,
   formatInspect,
   formatInstallPreview,
   formatInstallResult,
@@ -72,7 +73,7 @@ Usage:
   ezy brain refresh
   ezy brain enrich
   ezy plan "<outcome>" [--brief <path>] [--local-only]
-  ezy next "<outcome>" [--brief <path>] [--local-only]
+  ezy next "<outcome>" [--brief <path>] [--local-only] [--prompt-only]
   ezy install <skill> [--yes] [--source owner/repo] [--local-only]
   ezy install --plan "<outcome>" [--brief <path>] [--yes] [--local-only]
   ezy install --query "<topic>" [--yes] [--local-only]
@@ -94,7 +95,7 @@ Commands:
   brain refresh  Rewrite machine slice from analyze (preserves valid agent slice)
   brain enrich   Print instructions for the agent to maintain brain agent slice
   plan        Outcome + project → requirements + minimum skill set. Never installs/runs.
-  next        Paste-ready checklist + agent prompt (does not install/run).
+  next        Paste-ready checklist + agent prompt (does not install/run). --prompt-only: compact output for agents.
   install     Suggest-then-go install into .agents/skills (arrow-pick on TTY).
 
 Flags:
@@ -1508,16 +1509,16 @@ async function main(argv: string[]): Promise<number> {
       return 2;
     }
     const flags = new Set(rest.filter((a) => a.startsWith("--")));
-    const unknown = [...flags].filter((f) => f !== "--local-only");
+    const allowed = command === "next" ? ["--local-only", "--prompt-only"] : ["--local-only"];
+    const usage = `Usage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]${command === "next" ? " [--prompt-only]" : ""}\n`;
+    const unknown = [...flags].filter((f) => !allowed.includes(f));
     if (unknown.length) {
-      process.stderr.write(
-        `Unknown ${command} flag: ${unknown[0]}\nUsage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]\n`,
-      );
+      process.stderr.write(`Unknown ${command} flag: ${unknown[0]}\n${usage}`);
       return 2;
     }
     const outcome = rest.filter((a) => !a.startsWith("--")).join(" ").trim();
     if (!outcome) {
-      process.stderr.write(`Usage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]\n`);
+      process.stderr.write(usage);
       return 1;
     }
     let brief: Brief | undefined;
@@ -1537,7 +1538,8 @@ async function main(argv: string[]): Promise<number> {
     } else {
       const report = await buildHandoff(outcome, opts);
       report.notes.push(...briefNotes);
-      process.stdout.write(formatHandoff(report) + "\n");
+      const render = flags.has("--prompt-only") ? formatHandoffPromptOnly : formatHandoff;
+      process.stdout.write(render(report) + "\n");
     }
     return 0;
   }

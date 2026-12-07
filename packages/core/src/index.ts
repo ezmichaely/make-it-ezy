@@ -11,6 +11,7 @@ export {
   formatDoctor,
   formatInspect,
   formatHandoff,
+  formatHandoffPromptOnly,
   formatInstallPreview,
   formatInstallResult,
   formatPlan,

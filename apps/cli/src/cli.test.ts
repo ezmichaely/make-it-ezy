@@ -73,6 +73,17 @@ describe("ezy CLI", () => {
     expect(result.stdout).not.toMatch(/skills were executed|executed the skill/i);
   });
 
+  it("prints compact next output with --prompt-only", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["next", "Build a SaaS dashboard", "--local-only", "--prompt-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Checklist");
+    expect(result.stdout).toContain("Prompt");
+    expect(result.stdout).not.toContain("Make It Ezy — next");
+    const plan = runEzy(["plan", "Build a SaaS dashboard", "--prompt-only"], cwd);
+    expect(plan.status).toBe(2);
+  });
+
   it("requires a next outcome", () => {
     const result = runEzy(["next"]);
     expect(result.status).toBe(1);

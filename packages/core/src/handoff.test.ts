@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEEP_RESEARCH_CONTRACTOR, SUPERPOWERS_CONTRACTOR } from "./contractors.js";
 import { buildHandoff, composeHandoffFromItems } from "./handoff.js";
-import { formatHandoff } from "./format.js";
+import { formatHandoff, formatHandoffPromptOnly } from "./format.js";
 import * as planMod from "./plan.js";
 import type { PlanReport } from "./plan-types.js";
 import type { Brief } from "./brief-types.js";
@@ -254,6 +254,19 @@ describe("buildHandoff", () => {
     expect(text).toContain("Checklist");
     expect(text).toContain("Prompt");
     expect(text).toContain("```");
+  });
+
+  it("formatHandoffPromptOnly keeps checklist and prompt but drops the repeated report", async () => {
+    const root = fixtureWithLocalSkill();
+    const report = await buildHandoff("Build me a beautiful SaaS dashboard", { cwd: root, localOnly: true });
+    const full = formatHandoff(report);
+    const compact = formatHandoffPromptOnly(report);
+    expect(compact).toContain("Checklist");
+    expect(compact).toContain(report.prompt);
+    expect(compact).toContain("Requirements:");
+    expect(compact).not.toContain("Make It Ezy — next");
+    expect(compact).not.toContain("\nSkills\n");
+    expect(compact.length).toBeLessThan(full.length);
   });
 
   it("carries brief coverage and research into the handoff", async () => {
