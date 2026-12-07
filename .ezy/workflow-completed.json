@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "task": "cli-reconciliation-hardening",
+  "task": "verify-proof-hardening",
   "workflowName": "AGENTS.md + docs/AGENT-WORKFLOW.md",
   "workflow": [
     "READ",
@@ -13,7 +13,7 @@
     "VERIFY_AGAIN"
   ],
   "status": "completed",
-  "completedAt": "2026-12-07T09:28:52.743Z",
-  "branch": "task/cli-reconciliation-hardening",
-  "headCommit": "6b2d27ace166ca73bb0d559847d531b50e4d44fc"
+  "completedAt": "2026-12-07T17:50:57.802Z",
+  "branch": "task/verify-proof-hardening",
+  "headCommit": "b22db6e6a41192306514ad8d19c8b2cbb0402a5e"
 }
