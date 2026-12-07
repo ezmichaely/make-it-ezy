@@ -32,6 +32,39 @@ export function isSkillInstalledLocally(skillName: string, cwd = process.cwd()):
   return existsSync(join(dir, "SKILL.md"));
 }
 
+const INSTALLER_ENV_ALLOW = new Set([
+  // basics
+  "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TZ", "TMPDIR", "TEMP", "TMP", "CI", "NO_COLOR", "FORCE_COLOR",
+  // Windows
+  "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+  "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "OS", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE",
+  // network / TLS
+  "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
+  // GitHub access for private or rate-limited skill repos
+  "GITHUB_TOKEN", "GH_TOKEN",
+]);
+
+/**
+ * Environment for the third-party installer: an allowlist, so tokens such as
+ * NPM_TOKEN, cloud keys or API keys in the user's shell are not visible to it.
+ * GitHub tokens are kept because the installer clones skills from GitHub.
+ */
+export function installerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) continue;
+    const upper = key.toUpperCase();
+    const allowed =
+      INSTALLER_ENV_ALLOW.has(upper) ||
+      upper.startsWith("LC_") ||
+      upper.startsWith("XDG_") ||
+      // npm settings (registry, cache, proxy), but never npm auth values
+      (upper.startsWith("NPM_CONFIG_") && !/AUTH|TOKEN|PASSWORD|_KEY/.test(upper));
+    if (allowed) out[key] = value;
+  }
+  return out;
+}
+
 export function validateInstallSkillName(name: string): string | null {
   if (!name) return "Skill name is required";
   if (name.startsWith("-")) return `Invalid skill name "${name}": must not start with '-'`;
@@ -323,7 +356,7 @@ export async function runInstall(
   const cwd = options.cwd ?? preview.projectRoot;
   const spawnImpl = options.spawnImpl ?? defaultSpawn;
   const { command, args } = buildCommand(preview.source, preview.skillName);
-  const result = await runSpawn(command, args, { cwd, env: process.env }, spawnImpl);
+  const result = await runSpawn(command, args, { cwd, env: installerEnv(process.env) }, spawnImpl);
 
   if (result.code !== 0) {
     return {

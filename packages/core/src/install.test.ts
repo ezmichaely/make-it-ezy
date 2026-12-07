@@ -255,3 +255,30 @@ describe("install", () => {
     );
   });
 });
+
+describe("installerEnv", () => {
+  it("keeps what the installer needs and drops other secrets", async () => {
+    const { installerEnv } = await import("./install.js");
+    const env = installerEnv({
+      PATH: "/bin",
+      HOME: "/home/u",
+      LC_ALL: "C",
+      HTTPS_PROXY: "http://proxy",
+      GITHUB_TOKEN: "gh",
+      npm_config_registry: "https://registry.npmjs.org",
+      npm_config__authToken: "npm-secret",
+      NPM_TOKEN: "npm-secret",
+      AWS_SECRET_ACCESS_KEY: "aws",
+      OPENAI_API_KEY: "key",
+      VERCEL_OIDC_TOKEN: "oidc",
+    });
+    expect(env).toEqual({
+      PATH: "/bin",
+      HOME: "/home/u",
+      LC_ALL: "C",
+      HTTPS_PROXY: "http://proxy",
+      GITHUB_TOKEN: "gh",
+      npm_config_registry: "https://registry.npmjs.org",
+    });
+  });
+});
