@@ -16,6 +16,7 @@ All workflows pin third-party actions to full commit SHAs (version in a trailing
 | Deps | `pnpm audit --prod --audit-level=high` | Known vulnerable production packages |
 | Security/quality | CodeQL (`security-and-quality`) | Injection-class issues, quality smells |
 | Windows | `windows-install-spawn`: `npx` spawn smoke, then the built CLI (`--help`, `doctor --skip-remote`, `plan … --local-only`) | Windows-only spawn and path bugs |
+| PR title | `pr-title.yml`: Conventional Commit title, no internal task codes; sets changelog labels | Release notes that say nothing to users |
 
 Locally, `pnpm check:ci` (build → lint → typecheck → test → prod audit) mirrors the code-quality gates; CI adds the packaged smoke, the Windows job and CodeQL. Run it before every push ([`skills/ci-before-push/SKILL.md`](../skills/ci-before-push/SKILL.md)).
 
@@ -30,6 +31,15 @@ One product, one release stream. On every push to `main`, [release-please](https
 - versions move in lockstep: root, `apps/cli/package.json`, `packages/core/package.json` (via `extra-files`) and `.release-please-manifest.json`. Never bump them by hand.
 
 Only `apps/cli` is published. The root workspace is private, and `packages/core` is bundled into the CLI (`dist/core/`), not published.
+
+### Changelog
+
+Release notes are built from **merged PR titles**, not commits (`"changelog-type": "github"` in `release-please-config.json`), so merge commits and review-fix commits never show up as duplicates. The same notes go into the release PR, `CHANGELOG.md` and the GitHub Release.
+
+- The `PR title` workflow (`.github/workflows/pr-title.yml`) fails a PR whose title is not a Conventional Commit or contains an internal task code such as `R12`, and sets labels from the title: `feat` → `enhancement`, `fix`/`perf`/`revert` → `bug`, `(security)` scope → `security`, `!` → `breaking`, everything else (`docs`, `chore`, `ci`, `test`, `refactor`, `build`, `style`) → `skip-changelog`. It runs no repository code. Dependabot and release-please PRs are skipped.
+- `.github/release.yml` groups the notes: Breaking changes, Security, Features, Fixes, Dependencies, Other; `skip-changelog` PRs are left out.
+- To fix a line before release, edit the PR title (the label follows); release-please regenerates the release PR on the next push to `main`.
+- The version bump still comes from commit messages (`feat` → minor, `fix` → patch, pre-1.0 rules apply); the Breaking section is display only.
 
 ### Publishing
 
