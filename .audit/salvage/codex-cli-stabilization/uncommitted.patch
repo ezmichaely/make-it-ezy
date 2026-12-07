@@ -1,0 +1,29 @@
+diff --git a/tests/workflow-completion.test.ts b/tests/workflow-completion.test.ts
+index 136f833..61083c4 100644
+--- a/tests/workflow-completion.test.ts
++++ b/tests/workflow-completion.test.ts
+@@ -12,6 +12,7 @@ import {
+ import { completeWorkflow } from "../scripts/workflow-complete.mjs";
+ 
+ const tempDirs: string[] = [];
++const repoRoot = join(dirname(new URL(import.meta.url).pathname), "..");
+ 
+ function makeRepo() {
+   const dir = mkdtempSync(join(tmpdir(), "ezy-workflow-"));
+@@ -35,6 +36,16 @@ afterEach(() => {
+ });
+ 
+ describe("workflow completion evidence", () => {
++  it("checks out full history before validating integration evidence", () => {
++    const ci = readFileSync(join(repoRoot, ".github", "workflows", "ci.yml"), "utf8");
++    const checkouts = ci.match(/- uses: actions\/checkout@v4(?:\n(?:\s+.*\n)*)?/g) ?? [];
++
++    expect(checkouts).toHaveLength(3);
++    for (const checkout of checkouts) {
++      expect(checkout).toMatch(/fetch-depth: 0/);
++    }
++  });
++
+   it("accepts the minimal completed artifact", () => {
+     expect(validateWorkflowCompletion(validEvidence)).toEqual({ ok: true, errors: [] });
+   });
