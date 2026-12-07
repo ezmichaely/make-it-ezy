@@ -14,6 +14,8 @@ export type Contractor = {
   ownsWorkflow: boolean;
   /** R18/R19: trust/provenance tier used for routing decisions. */
   trustTier?: TrustTier;
+  /** Review state; non-builtin contractors must be reviewed or approved to be routed. */
+  reviewState?: "unreviewed" | "reviewed" | "approved" | "rejected";
 };
 
 /** A contractor recommendation selected for the current task. */
@@ -31,6 +33,7 @@ export const SUPERPOWERS_CONTRACTOR: Contractor = {
     "Superpowers is a structured development workflow for coding tasks. It guides design (Brainstorming), planning (Writing Plans), and implementation (Test-Driven Development, Subagent-Driven Development) with explicit verification at each stage.",
   ownsWorkflow: true,
   trustTier: "approved-community",
+  reviewState: "reviewed",
 };
 
 /** Built-in Deep Research contractor entry (R19: one additional contractor). */
@@ -42,6 +45,7 @@ export const DEEP_RESEARCH_CONTRACTOR: Contractor = {
     "Deep Research is a structured research workflow for multi-source investigation and synthesis. It coordinates research, comparison, and evidence-backed reporting. Requires host environment to provide the deep-research skill.",
   ownsWorkflow: true,
   trustTier: "builtin",
+  reviewState: "reviewed",
 };
 
 /** Built-in contractors in deterministic routing order. */
@@ -55,10 +59,17 @@ export const SUPERPOWERS_TASK_TYPES = SUPERPOWERS_CONTRACTOR.taskTypes;
 
 const ROUTABLE_TRUST_TIERS: readonly TrustTier[] = ["builtin", "verified-vendor", "approved-community", "local"];
 
-/** R18/R19: trust gate for contractor routing. Unknown/unreviewed tiers are not auto-routed. */
+/**
+ * R18/R19 trust gate for contractor routing. Unknown tiers and rejected entries are never
+ * routed; non-builtin contractors must also be reviewed or approved.
+ */
 export function isContractorTrustRoutable(contractor: Contractor): boolean {
   const tier = contractor.trustTier ?? "unknown";
-  return ROUTABLE_TRUST_TIERS.includes(tier);
+  if (!ROUTABLE_TRUST_TIERS.includes(tier)) return false;
+  const review = contractor.reviewState;
+  if (review === "rejected") return false;
+  if (tier === "builtin") return true;
+  return review === "reviewed" || review === "approved";
 }
 
 const DEEP_RESEARCH_SIGNALS = [

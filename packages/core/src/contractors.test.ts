@@ -37,6 +37,15 @@ describe("contractors R19", () => {
     expect(isContractorTrustRoutable(DEEP_RESEARCH_CONTRACTOR)).toBe(true);
   });
 
+  it("requires review for non-builtin contractors and never routes rejected ones", () => {
+    const base = { ...SUPERPOWERS_CONTRACTOR };
+    delete base.reviewState;
+    expect(isContractorTrustRoutable(base)).toBe(false);
+    expect(isContractorTrustRoutable({ ...base, reviewState: "unreviewed" })).toBe(false);
+    expect(isContractorTrustRoutable({ ...base, reviewState: "approved" })).toBe(true);
+    expect(isContractorTrustRoutable({ ...DEEP_RESEARCH_CONTRACTOR, reviewState: "rejected" })).toBe(false);
+  });
+
   it("keeps builtin contractor set small and deterministic", () => {
     expect(BUILTIN_CONTRACTORS.map((c) => c.name)).toEqual(["superpowers", "deep-research"]);
   });

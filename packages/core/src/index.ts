@@ -137,6 +137,7 @@ export { evaluateVerification } from "./verify.js";
 export {
   loadCapabilityCatalog,
   loadDefaultCapabilityCatalog,
+  loadBundledCapabilityCatalog,
   parseCapabilityCatalog,
   queryCapabilityCatalog,
   resolveDefaultCapabilityCatalogPath,

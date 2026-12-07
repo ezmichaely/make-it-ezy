@@ -19,7 +19,14 @@ export type BuildInstallPreviewOptions = {
 export type RunInstallOptions = {
   cwd?: string;
   spawnImpl?: typeof defaultSpawn;
+  /** Kill the installer after this many ms. Default 5 minutes. */
+  timeoutMs?: number;
+  /** Keep at most this many bytes of stdout and of stderr. Default 1 MiB each. */
+  maxOutputBytes?: number;
 };
+
+export const INSTALL_TIMEOUT_MS = 5 * 60 * 1000;
+export const INSTALL_MAX_OUTPUT_BYTES = 1024 * 1024;
 
 
 function skillsDir(projectRoot: string): string {
@@ -247,34 +254,76 @@ export async function buildInstallPreview(
   };
 }
 
+const TRUNCATION_MARKER = "\n[output truncated]";
+
+/** Collects child output up to `max` UTF-8 bytes in total, truncation marker included. */
+class CappedOutput {
+  private chunks: Buffer[] = [];
+  private bytes = 0;
+  private truncated = false;
+  constructor(private readonly max: number) {}
+  push(chunk: Buffer | string): void {
+    if (this.truncated) return;
+    const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+    if (this.bytes + buf.length <= this.max) {
+      this.chunks.push(buf);
+      this.bytes += buf.length;
+      return;
+    }
+    const room = Math.max(0, this.max - Buffer.byteLength(TRUNCATION_MARKER) - this.bytes);
+    this.chunks.push(buf.subarray(0, room));
+    this.truncated = true;
+  }
+  toString(): string {
+    const text = Buffer.concat(this.chunks).toString("utf8");
+    return this.truncated ? text + TRUNCATION_MARKER : text;
+  }
+}
+
 function runSpawn(
   command: string,
   args: string[],
   opts: SpawnOptions,
   spawnImpl: typeof defaultSpawn,
-): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  limits: { timeoutMs: number; maxOutputBytes: number },
+): Promise<{ code: number | null; stdout: string; stderr: string; timedOut: boolean }> {
   return new Promise((resolve) => {
     const child = spawnImpl(command, args, {
       ...opts,
       stdio: ["ignore", "pipe", "pipe"],
       ...(process.platform === "win32" ? { shell: true } : {}),
     });
-    let stdout = "";
-    let stderr = "";
+    const stdout = new CappedOutput(limits.maxOutputBytes);
+    const stderr = new CappedOutput(limits.maxOutputBytes);
+    let spawnError = "";
+    let settled = false;
+    const finish = (code: number | null, timedOut: boolean) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const err = stderr.toString();
+      resolve({ code, stdout: stdout.toString(), stderr: err || spawnError, timedOut });
+    };
+    const timer = setTimeout(() => {
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- test doubles may lack kill
+      child.kill?.();
+      finish(null, true);
+    }, limits.timeoutMs);
     // ChildProcess typings mark pipe streams as nullable; keep ?. for editor strictness.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stdout typed Readable | null
     child.stdout?.on("data", (chunk: Buffer | string) => {
-      stdout += String(chunk);
+      stdout.push(chunk);
     });
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stderr typed Readable | null
     child.stderr?.on("data", (chunk: Buffer | string) => {
-      stderr += String(chunk);
+      stderr.push(chunk);
     });
     child.on("error", (err) => {
-      resolve({ code: 1, stdout, stderr: stderr || String(err) });
+      spawnError = String(err);
+      finish(1, false);
     });
     child.on("close", (code) => {
-      resolve({ code, stdout, stderr });
+      finish(code, false);
     });
   });
 }
@@ -356,7 +405,24 @@ export async function runInstall(
   const cwd = options.cwd ?? preview.projectRoot;
   const spawnImpl = options.spawnImpl ?? defaultSpawn;
   const { command, args } = buildCommand(preview.source, preview.skillName);
-  const result = await runSpawn(command, args, { cwd, env: installerEnv(process.env) }, spawnImpl);
+  const timeoutMs = options.timeoutMs ?? INSTALL_TIMEOUT_MS;
+  const result = await runSpawn(command, args, { cwd, env: installerEnv(process.env) }, spawnImpl, {
+    timeoutMs,
+    maxOutputBytes: options.maxOutputBytes ?? INSTALL_MAX_OUTPUT_BYTES,
+  });
+
+  if (result.timedOut) {
+    return {
+      ok: false,
+      skillName: preview.skillName,
+      destination: preview.destination,
+      alreadyInstalled: false,
+      skipped: false,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      error: `Install timed out after ${String(Math.round(timeoutMs / 1000))}s and was stopped`,
+    };
+  }
 
   if (result.code !== 0) {
     return {
@@ -368,6 +434,20 @@ export async function runInstall(
       stdout: result.stdout,
       stderr: result.stderr,
       error: `Install failed (exit ${result.code ?? "null"})`,
+    };
+  }
+
+  // Exit 0 is not proof: the skill must actually be on disk.
+  if (!existsSync(join(preview.destination, "SKILL.md"))) {
+    return {
+      ok: false,
+      skillName: preview.skillName,
+      destination: preview.destination,
+      alreadyInstalled: false,
+      skipped: false,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      error: `Installer exited 0 but no SKILL.md was found at ${preview.destination}`,
     };
   }
 
