@@ -21,10 +21,11 @@ const repoLock = join(repoRoot, "skills-lock.json");
 const globalLock = join(globalRoot, "skills-lock.json");
 
 mkdirSync(globalRoot, { recursive: true });
-cpSync(repoLock, globalLock);
+// Do not copy the repo lock over the global lock here: needsInstall() compares them,
+// and the copy happens only after a successful install/migration below.
 
 const lock = JSON.parse(readFileSync(repoLock, "utf8"));
-const expected = Object.keys(lock.skills);
+const expected = Object.keys(lock.skills ?? {});
 
 const needsInstall = () => {
   if (!existsSync(globalSkills)) return true;
@@ -49,7 +50,13 @@ if (needsInstall() && canMigrateFromRepo()) {
   if (existsSync(globalSkills)) {
     cpSync(repoSkills, globalSkills, { recursive: true, force: true });
   } else {
-    renameSync(repoSkills, globalSkills);
+    try {
+      renameSync(repoSkills, globalSkills);
+    } catch (err) {
+      // EXDEV: repo and global home on different devices; copy instead of move.
+      if (err?.code !== "EXDEV") throw err;
+      cpSync(repoSkills, globalSkills, { recursive: true });
+    }
   }
   cpSync(repoLock, globalLock);
   console.log(`Migrated builder skills to ${globalSkills}`);
@@ -57,6 +64,7 @@ if (needsInstall() && canMigrateFromRepo()) {
   const result = spawnSync("npx", ["--yes", "skills@1.9.1", "install", "-y"], {
     cwd: globalRoot,
     stdio: "inherit",
+    shell: process.platform === "win32",
   });
   if (result.status !== 0) {
     process.exit(result.status ?? 1);

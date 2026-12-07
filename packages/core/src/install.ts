@@ -4,6 +4,7 @@ import { spawn as defaultSpawn, type SpawnOptions } from "node:child_process";
 import { findProjectRoot } from "./find-project-root.js";
 import { searchSkills } from "./search.js";
 import { isExactRemoteSkillMatch } from "./search-remote.js";
+import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
 import type { InstallPreview, InstallResult } from "./install-types.js";
 
 export type BuildInstallPreviewOptions = {
@@ -20,7 +21,6 @@ export type RunInstallOptions = {
   spawnImpl?: typeof defaultSpawn;
 };
 
-const SKILLS_INSTALLER_PACKAGE = "skills@1.9.1";
 
 function skillsDir(projectRoot: string): string {
   return join(projectRoot, ".agents", "skills");

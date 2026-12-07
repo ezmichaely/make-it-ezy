@@ -43,7 +43,6 @@ export {
   isContractorTrustRoutable,
   isDeepResearchIntent,
   routeContractors,
-  shouldUseSuperpowers,
   SUPERPOWERS_CONTRACTOR,
   type Contractor,
   type ContractorRecommendation,

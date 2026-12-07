@@ -96,3 +96,26 @@ describe("capability catalog R17", () => {
     expect(queryCapabilityCatalog(sample.entries, { text: "cuda quantum" })).toEqual([]);
   });
 });
+
+describe("default capability catalog lookup", () => {
+  it("uses the bundled catalog when the project has none, and lets a project catalog win", async () => {
+    const { mkdirSync } = await import("node:fs");
+    const { resolveDefaultCapabilityCatalogPath } = await import("./capability-catalog.js");
+    const bundled = mkdtempSync(join(tmpdir(), "ezy-bundled-"));
+    writeFileSync(join(bundled, "capabilities.v1.json"), JSON.stringify(sample));
+    const prev = process.env.MAKE_IT_EZY_CATALOG_DIR;
+    process.env.MAKE_IT_EZY_CATALOG_DIR = bundled;
+    try {
+      const project = mkdtempSync(join(tmpdir(), "ezy-proj-"));
+      expect(resolveDefaultCapabilityCatalogPath(project)).toBe(join(bundled, "capabilities.v1.json"));
+      expect(resolveDefaultCapabilityCatalogPath(null)).toBe(join(bundled, "capabilities.v1.json"));
+
+      mkdirSync(join(project, "catalog"));
+      writeFileSync(join(project, "catalog", "capabilities.v1.json"), JSON.stringify(sample));
+      expect(resolveDefaultCapabilityCatalogPath(project)).toBe(join(project, "catalog", "capabilities.v1.json"));
+    } finally {
+      if (prev === undefined) delete process.env.MAKE_IT_EZY_CATALOG_DIR;
+      else process.env.MAKE_IT_EZY_CATALOG_DIR = prev;
+    }
+  });
+});

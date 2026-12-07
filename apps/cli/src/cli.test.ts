@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const cliEntry = join(repoRoot, "apps/cli/src/index.ts");
 const tsx = join(repoRoot, "node_modules/tsx/dist/cli.mjs");
+const cliPackageVersion = (JSON.parse(readFileSync(join(repoRoot, "apps/cli/package.json"), "utf8")) as { version: string }).version;
 
 function fixtureWithSkill(skillName = "ponytail"): string {
   const root = mkdtempSync(join(tmpdir(), "ezy-cli-"));
@@ -194,8 +195,17 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain("--bogus");
   });
 
+  it("rejects unknown plan and next flags instead of silently ignoring them", () => {
+    const cwd = fixtureWithSkill("ponytail");
+    for (const command of ["plan", "next"]) {
+      const result = runEzy([command, "build a page", "--local-onyl"], cwd);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain(`Unknown ${command} flag: --local-onyl`);
+    }
+  });
+
   it("runs doctor", () => {
-    const result = runEzy(["doctor"]);
+    const result = runEzy(["doctor", "--skip-remote"]);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Node.js");
     expect(result.stdout).toContain("Status:");
@@ -327,7 +337,7 @@ describe("ezy CLI", () => {
       const result = runEzy(args, repoRoot);
       expect(result.status).toBe(0);
       const lines = result.stdout.trim().split(/\r?\n/);
-      expect(lines[0]).toBe("make-it-ezy@0.1.7");
+      expect(lines[0]).toBe(`make-it-ezy@${cliPackageVersion}`);
       expect(result.stdout).toContain("mode:");
       expect(result.stdout).toContain("cli:");
     }

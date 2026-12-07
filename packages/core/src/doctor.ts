@@ -12,6 +12,8 @@ function tryVersion(command: string, args: string[]): string | null {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
       timeout: 5000,
+      // Windows tools are often .cmd shims (pnpm.cmd), which need a shell to resolve.
+      shell: process.platform === "win32",
     }).trim();
   } catch {
     return null;

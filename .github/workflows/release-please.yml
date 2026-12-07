@@ -33,7 +33,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-      id-token: write
     env:
       RELEASE_TAG: ${{ needs.release-please.outputs.tag_name }}
     steps:

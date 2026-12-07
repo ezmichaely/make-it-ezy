@@ -7,7 +7,9 @@ export type SkillFrontmatter = {
   description: string | null;
 };
 
-export function parseSkillFrontmatter(raw: string): SkillFrontmatter {
+export function parseSkillFrontmatter(input: string): SkillFrontmatter {
+  // Normalize CRLF / CR line endings so `.` never meets a stray `\r`.
+  const raw = input.replace(/\r\n?/g, "\n");
   if (!raw.startsWith("---")) {
     return { name: null, description: null };
   }

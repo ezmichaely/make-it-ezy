@@ -20,19 +20,29 @@ if (!existsSync(globalSkills)) {
 
 mkdirSync(join(repoRoot, ".agents"), { recursive: true });
 
-if (existsSync(localSkills)) {
-  const stat = lstatSync(localSkills);
-  if (stat.isSymbolicLink()) {
-    rmSync(localSkills);
-  } else if (stat.isDirectory()) {
-    rmSync(localSkills, { recursive: true, force: true });
-  }
+// Only symlinks are ever removed. Real skill folders (e.g. installed by `ezy install`
+// or kept by hand) are left alone and reported.
+if (existsSync(localSkills) && lstatSync(localSkills).isSymbolicLink()) {
+  rmSync(localSkills);
 }
 mkdirSync(localSkills, { recursive: true });
 
+const isLink = (path) => {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
+  }
+};
+
 const linkDir = (name, target) => {
   const link = join(localSkills, name);
-  if (existsSync(link)) rmSync(link, { recursive: true, force: true });
+  if (isLink(link)) {
+    rmSync(link);
+  } else if (existsSync(link)) {
+    console.warn(`skip ${name}: ${link} is a real folder, not a link; left unchanged`);
+    return;
+  }
   symlinkSync(target, link, "dir");
 };
 
@@ -57,13 +67,10 @@ for (const name of ["ezy", "ci-before-push", "builder-skill-router"]) {
 const ensureAgentSymlink = (dir) => {
   const linkPath = join(repoRoot, dir, "skills");
   mkdirSync(join(repoRoot, dir), { recursive: true });
+  if (isLink(linkPath)) return;
   if (existsSync(linkPath)) {
-    try {
-      if (lstatSync(linkPath).isSymbolicLink()) return;
-    } catch {
-      /* ignore */
-    }
-    rmSync(linkPath, { recursive: true, force: true });
+    console.warn(`skip ${dir}/skills: real folder (personal skills?); not replaced with a link`);
+    return;
   }
   symlinkSync("../.agents/skills", linkPath);
 };

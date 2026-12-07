@@ -89,11 +89,24 @@ export async function confirmYesNo(message: string): Promise<boolean> {
   }
   return new Promise((resolve) => {
     output.write(`${message} [y/N] `);
-    input.resume();
-    input.once("data", (buf) => {
+    const onData = (buf: Buffer | string): void => {
+      cleanup();
       const answer = String(buf).trim().toLowerCase();
-      input.pause();
       resolve(answer === "y" || answer === "yes");
-    });
+    };
+    // Ctrl-D / closed stdin counts as "no" instead of leaving the promise pending.
+    const onEnd = (): void => {
+      cleanup();
+      output.write("\n");
+      resolve(false);
+    };
+    const cleanup = (): void => {
+      input.off("data", onData);
+      input.off("end", onEnd);
+      input.pause();
+    };
+    input.resume();
+    input.once("data", onData);
+    input.once("end", onEnd);
   });
 }

@@ -5,6 +5,7 @@ import type { PlanReport } from "./plan-types.js";
 import type { RecommendReport } from "./recommend-types.js";
 import type { SearchReport } from "./search-types.js";
 import type { DoctorReport, ProjectAnalysis } from "./types.js";
+import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
 
 export function formatDoctor(report: DoctorReport): string {
   const lines = ["Make It Ezy — doctor", ""];
@@ -102,7 +103,7 @@ export function formatSearch(report: SearchReport): string {
         lines.push(`   next: ezy inspect ${hit.name}`);
       } else if (hit.source.includes("/")) {
         lines.push(`   next: ezy inspect ${hit.name}  (install first if needed)`);
-        lines.push(`   list:  npx --yes skills@1.9.1 add ${hit.source} --skill ${hit.name} -l`);
+        lines.push(`   list:  npx --yes ${SKILLS_INSTALLER_PACKAGE} add ${hit.source} --skill ${hit.name} -l`);
       }
       lines.push("");
     });

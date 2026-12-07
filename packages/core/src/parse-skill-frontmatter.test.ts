@@ -46,4 +46,8 @@ description: |-
       description: null,
     });
   });
+  it("reads name and description from a CRLF file", () => {
+    const raw = "---\r\nname: crlf-skill\r\ndescription: Works on Windows\r\n---\r\n# Body\r\n";
+    expect(parseSkillFrontmatter(raw)).toEqual({ name: "crlf-skill", description: "Works on Windows" });
+  });
 });

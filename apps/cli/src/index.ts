@@ -507,13 +507,12 @@ function handleCapability(argv: string[]): number {
   }
 
   let catalogEntries: ReturnType<typeof loadCapabilityCatalog>["entries"] | undefined;
-  // Load catalog: explicit path, else default project catalog, else none.
+  // Load catalog: explicit path, else project catalog, else bundled catalog.
   try {
     if (catalogPath) {
       catalogEntries = loadCapabilityCatalog(resolve(cwd, catalogPath)).entries;
     } else {
-      const root = findProjectRoot(cwd);
-      const def = root ? loadDefaultCapabilityCatalog(root) : null;
+      const def = loadDefaultCapabilityCatalog(findProjectRoot(cwd));
       catalogEntries = def?.entries;
     }
   } catch (err) {
@@ -647,6 +646,9 @@ function readJsonFile(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8")) as unknown;
 }
 
+/** A hung test/build script must not hang `ezy verify` forever. */
+const VERIFY_SCRIPT_TIMEOUT_MS = 15 * 60 * 1000;
+
 function runPackageScript(pm: string, script: string, projectRoot: string): boolean | null {
   let args: string[];
   if (pm === "npm") {
@@ -658,8 +660,14 @@ function runPackageScript(pm: string, script: string, projectRoot: string): bool
   } else {
     args = [script];
   }
-  const result = spawnSync(pm, args, { cwd: projectRoot, stdio: "ignore", shell: process.platform === "win32" });
-  // null = the script never ran or was killed; that is not a failed test.
+  // Script output goes to stderr so stdout stays clean for the verify record.
+  const result = spawnSync(pm, args, {
+    cwd: projectRoot,
+    stdio: ["ignore", 2, 2],
+    shell: process.platform === "win32",
+    timeout: VERIFY_SCRIPT_TIMEOUT_MS,
+  });
+  // null = the script never ran, timed out, or was killed; that is not a failed test.
   if (result.error || result.status === null) {
     process.stderr.write(`Could not run "${pm} ${args.join(" ")}": ${result.error?.message ?? "stopped by signal"}\n`);
     return null;
@@ -936,7 +944,7 @@ async function handleVerify(argv: string[]): Promise<number> {
   const resolvedCostUsd = costUsd ?? asFiniteOrNull(evidenceTokenUsage?.costUsd);
 
   // --run means run scripts. --no-run means skip. --yes does NOT run scripts (keeps install/update meaning).
-  const shouldRunScripts = !evidencePath && !noRun && (runScripts || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
+  const shouldRunScripts = !evidencePath && !noRun && (runScripts || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts?")));
   const scriptRuns: {
     test: { found: boolean; ran: boolean; passed: boolean | null };
     build: { found: boolean; ran: boolean; passed: boolean | null };
@@ -1500,6 +1508,13 @@ async function main(argv: string[]): Promise<number> {
       return 2;
     }
     const flags = new Set(rest.filter((a) => a.startsWith("--")));
+    const unknown = [...flags].filter((f) => f !== "--local-only");
+    if (unknown.length) {
+      process.stderr.write(
+        `Unknown ${command} flag: ${unknown[0]}\nUsage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]\n`,
+      );
+      return 2;
+    }
     const outcome = rest.filter((a) => !a.startsWith("--")).join(" ").trim();
     if (!outcome) {
       process.stderr.write(`Usage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]\n`);

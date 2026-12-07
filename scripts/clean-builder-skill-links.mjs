@@ -4,10 +4,30 @@ import { fileURLToPath } from "node:url";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+const isLink = (path) => {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
+  }
+};
+
+// Remove links only. Real folders and real skill dirs inside them are kept.
 for (const rel of [".agents/skills", ".cursor/skills", ".claude/skills"]) {
   const path = join(repoRoot, rel);
+  if (isLink(path)) {
+    rmSync(path);
+    continue;
+  }
   if (!existsSync(path)) continue;
-  rmSync(path, { recursive: true, force: true });
+  for (const name of readdirSync(path)) {
+    if (isLink(join(path, name))) rmSync(join(path, name));
+  }
+  if (readdirSync(path).length === 0) {
+    rmSync(path, { recursive: true, force: true });
+  } else {
+    console.warn(`kept ${rel}: contains real folders (not links)`);
+  }
 }
 
 const agents = join(repoRoot, ".agents");

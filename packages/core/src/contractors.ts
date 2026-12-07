@@ -61,12 +61,6 @@ export function isContractorTrustRoutable(contractor: Contractor): boolean {
   return ROUTABLE_TRUST_TIERS.includes(tier);
 }
 
-/** Check if a brief's task type should route to Superpowers. */
-export function shouldUseSuperpowers(taskType: string | null): boolean {
-  if (!taskType) return false;
-  return SUPERPOWERS_TASK_TYPES.includes(taskType) && isContractorTrustRoutable(SUPERPOWERS_CONTRACTOR);
-}
-
 const DEEP_RESEARCH_SIGNALS = [
   "deep research",
   "compare",

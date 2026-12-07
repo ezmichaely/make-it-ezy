@@ -9,6 +9,9 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   check:
     name: lint · typecheck · test · build · audit (node ${{ matrix.node-version }})
@@ -118,3 +121,14 @@ jobs:
         shell: bash
         run: |
           node --input-type=module -e "import { spawnSync } from 'node:child_process'; const r = spawnSync('npx', ['--version'], { shell: process.platform === 'win32', encoding: 'utf8' }); if (r.error || r.status !== 0) { console.error(r.error ?? r.stderr ?? r.stdout); process.exit(1); } console.log('npx', r.stdout.trim())"
+
+      - name: Run the built CLI on Windows
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli="$PWD/apps/cli/dist/index.js"
+          work="$(mktemp -d)"
+          cd "$work"
+          node "$cli" --help
+          node "$cli" doctor --skip-remote
+          node "$cli" plan "add a settings page" --local-only
