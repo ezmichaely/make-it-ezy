@@ -1,6 +1,6 @@
 # CI & free review gates
 
-No paid CodeRabbit required. Public GitHub Actions + CodeQL are free for this repo.
+No paid CodeRabbit required. GitHub Actions are free for this repo. CodeQL is free only while the repo is public: the CodeQL job is skipped while the repo is private (code scanning on private repos needs GitHub Advanced Security) and runs again automatically if the repo goes public.
 
 ## On every PR / push to `main`
 
@@ -12,7 +12,7 @@ No paid CodeRabbit required. Public GitHub Actions + CodeQL are free for this re
 | Build | `pnpm build` | Broken compile |
 | Packaged artifact smoke (CI `check` job) | `pnpm pack` + global install + smoke commands | Broken published artifact/layout |
 | Deps | `pnpm audit --prod --audit-level=high` | Known vulnerable production packages |
-| Security/quality | **CodeQL** (`security-and-quality`) | Injection, XSS-class issues, quality smells |
+| Security/quality | **CodeQL** (`security-and-quality`); skipped while the repo is private | Injection, XSS-class issues, quality smells |
 | Workflow completion | `pnpm workflow:check` / `scripts/check-workflow-completion.mjs`; generate first with `pnpm workflow:complete --task "<task identity>"` | `.ezy/workflow-completed.json` exists, is valid JSON, has `version: 1`, `status: "completed"`, `workflowName`, ordered `workflow`, `task`, `branch`, `completedAt`, and `headCommit`; CI also checks branch/head ancestry context (checkout uses `fetch-depth: 0`) |
 
 ## Local
@@ -30,7 +30,7 @@ Before push/PR, follow root [`AGENTS.md`](../AGENTS.md) and [`skills/ci-before-p
 ## PR workflow
 
 1. One task per branch off latest `main`; run `pnpm workflow:complete --task "<task identity>"` after workflow completion; run `pnpm check:ci`; review diff; commit generated `.ezy/workflow-completed.json`; push task branch
-2. Open PR targeting `main` (GitHub fills `.github/PULL_REQUEST_TEMPLATE.md`) — CI + CodeQL + workflow completion evidence must pass; agents create PRs for genuinely completed tasks and report PR details
+2. Open PR targeting `main` (GitHub fills `.github/PULL_REQUEST_TEMPLATE.md`) — CI + CodeQL (when it runs) + workflow completion evidence must pass; agents create PRs for genuinely completed tasks and report PR details
 3. Stop and wait for user review/merge; agents do not merge unless explicitly authorized; never push normal task work directly to `main`
 4. Enable **Settings → General → Automatically delete head branches** so merged branches disappear (ask a maintainer if you can’t toggle it)
 
