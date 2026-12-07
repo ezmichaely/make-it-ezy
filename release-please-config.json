@@ -12,7 +12,8 @@
       "extra-files": [
         "/apps/cli/package.json",
         "/packages/core/package.json"
-      ]
+      ],
+      "changelog-type": "github"
     }
   }
 }
