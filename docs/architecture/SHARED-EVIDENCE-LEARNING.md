@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Define how Make It Ezy can learn from real usage across many independent users without mixing or exposing their private project context.
+Define how Make It Ezy can learn from real usage on a single device (Home Ezy Node) without mixing or exposing private project context across users.
 
-This document extends the existing evidence-driven self-improvement direction. It does not make user conversations, repositories, Project Brains, or private files part of a shared knowledge pool.
+This document extends the existing evidence-driven self-improvement direction. Local self-improvement is **approved for implementation** — opt-in, human-gated, local-only. It does **not** make user conversations, repositories, Project Brains, or private files part of a shared knowledge pool, and no data leaves the device.
 
 ## Implementation status
 
@@ -13,13 +13,15 @@ Privacy-safe lifecycle **contracts and local helpers** are implemented in:
 - `packages/core/src/lifecycle.ts`
 - `packages/core/src/lifecycle.test.ts`
 
-They provide exported contracts for structured outcome evidence, local aggregation (`aggregateEvidence`), and reversible improvement proposals. They are **boundary contracts, not a controlling CLI/planner pipeline**. `ezy verify` uses `evaluateOutcome` for a bounded outcome slice; no CLI command currently uses the full lifecycle as a controlling pipeline. R10 adds explicit boundary guard tests asserting planner modules do not call lifecycle outcome evaluation. They do **not** upload telemetry, require a hosted service, or automatically modify Ezy. See `docs/MVP-SPECIFICATION.md` “Lifecycle contracts.”
+They provide exported contracts for structured outcome evidence, local aggregation (`aggregateEvidence`), and reversible improvement proposals (`proposeImprovement`). They are **boundary contracts, not a controlling CLI/planner pipeline**. `ezy verify` uses `evaluateOutcome` for a bounded outcome slice; no CLI command currently uses the full lifecycle as a controlling pipeline. R10 adds explicit boundary guard tests asserting planner modules do not call lifecycle outcome evaluation.
+
+Local self-improvement is approved: improvement proposals and evidence aggregation run **locally only**, **opt-in**, **human-gated**, with **no network transfer** and **no hosted telemetry**. Changes require human review before applying.
 
 A future shared-learning service remains out of scope until there is an explicit product decision and privacy/consent model.
 
 ## Core Principle
 
-**Share evidence about outcomes, not private user context.**
+**Learn from local outcomes, not private user context.**
 
 Each Ezy installation keeps its own private context:
 
@@ -30,7 +32,7 @@ Each Ezy installation keeps its own private context:
 - local agent configuration
 - private execution details
 
-Only privacy-safe, structured outcome signals may contribute to shared Ezy learning.
+Only privacy-safe, structured outcome signals may contribute to local improvement proposals. No data leaves the device. No hosted telemetry. No shared learning service.
 
 ## Learning Loop
 
@@ -47,24 +49,24 @@ Verification
   ↓
 Outcome
   ↓
-Structured evidence
+Structured evidence (local)
   ↓
-Aggregate evidence
+Aggregate evidence (local)
   ↓
 Evaluate
   ↓
 Improvement proposal
   ↓
-Controlled validation
+Controlled validation (human review)
   ↓
-Approved improvement
+Approved improvement (local only)
 ```
 
 Ezy must not treat a single successful or failed task as proof that a capability is better or worse.
 
 ## Evidence Events
 
-A shared evidence event should contain the minimum information needed to evaluate performance.
+A local evidence event should contain the minimum information needed to evaluate performance.
 
 Example:
 
@@ -83,13 +85,13 @@ Example:
 }
 ```
 
-The event should **not** contain source code, private conversation content, repository contents, credentials, Project Brain data, or other user-specific material unless a future explicitly consented feature requires it.
+The event should **not** contain source code, private conversation content, repository contents, credentials, Project Brain data, or other user-specific material. No data leaves the device.
 
 ## Two Different Registries
 
 Security and performance are separate concerns.
 
-### Skill Trust Registry
+### Local Skill Trust Registry
 
 Answers:
 
@@ -111,7 +113,7 @@ Example fields:
 
 A skill update creates a new artifact identity and requires re-evaluation.
 
-### Skill Performance Registry
+### Local Skill Performance Registry
 
 Answers:
 
@@ -134,23 +136,24 @@ A skill can therefore be **safe but ineffective**, or **safe and high-performing
 
 ## Privacy Boundary
 
-The architecture must preserve a hard separation:
+The architecture preserves a hard boundary:
 
 ```
-User A private context ─┐
-User B private context ─┼── X ──> shared user context
-User C private context ─┘
+User private context ─┐
+   files, repos,     │
+   conversations,    │
+   preferences       │
+                     │  X ──> no shared user context
+User local evidence ─┘
 
-User A outcome ─┐
-User B outcome ─┼──> aggregated evidence
-User C outcome ─┘
+Local improvement proposals stay on-device. No shared learning service.
 ```
 
-Shared learning should be derived from structured evidence rather than copying private context into a global Project Brain.
+Local improvement should be derived from structured evidence rather than copying private context into a global Project Brain.
 
 ## Self-Improvement Policy
 
-Ezy should use:
+Ezy uses local self-improvement:
 
 **Observe → Aggregate → Evaluate → Propose → Validate → Approve → Deploy**
 
@@ -167,28 +170,26 @@ Improvement proposals may change:
 - model selection
 - workflow recommendations
 
-Changes should be evidence-backed and reversible.
+Changes should be evidence-backed, reversible, opt-in, human-gated, and local-only. No hosted telemetry. No network transfer. No autonomous self-modification without human review.
 
-## Dogfooding Across Users
+## Dogfooding (single device)
 
-With many users, Ezy can accumulate evidence about real-world capability performance.
+With local self-improvement, one Ezy installation can accumulate evidence about its own capability performance.
 
 For example:
 
 ```
-User A → Skill X → verified success
-User B → Skill X → verified success
-User C → Skill X → failure
-User D → Skill X → verified success
+User → Skill X → verified success
+User → Skill X → verified success
+User → Skill X → failure
+User → Skill X → verified success
 ```
 
-This becomes an aggregate signal, not access to those users' private work.
+This becomes a local aggregate signal, not access to any other user's private work.
 
 A larger sample can increase confidence, but sample size alone does not prove causality. Task class, agent/model, environment, and verification method must be considered when comparing outcomes.
 
 ## Local vs Shared Ezy
-
-Ezy can operate in two layers:
 
 ### Local Ezy
 
@@ -199,10 +200,11 @@ Contains private:
 - local trust registry
 - local execution history
 - local preferences
+- local improvement proposals
 
 ### Shared Ezy Learning
 
-Contains only approved aggregate evidence and derived improvement artifacts.
+**Not implemented.** Cross-device shared learning remains out of scope. No hosted telemetry. No shared learning service. No data leaves the device.
 
 A user's Home AI remains private. Shared learning must never become an implicit gateway into another user's Home AI, files, models, or Project Brain.
 
@@ -215,7 +217,7 @@ Recommended flow:
 ```
 Find candidate
   ↓
-Check local/shared trust record
+Check local trust record
   ↓
 Content hash unchanged?
   ├─ Yes → reuse valid result
@@ -227,7 +229,7 @@ Optional deeper semantic analysis
   ↓
 Trust decision
   ↓
-Install / reject / review
+Install / reject / review (human approval required)
 ```
 
 A scanner update should not automatically trigger an expensive LLM rescan of every registered skill. Existing results can become stale and be revalidated lazily or by priority. Static checks should remain the cheap baseline.
@@ -243,25 +245,30 @@ This design does **not** require:
 - rescanning every skill with an LLM whenever SkillSpector changes
 - making the user's Home AI publicly accessible
 - automatically modifying Ezy's own code from raw user activity
+- cross-device shared learning or hosted telemetry
 
 ## Future Direction
 
-The long-term goal is a distributed evidence loop:
+Local self-improvement is approved for the Home Ezy Node: opt-in, human-gated, local-only.
+
+Cross-device shared learning remains out of scope until there is an explicit product decision and privacy/consent model.
 
 ```
-Many independent Ezy users
+Local improvement loop:
+
+Many local runs on one device
         ↓
-verified task outcomes
+verified task outcomes (local)
         ↓
-privacy-safe evidence
+privacy-safe evidence (local)
         ↓
-aggregate evaluation
+aggregate evaluation (local)
         ↓
-better routing / skills / workflows
+better routing / skills / workflows (local)
         ↓
 better outcomes
         ↓
 more evidence
 ```
 
-The value of the network comes from **verified experience**, while each user's private context remains isolated.
+The value comes from verified local experience, while each user's private context remains isolated.

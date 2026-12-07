@@ -29,14 +29,14 @@ Keep it concise. Do not copy conversations here.
 | `DECISION-WINDOWS-SUPPORT.md` | Accepted; focused Windows install-spawn CI verification added; full Windows support not claimed |
 | `DECISION-OPTIONAL-SKILL-SOURCES.md` | Accepted; provider-agnostic, optional skill discovery (Issue #50) |
 | `DECISION-VERIFY-REQUIREMENT-EVIDENCE.md` | Accepted (R6 approved; R7 minimal implementation) |
-| `DECISION-IMPROVEMENT-PROPOSALS-GOLDEN-VALIDATION.md` | Proposed (R11); decision-gated, no autonomous self-improvement |
-| `DECISION-PROMPT-MASTER-GRILL-ME.md` | Accepted for minimal implementation (R12, explicit user approval; R13 same PR by explicit exemption) |
+| `DECISION-IMPROVEMENT-PROPOSALS-GOLDEN-VALIDATION.md` | Accepted — approved for implementation (local, opt-in, human-gated, no network) |
+| `DECISION-PROMPT-MASTER-GRILL-ME.md` | Accepted — approved for implementation |
 | `DECISION-RESUME-RETRY-HANDLING.md` | Accepted for minimal implementation (R14; explicit approval, PR #116) |
-| `DECISION-ENGINEERING-ORCHESTRATOR.md` | Proposed (R15 design; no implementation) |
+| `DECISION-ENGINEERING-ORCHESTRATOR.md` | Accepted — approved for implementation |
 | `DECISION-CAPABILITY-CATALOG-V1-SCHEMA.md` | Accepted for R17 implementation (R16 schema approved; R17 same PR #119 by explicit exemption) |
-| `DECISION-CAPABILITY-TRUST-PROVENANCE.md` | Proposed (R18 design/policy; no enforcement code) |
-| `DECISION-CAPABILITY-DISCOVERY-MANIFEST-PROVISIONING.md` | Proposed (R20 design-only; no implementation) |
-| `DECISION-SECURITY-REVIEWER-INSTALL.md` | Proposed (R25 decision packet; no install; explicit human approval required) |
+| `DECISION-CAPABILITY-TRUST-PROVENANCE.md` | Accepted — approved for implementation (enforcement code) |
+| `DECISION-CAPABILITY-DISCOVERY-MANIFEST-PROVISIONING.md` | Accepted — approved for implementation (R20c/d provisioning execution) |
+| `DECISION-SECURITY-REVIEWER-INSTALL.md` | Accepted — approved for installation, pending specific candidate identification and provenance verification |
 | Agent documentation/source-of-truth workflow | Accepted by repository operating policy in `AGENTS.md` + `docs/AGENT-WORKFLOW.md` |
 
 ## Precedence

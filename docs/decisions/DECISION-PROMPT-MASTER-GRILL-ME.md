@@ -1,11 +1,11 @@
 # Decision: Prompt Master + Grill Me clarification flow (R12)
 
-**Date:** 2026-12-03  
-**Status:** Accepted for minimal implementation (R12; explicit user approval to implement in PR #115; R13 included in same PR by explicit user exemption)
+**Date:** 2026-12-03 (original) / 2026-12-06 (implementation approved)  
+**Status:** Accepted — approved for implementation
 
 ## Decision
 
-Adopt a compact **Prompt Master + Grill Me** intake/clarification layer before capability resolution for tasks where missing product/build decisions would materially change the outcome. Produce an implementation-independent **Build/Product Profile** that downstream planning can consume. Do not implement code in R12.
+Adopt a compact **Prompt Master + Grill Me** intake/clarification layer before capability resolution for tasks where missing product/build decisions would materially change the outcome. Produce an implementation-independent **Build/Product Profile** that downstream planning can consume. Implementation is approved; code should be added to `packages/core` and wired into `ezy plan` / `ezy next` capability resolution.
 
 ## Context / problem
 
@@ -33,7 +33,7 @@ Issue #88: Ezy can currently plan from a brief or heuristic requirements, but it
 
 ### 4. Build/Product Profile (implementation-independent)
 
-Minimal fields (proposed, R12 design; refine in implementation):
+Minimal fields:
 
 ```ts
 type DecisionState = "specified" | "detected" | "inferred" | "delegated" | "unresolved";
@@ -68,10 +68,10 @@ The profile is consumed by capability discovery/resolution; it does not execute 
 
 ## Consequences
 
-- Future implementation (post-R12 approval) should add a compact clarification step before plan/next capability resolution when needed.
-- #87 capability discovery should consume the profile rather than guessing architecture.
-- #74 context/handoff optimization must keep clarification token-efficient.
-- #79 multi-contractor routing receives resolved constraints.
+- Add a compact clarification step before plan/next capability resolution when needed.
+- #87 capability discovery consumes the profile rather than guessing architecture.
+- Context/handoff optimization keeps clarification token-efficient.
+- Multi-contractor routing receives resolved constraints.
 
 ## Explicit non-goals
 
@@ -79,10 +79,9 @@ The profile is consumed by capability discovery/resolution; it does not execute 
 - No mandatory questionnaire for every task.
 - No hardcoded exhaustive framework list; keep extensible.
 - No automatic framework migration.
-- No code implementation in R12.
 - No autonomous architecture decisions without recording state/rationale.
 
-## Verification plan (future implementation, not R12)
+## Verification plan
 
 - At least one greenfield and one existing-repo scenario covered by tests.
 - Delegated decision recorded with rationale.
@@ -91,4 +90,4 @@ The profile is consumed by capability discovery/resolution; it does not execute 
 
 ## Approval gate
 
-**Product decision required before implementation.** This ADR is design/proposal only. No code in R12.
+Implementation approved by explicit user decision (2026-12-06). Proceed to code.

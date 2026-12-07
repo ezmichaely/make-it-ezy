@@ -12,7 +12,7 @@ Phases 0–7 are shipped. Phase 8 shipped launch/distribution foundation and the
 - ordered workflow output;
 - host-agent adapter support.
 
-Phase 9 is current. Bounded `ezy verify` outcome-evidence slice is already shipped; full Phase 9 outcome verification work continues. Phase 10 is Web UI.
+Phase 9 is current. Bounded `ezy verify` outcome-evidence slice is already shipped; full Phase 9 outcome verification (deeper requirement-evidence contracts, broader verification where justified) is approved for implementation. Phase 10 Web UI is approved for implementation.
 
 ### Status rule
 
@@ -88,13 +88,12 @@ Lifecycle contracts in `packages/core/src/lifecycle.ts` are exported boundary co
 **Current.**
 
 - bounded `ezy verify` outcome-evidence slice is already shipped (see MVP spec);
-- verify whether the requested outcome was achieved with clearer requirement-evidence contracts;
-- add deeper verification where justified;
+- deeper verification where justified (requirement-evidence contracts, broader verification);
 - keep repository workflow completion evidence separate from outcome verification.
 
 ## Phase 10 — Web UI
 
-**Later.**
+**Approved for implementation.**
 
 Use the same core decision layer. The UI must not create a second product architecture. A minimal Phase 10 UI is **not** the eventual FUTURE-ECOSYSTEM single control cockpit (agent control, provider routing, unified control plane); see [`docs/architecture/FUTURE-ECOSYSTEM.md`](./architecture/FUTURE-ECOSYSTEM.md).
 
@@ -104,12 +103,13 @@ These phases are now the explicit destination path beyond the currently schedule
 
 ### Phase 11 — Capability Ecosystem
 
-**Future.**
+**Approved for implementation.**
 
 - mature capability registry and metadata;
-- stronger capability evaluation/trust state;
+- stronger capability evaluation/trust state with enforcement code;
 - capability composition beyond the first broker slice;
 - controlled external capability discovery;
+- capability manifest provisioning (R20c/d);
 - lifecycle behavior only where it is actually implemented.
 
 ### Phase 12 — Host Integration Expansion
@@ -125,9 +125,10 @@ Potential hosts include Codex, Claude Code, Cursor, OpenCode, Qwen Code, and oth
 
 ### Phase 13 — Project Continuity
 
-**Future.**
+**Approved for implementation.**
 
 - strengthen Project Brain as a durable current-state model;
+- RAG/ECC/context systems for retrieval and context;
 - make resume/recovery reliable after long gaps;
 - preserve decisions, outcomes, blockers, and next actions;
 - make stale historical material clearly distinguishable from current state.
@@ -144,7 +145,7 @@ Expand beyond repository coding one domain at a time, reusing the core decision/
 
 ### Beyond Phase 14 — unscheduled / decision-gated
 
-Phases 0–14 are a directional horizon, not a committed queue. Beyond Phase 14, agent-control/router integration, Home Node / eventual Home AI ecosystem, and the long-term single UI + control plane are **unscheduled and decision-gated**; see [`docs/architecture/FUTURE-ECOSYSTEM.md`](./architecture/FUTURE-ECOSYSTEM.md). They are not current work and are not approved merely by appearing here. FUTURE-ECOSYSTEM is an architectural compass, not today's implementation backlog.
+Phases 0–14 are a directional horizon, not a committed queue. Beyond Phase 14, agent-control/router integration, Home Ezy Node / eventual Home AI ecosystem, and the long-term single UI + control plane are **decision-gated**; see [`docs/architecture/FUTURE-ECOSYSTEM.md`](./architecture/FUTURE-ECOSYSTEM.md). Provider routing (Ezy Router) is deferred until a UI exists (Phase 10+). FUTURE-ECOSYSTEM is an architectural compass, not today's implementation backlog.
 
 ## Deliberately not current
 
@@ -156,7 +157,6 @@ Do not pull these into current work without an explicit decision:
 - mandatory Graphify;
 - giant skill marketplace/catalog;
 - hosted telemetry;
-- autonomous self-improvement;
 - multi-domain expansion before the coding path is stable.
 
 ## Adding roadmap work

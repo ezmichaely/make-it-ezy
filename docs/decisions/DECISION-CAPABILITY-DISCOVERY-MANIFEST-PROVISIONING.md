@@ -1,13 +1,15 @@
 # Decision: Capability Discovery, Project Manifest, and Runtime Provisioning (R20)
 
-**Date:** 2026-12-04  
-**Status:** R20a accepted (manifest schema decisions locked) + R20b minimal read/write/validate slice implemented by explicit approval (2026-12-05). R20c+d (approved slice) adds policy/approval-gate evaluation and a plan-only provisioning action planner (no auto-install, no auto-execution). Further runtime provisioning execution remains approval-gated.
+**Date:** 2026-12-04 (original) / 2026-12-06 (implementation approved)  
+**Status:** Accepted — approved for implementation
 
 ## Decision
 
-Define a **minimal, local-first discovery + project manifest + provisioning design** for Ezy. R20 started as design only; R20a/R20b are now the explicitly approved minimal manifest slice.
+Implement a **minimal, local-first discovery + project manifest + runtime provisioning** design for Ezy. R20a/R20b (manifest schema + read/write/validate) are already implemented. R20c/R20d (execution-profile resolution + provisioning actions) are now approved for implementation. Ezy discovers/selects existing capabilities, records project-scoped decisions in a small manifest, and provisions/activates only explicitly approved capabilities. Implementation is approved; code should be added to `packages/core` and wired into `ezy capability plan` / `ezy install` paths.
 
-Ezy should discover/select existing capabilities, record project-scoped decisions in a small manifest, and provision/activate only explicitly approved capabilities when implementation is later approved.
+## Context / problem
+
+Issue #87 asks Ezy to move from coding-skill routing toward a **capability composer**: understand what a project needs, select existing capabilities, record build/runtime requirements, and activate the right capabilities for the execution environment. The risk is building a giant agent/framework/marketplace instead of a small deterministic control layer.
 
 ## R20a locked manifest schema decisions (2026-12-05)
 
@@ -22,7 +24,13 @@ Ezy should discover/select existing capabilities, record project-scoped decision
 
 - `packages/core` exports manifest types + `parseCapabilityManifest`, `validateCapabilityManifest`, `loadCapabilityManifest`, `saveCapabilityManifest`.
 - Read/write/validate only. No install/provision actions, no CLI behavior change, no runtime activation.
-- R20c/R20d (execution-profile resolution/provisioning actions) remain unapproved.
+
+## R20c/R20d provisioning execution (now approved)
+
+- Execution-profile snapshot (local, non-sensitive) + compatibility filter.
+- Provisioning action types: `none`, `link-local`, `install-skill`, `enable-tool`, `configure-provider`, `manual`.
+- Host/user approval remains required for any install/activation.
+- No auto-install/auto-provision/auto-execute.
 
 ## Context / problem
 
@@ -34,7 +42,7 @@ Issue #87 asks Ezy to move from coding-skill routing toward a **capability compo
 |---|---|---|
 | R12/R13 brief + profile + stages | Structured brief/profile/stages exist (`.ezy/brief.json`) | Discovery input should consume resolved profile/requirements; do not invent architecture before clarification. |
 | R16/R17 capability catalog schema + loader/query | Local JSON catalog schema/loader/query exists | Catalog is the metadata index; manifest/provisioning must reference catalog entries, not duplicate them. |
-| R18 trust/provenance policy | Trust tiers/provenance rules defined (no enforcement-only slice beyond R19 routing gate) | Manifest selection/provisioning must carry trust/provenance and default-deny unknown. |
+| R18 trust/provenance policy | Trust tiers/provenance rules defined (enforcement now approved) | Manifest selection/provisioning must carry trust/provenance and default-deny unknown. |
 | R19 contractor routing | Minimal deterministic routing (Superpowers/deep-research), trust-gated | Runtime resolution may choose contractors/capabilities, but keep one active workflow owner at a time. |
 | Curated skill discovery | `catalog/skills/` + `loadCuratedSkills()` + local/remote skill discovery | Existing skill discovery remains; R20 composes it, not replaces it. |
 | Ezy boundary | Ezy decides/routes; host agent executes | Provisioning may prepare/record approved actions; host/user approval remains required. |
@@ -52,9 +60,9 @@ Discovery uses, in order:
 
 No XLSX/runtime spreadsheet scan. Research workbook/XLSX remains curation source only.
 
-### B. Project manifest (proposed, local)
+### B. Project manifest (local)
 
-Proposed file: `.ezy/capabilities.json` (name provisional; final path decided at implementation).
+File: `.ezy/capabilities.json` (project-scoped, local).
 
 ```json
 {
@@ -103,9 +111,6 @@ Minimal states:
 - `blocked` — trust/compatibility/permission/availability prevents use.
 - `rejected` — explicitly not used.
 
-Provisioning action types (later implementation): `none`, `link-local`, `install-skill`, `enable-tool`, `configure-provider`, `manual`.  
-V1 implementation should support only `none` and `manual`/`link-local` style recording unless explicitly expanded.
-
 ### D. Runtime-aware resolution
 
 Resolution picks best candidate by:
@@ -127,14 +132,13 @@ user request
   -> catalog/discovery lookup (R16/R17 + existing skill discovery)
   -> trust/compatibility/availability filter (R18)
   -> select minimum capabilities/contractor (R19+)
-  -> write/update manifest (proposed)
+  -> write/update manifest
   -> host approval for any install/activation
   -> execute -> verify -> evidence
 ```
 
 ## Boundaries / non-goals
 
-- **R20b implements manifest read/write/validate only (explicitly approved).** No provisioning/runtime activation.
 - No marketplace/package manager/registry service.
 - No XLSX runtime dependency.
 - No auto-install/auto-provision/auto-execute.
@@ -142,29 +146,21 @@ user request
 - No full environment probing that leaks secrets.
 - No UI work (Phase 10).
 
-## Implementation phases (after explicit approval)
-
-1. **R20a (design accepted):** finalize manifest schema + status enum + file location.
-2. **R20b (minimal code):** read/write manifest + record selected capabilities from existing plan output (no install/provision actions).
-3. **R20c (minimal code):** execution-profile snapshot (local, non-sensitive) + compatibility filter.
-4. **R20d (decision-gated):** explicit provisioning actions for approved local/linkable capabilities only.
-
-Each phase needs its own approval/scope check.
-
 ## Risks
 
 - Scope explosion into package manager/runtime orchestrator.
 - Stale manifest vs actual environment.
-- Trust laundering through “available” but unreviewed sources.
+- Trust laundering through "available" but unreviewed sources.
 - Over-coupling to vendor-specific runtimes.
 
-## Verification for future implementation
+## Verification
 
 - Manifest records only selected/required capabilities, not whole catalog.
 - Unknown/unapproved capability cannot be provisioned.
 - Existing `plan/next` behavior remains backward compatible.
 - Deterministic tests for manifest read/write/validation.
+- Provisioning actions require explicit human approval.
 
 ## Approval gate
 
-R20a/R20b manifest schema + read/write/validate slice were explicitly approved and implemented. No provisioning/runtime activation, no auto-install, and no R20c/R20d implementation without explicit approval.
+Implementation approved by explicit user decision (2026-12-06). Proceed to code.

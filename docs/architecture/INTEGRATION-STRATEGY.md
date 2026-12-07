@@ -22,9 +22,11 @@ Not a replacement for pnpm/npm.
 | 5 | Project-aware capability planner (`analyze` → `plan`) | **done** |
 | 6 | Agent brief + decision quality (`ezy brief`) | **done** |
 | 7 | Project Brain (lightweight local knowledge) | **done** |
-| 8 | Launch and Distribution | current |
-| 9 | Outcome verification | later |
-| 10 | Web UI (same core) | later |
+| 8 | Launch and Distribution | complete |
+| 9 | Outcome verification | current (bounded slice shipped; deeper verification approved) |
+| 10 | Web UI (same core) | approved for implementation |
+| 11 | Capability Ecosystem (trust enforcement, provisioning, multi-contractor routing) | approved for implementation |
+| 13 | Project Continuity (RAG/ECC/context systems, Project Brain strengthening) | approved for implementation |
 | Later | Deep skill verify, soft-C spawn, Codex marketplace plugin | TODO |
 | Optional | Taste, OpenSEO, REA, Graphify, browser tools | only when task needs them |
 

@@ -1,17 +1,17 @@
 # Decision: Engineering Orchestrator meta-skill / capability routing (R15)
 
-**Date:** 2026-12-03  
-**Status:** Proposed (R15 design; **no code implementation in R15**; implementation requires later explicit approval)
+**Date:** 2026-12-03 (original) / 2026-12-06 (implementation approved)  
+**Status:** Accepted — approved for implementation
 
 ## Decision
 
-Design an **Ezy Engineering Capability / Orchestrator** as a thin, deterministic routing layer that selects the *minimum required capabilities* for a task and hands off to the host agent. It is **not** a new multi-agent runtime, not a replacement for Superpowers, and not a bundle that loads all engineering skills by default.
+Implement an **Ezy Engineering Capability / Orchestrator** as a thin, deterministic routing layer that selects the *minimum required capabilities* for a task and hands off to the host agent. It is **not** a new multi-agent runtime, not a replacement for Superpowers, and not a bundle that loads all engineering skills by default. Implementation is approved; code should be added to `packages/core` and wired into `ezy plan` / `ezy next` capability resolution.
 
 ## Context / problem
 
 Issue #93 asks for an orchestrator/meta-skill that routes: `task → classify → select capabilities → execute → verify → evidence → evaluate`. Ezy already has partial building blocks, but they are fragmented and mostly coding-skill oriented. The risk is duplicating Superpowers/host-agent behavior, growing a giant always-on skill bundle, or treating GitHub stars as trust.
 
-## Audit: current Ezy capability/skill discovery and routing (2026-12-03)
+## Audit: current Ezy capability/skill discovery and routing
 
 | Area | Current state | Gap relevant to R15 |
 |---|---|---|
@@ -32,9 +32,9 @@ Issue #93 asks for an orchestrator/meta-skill that routes: `task → classify �
 - Ezy classifies task, selects minimum capabilities, emits explainable routing decision and evidence expectations.
 - Host agent executes tools/code/skills. Superpowers may remain a contractor for supported coding workflows; Ezy routes *to* it, not *through* a duplicate workflow.
 
-### 2. Minimal capability registry (design target)
+### 2. Minimal capability registry
 
-A compact local registry entry (future schema; R16+ refines):
+A compact local registry entry:
 
 ```ts
 type CapabilityKind = "implementation" | "review" | "security" | "verification" | "specialist" | "guardrail";
@@ -113,23 +113,20 @@ Rules:
 
 ## Consequences
 
-- R16 can define the minimal registry schema/ADR from this design.
-- R17 can implement local deterministic loader/storage (no DB/service).
-- R18 must define trust/provenance before external contractor expansion.
-- R19 can add multi-contractor routing beyond Superpowers on stable contract.
+- Add minimal capability registry + deterministic router to `packages/core`.
+- Wire into `ezy plan` / `ezy next` capability resolution.
+- Multi-contractor routing beyond Superpowers can be added on stable contract.
 - Any future meta-skill file should be a thin router/spec, not a copied bundle of third-party skill instructions.
 
 ## Explicit non-goals
 
-- No code implementation in R15.
 - No new multi-agent framework/runtime.
 - No loading all skills/reviewers by default.
 - No automatic install/execution of external skills.
-- No autonomous self-improvement or self-modification.
 - No hosted telemetry/marketplace DB.
 - No duplication of Superpowers internal workflow or host-agent execution responsibilities.
 
-## Verification plan (future implementation)
+## Verification plan
 
 - Representative tasks route to correct minimum capabilities.
 - Simple tasks avoid review council/security review.
@@ -141,4 +138,4 @@ Rules:
 
 ## Approval gate
 
-R15 is **design only**. No implementation, no new runtime behavior, no external skill installs. Later slices (R16+) require their own approval/gates per workpath.
+Implementation approved by explicit user decision (2026-12-06). Proceed to code.

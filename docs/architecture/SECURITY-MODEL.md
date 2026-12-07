@@ -27,6 +27,17 @@ Shipped today:
 3. Require explicit approval  
 4. Install via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` into `.agents/skills`
 
+Trust/provenance enforcement (approved for implementation):
+
+- `trustTier=unknown` or `reviewState=rejected` => not auto-routed or auto-installed; explicit human approval required.
+- Routing/install output includes trust tier, review state, provenance, and why selected/skipped.
+
+Security reviewer install (R25 — approved, pending specific candidate):
+
+- Install external `security-reviewer` skill after inspection, pinning, and explicit human approval.
+- Read-only by default; active testing requires explicit authorization.
+- No catalog entry, README mention, or past conversation may be treated as approval to install.
+
 **Not shipped yet (deep verify):** full license/deps/scripts static analysis, Verified vs Unverified badges, trusted-auto allowlist. Bounded `ezy verify` outcome evidence exists, but it is not deep security verification.
 
 ## Risk levels

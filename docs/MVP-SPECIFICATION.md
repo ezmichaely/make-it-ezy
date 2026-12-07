@@ -116,13 +116,14 @@ Shipped:
 - `ezy brain enrich` prints instructions for maintaining the agent slice;
 - brain does not replace the brief or become an autonomous planner.
 
-## Brief clarification and decomposition (R12/R13 minimal slice)
+## Brief clarification and decomposition (R12/R13)
 
-Shipped (minimal):
+Approved for implementation:
 
-- `.ezy/brief.json` may include optional `productProfile` (R12) with `intent`, `projectMode`, `decisions[]` (`specified|detected|inferred|delegated|unresolved`), `assumptions[]`, `openQuestions[]`.
-- `.ezy/brief.json` may include optional `stages[]` (R13) with `id`, `title`, `objective`, `dependsOn[]`, `checkpoint`.
+- `.ezy/brief.json` includes optional `productProfile` (R12) with `intent`, `projectMode`, `decisions[]` (`specified|detected|inferred|delegated|unresolved`), `assumptions[]`, `openQuestions[]`.
+- `.ezy/brief.json` includes optional `stages[]` (R13) with `id`, `title`, `objective`, `dependsOn[]`, `checkpoint`.
 - `ezy plan` / `ezy next` surface profile/stages in report, prompt, and handoff output when present in the brief.
+- Prompt Master + Grill Me clarification layer runs before capability resolution when missing product/build decisions would materially change the outcome.
 - No mandatory questionnaire; no autonomous architecture choice; no autonomous multi-agent runtime.
 
 ## Broker workflow — first slice
@@ -133,6 +134,13 @@ Shipped:
 - `ezy next` can print ordered Workflow stages;
 - individual skills can fill selected stages;
 - uncovered work remains explicit as custom host-agent work.
+
+Approved for implementation:
+
+- Engineering Orchestrator: minimal capability registry + deterministic router selecting minimum required capabilities;
+- Multi-contractor routing beyond Superpowers and deep-research;
+- Trust/provenance enforcement: default deny for `unknown`/`rejected` trust tiers in routing and install;
+- Capability manifest provisioning execution (R20c/d): execution-profile snapshot, compatibility filter, provisioning actions (`link-local`, `install-skill`, `enable-tool`, `configure-provider`, `manual`) — host/user approval required, no auto-execute.
 
 Not shipped:
 
@@ -160,7 +168,11 @@ Current:
 - bounded `ezy verify` outcome-evidence slice shipped (local scripts/evidence; `PASS|FAIL|UNCERTAIN`; not autonomous repair);
 - requirement-specific evidence required for PASS when required acceptance criteria exist; tests/build are supporting evidence only;
 - local run records in `.ezy/verification/<runId>.json`;
-- full Phase 9 outcome verification work continues (deeper requirement-evidence contracts, broader verification where justified).
+- deeper verification where justified (requirement-evidence contracts, broader verification where justified).
+
+Approved for implementation:
+
+- Security reviewer install (R25): install external `security-reviewer` skill after inspection, pinning, and explicit human approval; read-only by default; active testing requires explicit authorization.
 
 ## Bounded `ezy verify` outcome evidence slice
 
@@ -177,7 +189,8 @@ Current:
 - `UNCERTAIN` when evidence is insufficient, no acceptance criteria are recorded, or required acceptance criteria lack requirement-specific verified evidence. `PASS` is not inferred from command completion alone; tests/build are supporting evidence only.
 - Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; invalid usage/brief/evidence 1/2 as applicable.
 - **Not** repository-workflow completion. `.ezy/workflow-completed.json`, `pnpm workflow:complete`, `pnpm workflow:check`, `pnpm check:ci` remain separate; `ezy verify` does not generate or validate `.ezy/workflow-completed.json`.
-- No autonomous repair, no `ImprovementProposal`, no `SharedEvidenceEvent` persistence, no hosted telemetry, no second verification model, no big metric system.
+- No autonomous repair, no hosted telemetry, no second verification model, no big metric system.
+- Local self-improvement (R11): improvement proposals and evidence aggregation are opt-in, human-gated, local-only for Home Ezy Node; no hosted telemetry, no network transfer, no autonomous self-modification without human review.
 
 ## `ezy compare`
 
@@ -191,13 +204,14 @@ Current:
 
 `ezy capability plan [--manifest <file>] [--catalog <file>] [--json]`
 
-Minimal R20c+d planning surface (local, no auto-execution):
+R20 capability discovery + project manifest + provisioning:
 
 - reads a capability manifest (default `.ezy/capabilities.json`) and validates schema;
 - resolves catalog metadata when available (explicit `--catalog` or default catalog);
 - returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
-- never installs, enables tools, configures providers, or runs provisioning actions.
+- provisioning actions (`link-local`, `install-skill`, `enable-tool`, `configure-provider`, `manual`) require explicit host/user approval;
+- never installs, enables tools, configures providers, or runs provisioning actions without explicit approval.
 
 ## `ezy verify export`
 
@@ -214,17 +228,14 @@ Shipped for repository maintenance:
 - tracked `.ezy/workflow-completed.json`;
 - `version: 1`, `task`, `workflowName`, ordered `workflow`, `status: "completed"`, `completedAt`, `branch`;
 - `pnpm workflow:complete --task "<task identity>"` (`scripts/workflow-complete.mjs`; `WORKFLOW_TASK`, `--repo`, current branch; refuses missing task/branch; writes only artifact; no inference; no Ezy);
-- `pnpm workflow:check` (`scripts/check-workflow-completion.mjs`);
-- `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`;
-- CI `workflow-completion` validates the artifact and matching branch context.
 
-This proves repository-workflow process completion, not `Phase 9` outcome verification, not `Ezy` execution, and not `.ezy/workflow-completed.json` being `ezy verify` output or `evaluateOutcome` evidence. `.ezy/workflow-completed.json` is generated by `pnpm workflow:complete`, not by `ezy verify` or `pnpm workflow:check`. `.ezy/brief.json`, `.ezy/brain.json`, `ezy next`, PR prose, and PR checkboxes do not substitute. `Ezy` remains decide/route; host executes; verification proves outcome separately. `pnpm workflow:complete` generates evidence after actual `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN`; final `pnpm check:ci` validates before commit; CI does not generate artifact and cannot prove unforgeable evidence.
+This proves repository-workflow process completion, not `Phase 9` outcome verification, not `Ezy` execution, and not `.ezy/workflow-completed.json` being `ezy verify` output or `evaluateOutcome` evidence. `.ezy/workflow-completed.json` is generated by `pnpm workflow:complete`, not by `ezy verify` or `pnpm workflow:check`. `.ezy/brief.json`, `.ezy/brain.json`, `ezy next`, PR prose, and PR checkboxes do not substitute. `Ezy` remains decide/route; host executes; verification proves outcome separately. `pnpm workflow:complete` generates evidence after actual `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN`.
 
 ## Lifecycle contracts
 
 `packages/core/src/lifecycle.ts` contains exported contracts for intent intake, skill evaluation, composition, outcome evaluation, evidence aggregation, and improvement proposals.
 
-These are **boundary contracts; not a controlling CLI pipeline**. `ezy verify` uses `evaluateOutcome`, but not the full lifecycle.
+These are **boundary contracts; not a controlling CLI pipeline**. `ezy verify` uses `evaluateOutcome`, but not the full lifecycle. Local self-improvement (improvement proposals, evidence aggregation) is opt-in, human-gated, local-only for Home Ezy Node; no hosted telemetry, no network transfer, no autonomous self-modification without human review.
 
 No CLI command currently uses the full lifecycle as a controlling pipeline. `ezy verify` uses the existing `evaluateOutcome` contract for a bounded verification slice; it does not wire autonomous improvement or the full lifecycle.
 
@@ -232,7 +243,9 @@ No CLI command currently uses the full lifecycle as a controlling pipeline. `ezy
 
 | Phase | Status |
 |---|---|
-| 9 — Outcome verification | Current (bounded `ezy verify` slice shipped; full outcome verification continues) |
-| 10 — Web UI | Later |
+| 9 — Outcome verification | Current (bounded `ezy verify` slice shipped; deeper verification approved for implementation) |
+| 10 — Web UI | Approved for implementation |
+| 11 — Capability Ecosystem | Approved for implementation (trust enforcement, provisioning execution, multi-contractor routing) |
+| 13 — Project Continuity | Approved for implementation (RAG/ECC/context systems, Project Brain strengthening) |
 
 Soft-C, trusted-auto, mandatory Superpowers/Graphify, and a giant marketplace remain outside the current MVP.

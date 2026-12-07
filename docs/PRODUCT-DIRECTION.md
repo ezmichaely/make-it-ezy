@@ -23,7 +23,19 @@ Today Ezy should:
 - preserve useful project knowledge;
 - help the user recover current state later.
 
-The current implementation should remain focused until the coding path is solid. The broader destination described below is intentionally not the current implementation scope.
+Approved for implementation (near-term):
+
+- Prompt Master + Grill Me clarification layer (bounded clarification before capability resolution);
+- Engineering Orchestrator: minimal capability registry + deterministic router;
+- Trust/provenance enforcement in routing and install;
+- Capability manifest provisioning execution (host approval required);
+- Security reviewer install — pending specific candidate identification;
+- Deeper Phase 9 outcome verification;
+- Web UI (Phase 10);
+- RAG/ECC/context systems for retrieval and context (Phase 13);
+- Local self-improvement (opt-in, human-gated, local-only for Home Ezy Node).
+
+The broader destination described below is intentionally not the current implementation scope until the coding path is solid.
 
 ## North-star workflow
 
@@ -68,7 +80,7 @@ When a useful capability already exists and is suitable for integration, Ezy sho
 
 This applies to skills, context systems, retrieval/RAG systems, MCP tools, evaluation systems, agent harnesses, model providers, routers, and domain-specific capabilities.
 
-Examples such as ECC or RAG are **integration candidates, not automatic dependencies**. Their presence in the ecosystem does not by itself justify adopting them.
+Examples such as ECC or RAG are **integration candidates**. Their presence in the ecosystem does not by itself justify adopting them, but RAG/ECC/context systems are approved for implementation as part of Project Continuity (Phase 13).
 
 The goal is not to own every piece. The goal is to make the pieces work together into a useful whole.
 
@@ -150,7 +162,7 @@ Potential host integrations include Codex, Claude Code, Cursor, OpenCode, Qwen C
 
 A mature Ezy control plane may select and coordinate multiple agents and providers based on task requirements, capability fit, quality, availability, cost, latency, and fallback rules.
 
-Provider routing and fallback are future capabilities. They should grow from real execution needs rather than becoming speculative infrastructure today.
+Provider routing and fallback are deferred until a UI exists (Phase 10+). They should grow from real execution needs rather than becoming speculative infrastructure today.
 
 ## Project Brain and persistent context
 
@@ -168,7 +180,7 @@ It should distinguish at least:
 - useful historical context;
 - session/task outcomes.
 
-A mature system may combine structured project state with retrieval/context systems such as RAG when that provides a real benefit.
+RAG/ECC/context systems are approved for implementation (Phase 13). A mature system may combine structured project state with retrieval/context systems such as RAG when that provides a real benefit.
 
 The Brain should help reconstruct project state. It should not silently turn historical notes, stale plans, or generated research into current instructions.
 
