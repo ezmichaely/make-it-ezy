@@ -100,7 +100,7 @@ Commands:
 Flags:
   --local-only   Skip remote network lookups (search/inspect/recommend/plan/next/install)
   --skip-remote  Skip remote checks (doctor)
-  --yes, -y      Approve install/update without interactive confirm
+  --yes, -y      Approve install/update without interactive confirm (verify: use --run/--no-run)
   --dry-run      Show update plan without changing anything
   --source       Explicit skills source (owner/repo)
   --brief        Use an agent-written brief (JSON) instead of heuristics
@@ -888,11 +888,17 @@ async function handleVerify(argv: string[]): Promise<number> {
     const resolvedEvidencePath = resolve(cwd, evidencePath);
     try {
       const raw = readJsonFile(resolvedEvidencePath);
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      const rec = asRecord(raw);
+      if (!rec) {
         process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- expected a JSON object\n`);
         return 2;
       }
-      evidence = raw as VerificationEvidenceInput; // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- raw is unknown
+      const errors = validateVerifyEvidence(rec, "evidence");
+      if (errors.length > 0) {
+        process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n${errors.map((e) => `- ${e}`).join("\n")}\n`);
+        return 2;
+      }
+      evidence = rec as VerificationEvidenceInput; // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- validated record
     } catch (err) {
       process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- ${err instanceof Error ? err.message : String(err)}\n`);
       return 2;
@@ -926,7 +932,8 @@ async function handleVerify(argv: string[]): Promise<number> {
   );
   const resolvedCostUsd = costUsd ?? asFiniteOrNull(evidenceTokenUsage?.costUsd);
 
-  const shouldRunScripts = !evidencePath && !noRun && (runScripts || yes || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
+  // --run means run scripts. --no-run means skip. --yes does NOT run scripts (keeps install/update meaning).
+  const shouldRunScripts = !evidencePath && !noRun && (runScripts || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
   const scriptRuns: {
     test: { found: boolean; ran: boolean; passed: boolean | null };
     build: { found: boolean; ran: boolean; passed: boolean | null };
@@ -1056,6 +1063,97 @@ async function handleVerify(argv: string[]): Promise<number> {
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string): string[] {
+  const errors: string[] = [];
+  const allowed = new Set([
+    "execution",
+    "testsPassed",
+    "buildPassed",
+    "checks",
+    "artifactProduced",
+    "unmetRequirements",
+    "timeBudgetMs",
+    "tokenUsage",
+    "verification",
+  ]);
+  for (const key of Object.keys(raw)) {
+    if (!allowed.has(key)) errors.push(`${pathLabel}.${key}: unknown field`);
+  }
+
+  const checkBoolOrNull = (key: string) => {
+    if (!(key in raw)) return;
+    const v = raw[key];
+    if (v !== null && typeof v !== "boolean") errors.push(`${pathLabel}.${key}: must be boolean or null`);
+  };
+  checkBoolOrNull("testsPassed");
+  checkBoolOrNull("buildPassed");
+
+  if ("artifactProduced" in raw && typeof raw.artifactProduced !== "boolean") {
+    errors.push(`${pathLabel}.artifactProduced: must be boolean`);
+  }
+  if ("execution" in raw && !["completed", "failed", "unknown"].includes(String(raw.execution))) {
+    errors.push(`${pathLabel}.execution: must be completed|failed|unknown`);
+  }
+  if ("unmetRequirements" in raw) {
+    if (!Array.isArray(raw.unmetRequirements) || raw.unmetRequirements.some((v) => typeof v !== "string")) {
+      errors.push(`${pathLabel}.unmetRequirements: must be string[]`);
+    }
+  }
+  if ("timeBudgetMs" in raw) {
+    const v = raw.timeBudgetMs;
+    if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) {
+      errors.push(`${pathLabel}.timeBudgetMs: must be non-negative number or null`);
+    }
+  }
+  if ("checks" in raw) {
+    if (!Array.isArray(raw.checks)) {
+      errors.push(`${pathLabel}.checks: must be array`);
+    } else {
+      raw.checks.forEach((c, i) => {
+        const r = asRecord(c);
+        if (!r) {
+          errors.push(`${pathLabel}.checks[${i}]: must be object`);
+          return;
+        }
+        const allowedCheck = new Set(["id", "passed", "requirementIds", "note"]);
+        for (const k of Object.keys(r)) if (!allowedCheck.has(k)) errors.push(`${pathLabel}.checks[${i}].${k}: unknown field`);
+        if (typeof r.id !== "string" || !r.id.trim()) errors.push(`${pathLabel}.checks[${i}].id: must be non-empty string`);
+        if (typeof r.passed !== "boolean") errors.push(`${pathLabel}.checks[${i}].passed: must be boolean`);
+        if ("requirementIds" in r && (!Array.isArray(r.requirementIds) || r.requirementIds.some((x) => typeof x !== "string"))) {
+          errors.push(`${pathLabel}.checks[${i}].requirementIds: must be string[]`);
+        }
+        if ("note" in r && typeof r.note !== "string") errors.push(`${pathLabel}.checks[${i}].note: must be string`);
+      });
+    }
+  }
+  if ("tokenUsage" in raw) {
+    const t = asRecord(raw.tokenUsage);
+    if (!t) {
+      errors.push(`${pathLabel}.tokenUsage: must be object`);
+    } else {
+      const allowedToken = new Set(["inputTokens", "outputTokens", "totalTokens", "costUsd"]);
+      for (const k of Object.keys(t)) if (!allowedToken.has(k)) errors.push(`${pathLabel}.tokenUsage.${k}: unknown field`);
+      for (const k of ["inputTokens", "outputTokens", "totalTokens", "costUsd"]) {
+        if (k in t) {
+          const v = t[k];
+          if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) {
+            errors.push(`${pathLabel}.tokenUsage.${k}: must be non-negative number or null`);
+          }
+        }
+      }
+    }
+  }
+  if ("verification" in raw) {
+    const nested = asRecord(raw.verification);
+    if (!nested) {
+      errors.push(`${pathLabel}.verification: must be object`);
+    } else {
+      errors.push(...validateVerifyEvidence(nested, `${pathLabel}.verification`));
+    }
+  }
+  return errors;
 }
 
 function handleVerifyExport(argv: string[]): number {

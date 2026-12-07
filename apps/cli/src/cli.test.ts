@@ -773,6 +773,41 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain("--session-id requires a value");
   });
 
+  it("verify --yes does not auto-run test/build scripts", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-verify-yes-"));
+    writeFileSync(
+      join(cwd, "package.json"),
+      JSON.stringify({
+        name: "verify-yes",
+        scripts: {
+          test: "node -e \"require('fs').writeFileSync('test-ran', '1')\"",
+          build: "node -e \"require('fs').writeFileSync('build-ran', '1')\"",
+        },
+      }),
+    );
+
+    const result = runEzy(["verify", "Check outcome", "--yes"], cwd);
+
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(existsSync(join(cwd, "test-ran"))).toBe(false);
+    expect(existsSync(join(cwd, "build-ran"))).toBe(false);
+  });
+
+  it("verify rejects evidence with unknown/invalid fields", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({ testsPassed: true, extraNope: true }),
+    );
+
+    const result = runEzy(["verify", "Outcome", "--evidence", "evidence.json"], cwd);
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("unknown field");
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);
