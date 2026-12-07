@@ -43,4 +43,4 @@ Issue #78 asks to improve recovery for interrupted sessions and provider limits,
 
 ## Approval gate
 
-**Explicit approval required before implementation.** If approved, implement only the minimal verify-run retry metadata slice. MD
+**Explicit approval required before implementation.** If approved, implement only the minimal verify-run retry metadata slice.

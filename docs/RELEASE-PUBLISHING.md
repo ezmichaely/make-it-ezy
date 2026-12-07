@@ -16,12 +16,12 @@ GitHub intentionally does not start a separate workflow for `release: published`
 
 If publishing fails, rerun the failed `publish` job from the GitHub Actions run for that Release Please execution. The job is gated on the release created in that same run, so it can retry without creating another release.
 
-Do not create a second release just to retry publishing.
+The publish steps check whether the exact version is already published before publishing. This makes reruns safer when one registry succeeded and another failed. Do not create a second release just to retry publishing.
 
 ## Required configuration
 
 - Repository secret `NPM_TOKEN`: npm automation token with publish rights for `make-it-ezy` (or configure npm trusted publishing/OIDC and remove the token).
-- `GITHUB_TOKEN` is provided automatically; the workflow needs `packages: write` for GitHub Packages (declared on the `publish` job).
+- `GITHUB_TOKEN` is provided automatically; the workflow needs `packages: write` for GitHub Packages (declared on the `publish` job) and configures the GitHub Packages npm registry before publish.
 - Package metadata: `apps/cli/package.json` name `make-it-ezy`, version must match the release tag.
 - GitHub Packages publishes under the scoped name `@ezmichaely/make-it-ezy`.
 
