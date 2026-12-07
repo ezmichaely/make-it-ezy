@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sanitizeText } from "./brief.js";
 import { parseSkillFrontmatter } from "./parse-skill-frontmatter.js";
@@ -63,7 +63,7 @@ export function loadCuratedSkills(query: string, catalogDir?: string | null): Sk
     }
 
     const fm = parseSkillFrontmatter(raw);
-    const fallbackName = skillDir.split("/").at(-1) ?? "skill";
+    const fallbackName = basename(skillDir) || "skill";
     const name = sanitizeText(fm.name ?? fallbackName);
     const description = sanitizeText(fm.description ?? "");
     const score = scoreSkillText(tokens, name, description);

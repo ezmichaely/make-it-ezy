@@ -117,7 +117,7 @@ pnpm ezy next "<outcome>" --local-only
 | Product direction | [`docs/PRODUCT-DIRECTION.md`](./docs/PRODUCT-DIRECTION.md) |
 | Current state | [`docs/STATUS.md`](./docs/STATUS.md) |
 | Builder skills | [`docs/BUILDER-SKILLS.md`](./docs/BUILDER-SKILLS.md) |
-| Current audit | [`docs/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`](./docs/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md) |
+| Current audit | [`docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`](./docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md) |
 | Audits/research | Read only when the current task specifically requires evidence; historical audits are in `docs/archive/audits/` |
 
 ## License

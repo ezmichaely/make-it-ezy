@@ -4,6 +4,7 @@ import { spawn as defaultSpawn, type SpawnOptions } from "node:child_process";
 import { findProjectRoot } from "./find-project-root.js";
 import { searchSkills } from "./search.js";
 import { isExactRemoteSkillMatch } from "./search-remote.js";
+import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
 import type { InstallPreview, InstallResult } from "./install-types.js";
 
 export type BuildInstallPreviewOptions = {
@@ -20,7 +21,6 @@ export type RunInstallOptions = {
   spawnImpl?: typeof defaultSpawn;
 };
 
-const SKILLS_INSTALLER_PACKAGE = "skills@1.9.1";
 
 function skillsDir(projectRoot: string): string {
   return join(projectRoot, ".agents", "skills");
@@ -30,6 +30,39 @@ export function isSkillInstalledLocally(skillName: string, cwd = process.cwd()):
   const root = findProjectRoot(cwd) ?? cwd;
   const dir = join(skillsDir(root), skillName);
   return existsSync(join(dir, "SKILL.md"));
+}
+
+const INSTALLER_ENV_ALLOW = new Set([
+  // basics
+  "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "LANG", "TZ", "TMPDIR", "TEMP", "TMP", "CI", "NO_COLOR", "FORCE_COLOR",
+  // Windows
+  "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT", "APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOMEDRIVE", "HOMEPATH",
+  "PROGRAMDATA", "PROGRAMFILES", "PROGRAMFILES(X86)", "OS", "NUMBER_OF_PROCESSORS", "PROCESSOR_ARCHITECTURE",
+  // network / TLS
+  "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "ALL_PROXY", "NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "SSL_CERT_DIR",
+  // GitHub access for private or rate-limited skill repos
+  "GITHUB_TOKEN", "GH_TOKEN",
+]);
+
+/**
+ * Environment for the third-party installer: an allowlist, so tokens such as
+ * NPM_TOKEN, cloud keys or API keys in the user's shell are not visible to it.
+ * GitHub tokens are kept because the installer clones skills from GitHub.
+ */
+export function installerEnv(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const out: NodeJS.ProcessEnv = {};
+  for (const [key, value] of Object.entries(env)) {
+    if (value === undefined) continue;
+    const upper = key.toUpperCase();
+    const allowed =
+      INSTALLER_ENV_ALLOW.has(upper) ||
+      upper.startsWith("LC_") ||
+      upper.startsWith("XDG_") ||
+      // npm settings (registry, cache, proxy), but never npm auth values
+      (upper.startsWith("NPM_CONFIG_") && !/AUTH|TOKEN|PASSWORD|_KEY/.test(upper));
+    if (allowed) out[key] = value;
+  }
+  return out;
 }
 
 export function validateInstallSkillName(name: string): string | null {
@@ -136,26 +169,34 @@ export async function buildInstallPreview(
       ...(options.localOnly ? { localOnly: true } : {}),
       ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
     });
-    const hit = report.hits.find((h) => isExactRemoteSkillMatch(h.name, name));
-    if (hit?.source) {
-      source = hit.source;
-      url = hit.url;
-      if (hit.sourceKind === "curated") {
-        matchedCurated = true;
-        notes.push("Matched curated catalog skill; available in repository catalog (no install needed).");
-      } else if (hit.sourceKind === "local" || hit.installedLocally) {
-        notes.push("Matched a local/catalog hit; source taken from search metadata.");
+    const exactMatches = report.hits.filter((h) => isExactRemoteSkillMatch(h.name, name) && h.source);
+    const uniqueSources = [...new Set(exactMatches.map((h) => h.source))];
+    if (uniqueSources.length > 1) {
+      notes.push(`Found multiple sources for "${name}": ${uniqueSources.join(", ")}. Pass --source owner/repo to choose.`);
+    } else {
+      const hit = exactMatches[0];
+      if (hit?.source) {
+        source = hit.source;
+        url = hit.url;
+        notes.push(`Selected source: ${source} (${hit.sourceKind}).`);
+        if (hit.sourceKind === "curated") {
+          matchedCurated = true;
+          notes.push("Matched curated catalog skill; available in repository catalog (no install needed).");
+        } else if (hit.sourceKind === "local" || hit.installedLocally) {
+          notes.push("Matched a local/catalog hit; source taken from search metadata.");
+        }
+      } else if (report.hits.length > 0) {
+        notes.push(
+          `Remote search returned no exact name match for "${name}"; pass --source owner/repo.`,
+        );
       }
-    } else if (report.hits.length > 0) {
-      notes.push(
-        `Remote search returned no exact name match for "${name}"; pass --source owner/repo.`,
-      );
     }
     if (report.remoteError) {
       notes.push(`Remote source lookup unavailable: ${report.remoteError}`);
     }
   } else {
     url = source.includes("/") ? `https://github.com/${source}` : null;
+    notes.push(`Using explicit source: ${source}.`);
   }
 
   if (matchedCurated) {
@@ -315,7 +356,7 @@ export async function runInstall(
   const cwd = options.cwd ?? preview.projectRoot;
   const spawnImpl = options.spawnImpl ?? defaultSpawn;
   const { command, args } = buildCommand(preview.source, preview.skillName);
-  const result = await runSpawn(command, args, { cwd, env: process.env }, spawnImpl);
+  const result = await runSpawn(command, args, { cwd, env: installerEnv(process.env) }, spawnImpl);
 
   if (result.code !== 0) {
     return {

@@ -20,6 +20,7 @@ import {
   formatBrainHuman,
   formatDoctor,
   formatHandoff,
+  formatHandoffPromptOnly,
   formatInspect,
   formatInstallPreview,
   formatInstallResult,
@@ -72,7 +73,7 @@ Usage:
   ezy brain refresh
   ezy brain enrich
   ezy plan "<outcome>" [--brief <path>] [--local-only]
-  ezy next "<outcome>" [--brief <path>] [--local-only]
+  ezy next "<outcome>" [--brief <path>] [--local-only] [--prompt-only]
   ezy install <skill> [--yes] [--source owner/repo] [--local-only]
   ezy install --plan "<outcome>" [--brief <path>] [--yes] [--local-only]
   ezy install --query "<topic>" [--yes] [--local-only]
@@ -94,13 +95,13 @@ Commands:
   brain refresh  Rewrite machine slice from analyze (preserves valid agent slice)
   brain enrich   Print instructions for the agent to maintain brain agent slice
   plan        Outcome + project → requirements + minimum skill set. Never installs/runs.
-  next        Paste-ready checklist + agent prompt (does not install/run).
+  next        Paste-ready checklist + agent prompt (does not install/run). --prompt-only: compact output for agents.
   install     Suggest-then-go install into .agents/skills (arrow-pick on TTY).
 
 Flags:
   --local-only   Skip remote network lookups (search/inspect/recommend/plan/next/install)
   --skip-remote  Skip remote checks (doctor)
-  --yes, -y      Approve install/update without interactive confirm
+  --yes, -y      Approve install/update without interactive confirm (verify: use --run/--no-run)
   --dry-run      Show update plan without changing anything
   --source       Explicit skills source (owner/repo)
   --brief        Use an agent-written brief (JSON) instead of heuristics
@@ -507,13 +508,12 @@ function handleCapability(argv: string[]): number {
   }
 
   let catalogEntries: ReturnType<typeof loadCapabilityCatalog>["entries"] | undefined;
-  // Load catalog: explicit path, else default project catalog, else none.
+  // Load catalog: explicit path, else project catalog, else bundled catalog.
   try {
     if (catalogPath) {
       catalogEntries = loadCapabilityCatalog(resolve(cwd, catalogPath)).entries;
     } else {
-      const root = findProjectRoot(cwd);
-      const def = root ? loadDefaultCapabilityCatalog(root) : null;
+      const def = loadDefaultCapabilityCatalog(findProjectRoot(cwd));
       catalogEntries = def?.entries;
     }
   } catch (err) {
@@ -647,6 +647,9 @@ function readJsonFile(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8")) as unknown;
 }
 
+/** A hung test/build script must not hang `ezy verify` forever. */
+const VERIFY_SCRIPT_TIMEOUT_MS = 15 * 60 * 1000;
+
 function runPackageScript(pm: string, script: string, projectRoot: string): boolean | null {
   let args: string[];
   if (pm === "npm") {
@@ -658,8 +661,18 @@ function runPackageScript(pm: string, script: string, projectRoot: string): bool
   } else {
     args = [script];
   }
-  const result = spawnSync(pm, args, { cwd: projectRoot, stdio: "ignore", shell: process.platform === "win32" });
-  if (result.error) return false;
+  // Script output goes to stderr so stdout stays clean for the verify record.
+  const result = spawnSync(pm, args, {
+    cwd: projectRoot,
+    stdio: ["ignore", 2, 2],
+    shell: process.platform === "win32",
+    timeout: VERIFY_SCRIPT_TIMEOUT_MS,
+  });
+  // null = the script never ran, timed out, or was killed; that is not a failed test.
+  if (result.error || result.status === null) {
+    process.stderr.write(`Could not run "${pm} ${args.join(" ")}": ${result.error?.message ?? "stopped by signal"}\n`);
+    return null;
+  }
   return result.status === 0;
 }
 
@@ -720,7 +733,6 @@ async function handleVerify(argv: string[]): Promise<number> {
   let evidencePath: string | undefined;
   let noRun = false;
   let runScripts = false;
-  let yes = false;
   let sessionId = process.env.EZY_SESSION_ID;
   const conditionRaw = process.env.EZY_BENCH_CONDITION?.trim();
   let condition = conditionRaw && conditionRaw.length > 0 ? conditionRaw : null;
@@ -762,7 +774,7 @@ async function handleVerify(argv: string[]): Promise<number> {
       continue;
     }
     if (a === "--yes" || a === "-y") {
-      yes = true;
+      // accepted so old commands keep working; does not run scripts
       continue;
     }
     if (a === "--session-id") {
@@ -888,11 +900,17 @@ async function handleVerify(argv: string[]): Promise<number> {
     const resolvedEvidencePath = resolve(cwd, evidencePath);
     try {
       const raw = readJsonFile(resolvedEvidencePath);
-      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+      const rec = asRecord(raw);
+      if (!rec) {
         process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- expected a JSON object\n`);
         return 2;
       }
-      evidence = raw as VerificationEvidenceInput; // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- raw is unknown
+      const errors = validateVerifyEvidence(rec, "evidence");
+      if (errors.length > 0) {
+        process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n${errors.map((e) => `- ${e}`).join("\n")}\n`);
+        return 2;
+      }
+      evidence = rec as VerificationEvidenceInput; // eslint-disable-line @typescript-eslint/no-unnecessary-type-assertion -- validated record
     } catch (err) {
       process.stderr.write(`Invalid evidence JSON: ${resolvedEvidencePath}\n- ${err instanceof Error ? err.message : String(err)}\n`);
       return 2;
@@ -926,7 +944,8 @@ async function handleVerify(argv: string[]): Promise<number> {
   );
   const resolvedCostUsd = costUsd ?? asFiniteOrNull(evidenceTokenUsage?.costUsd);
 
-  const shouldRunScripts = !evidencePath && !noRun && (runScripts || yes || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts? [y/N] ")));
+  // --run means run scripts. --no-run means skip. --yes does NOT run scripts (keeps install/update meaning).
+  const shouldRunScripts = !evidencePath && !noRun && (runScripts || (process.stdin.isTTY && await confirmYesNo("Run existing test/build scripts?")));
   const scriptRuns: {
     test: { found: boolean; ran: boolean; passed: boolean | null };
     build: { found: boolean; ran: boolean; passed: boolean | null };
@@ -947,16 +966,17 @@ async function handleVerify(argv: string[]): Promise<number> {
     scriptRuns.test.found = hasPackageScript(root, "test");
     if (scriptRuns.test.found) {
       testsPassed = runPackageScript(pm, "test", root);
-      scriptRuns.test.ran = true;
+      scriptRuns.test.ran = testsPassed !== null;
       scriptRuns.test.passed = testsPassed;
     }
     scriptRuns.build.found = hasPackageScript(root, "build");
     if (scriptRuns.build.found) {
       buildPassed = runPackageScript(pm, "build", root);
-      scriptRuns.build.ran = true;
+      scriptRuns.build.ran = buildPassed !== null;
       scriptRuns.build.passed = buildPassed;
     }
-    execution = testsPassed === false || buildPassed === false ? "failed" : "completed";
+    const couldNotRun = Object.values(scriptRuns).some((r) => r.found && !r.ran);
+    execution = testsPassed === false || buildPassed === false ? "failed" : couldNotRun ? "unknown" : "completed";
   }
 
   const requirements = (brief?.requirements ?? []).map((r) => ({
@@ -1056,6 +1076,105 @@ async function handleVerify(argv: string[]): Promise<number> {
 
 function asRecord(v: unknown): Record<string, unknown> | null {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
+}
+
+function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string, nested = false): string[] {
+  const errors: string[] = [];
+  const allowed = new Set([
+    "execution",
+    "testsPassed",
+    "buildPassed",
+    "checks",
+    "artifactProduced",
+    "unmetRequirements",
+    "timeBudgetMs",
+    "tokenUsage",
+    "verification",
+  ]);
+  // verify reads these at the top level only, so a nested copy would be silently ignored.
+  if (nested) {
+    allowed.delete("unmetRequirements");
+    allowed.delete("verification");
+  }
+  for (const key of Object.keys(raw)) {
+    if (!allowed.has(key)) errors.push(`${pathLabel}.${key}: unknown field`);
+  }
+
+  const checkBoolOrNull = (key: string) => {
+    if (!(key in raw)) return;
+    const v = raw[key];
+    if (v !== null && typeof v !== "boolean") errors.push(`${pathLabel}.${key}: must be boolean or null`);
+  };
+  checkBoolOrNull("testsPassed");
+  checkBoolOrNull("buildPassed");
+
+  if ("artifactProduced" in raw && typeof raw.artifactProduced !== "boolean") {
+    errors.push(`${pathLabel}.artifactProduced: must be boolean`);
+  }
+  if ("execution" in raw && !["completed", "failed", "unknown"].includes(raw.execution as string)) {
+    errors.push(`${pathLabel}.execution: must be completed|failed|unknown`);
+  }
+  if ("unmetRequirements" in raw) {
+    if (!Array.isArray(raw.unmetRequirements) || raw.unmetRequirements.some((v) => typeof v !== "string")) {
+      errors.push(`${pathLabel}.unmetRequirements: must be string[]`);
+    }
+  }
+  if ("timeBudgetMs" in raw) {
+    const v = raw.timeBudgetMs;
+    if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) {
+      errors.push(`${pathLabel}.timeBudgetMs: must be non-negative number or null`);
+    }
+  }
+  if ("checks" in raw) {
+    if (!Array.isArray(raw.checks)) {
+      errors.push(`${pathLabel}.checks: must be array`);
+    } else {
+      raw.checks.forEach((c, i) => {
+        const r = asRecord(c);
+        if (!r) {
+          errors.push(`${pathLabel}.checks[${i}]: must be object`);
+          return;
+        }
+        const allowedCheck = new Set(["id", "passed", "requirementIds", "note"]);
+        for (const k of Object.keys(r)) if (!allowedCheck.has(k)) errors.push(`${pathLabel}.checks[${i}].${k}: unknown field`);
+        if (typeof r.id !== "string" || !r.id.trim()) errors.push(`${pathLabel}.checks[${i}].id: must be non-empty string`);
+        if (typeof r.passed !== "boolean") errors.push(`${pathLabel}.checks[${i}].passed: must be boolean`);
+        if ("requirementIds" in r && (!Array.isArray(r.requirementIds) || r.requirementIds.some((x) => typeof x !== "string"))) {
+          errors.push(`${pathLabel}.checks[${i}].requirementIds: must be string[]`);
+        }
+        if ("note" in r && typeof r.note !== "string") errors.push(`${pathLabel}.checks[${i}].note: must be string`);
+      });
+    }
+  }
+  if ("tokenUsage" in raw) {
+    const t = asRecord(raw.tokenUsage);
+    if (!t) {
+      errors.push(`${pathLabel}.tokenUsage: must be object`);
+    } else {
+      const allowedToken = new Set(["inputTokens", "outputTokens", "totalTokens", "costUsd"]);
+      for (const k of Object.keys(t)) if (!allowedToken.has(k)) errors.push(`${pathLabel}.tokenUsage.${k}: unknown field`);
+      for (const k of ["inputTokens", "outputTokens", "totalTokens", "costUsd"]) {
+        if (k in t) {
+          const v = t[k];
+          if (v !== null && (typeof v !== "number" || !Number.isFinite(v) || v < 0)) {
+            errors.push(`${pathLabel}.tokenUsage.${k}: must be non-negative number or null`);
+          }
+        }
+      }
+    }
+  }
+  if ("verification" in raw) {
+    const inner = asRecord(raw.verification);
+    if (!inner) {
+      errors.push(`${pathLabel}.verification: must be object`);
+    } else {
+      errors.push(...validateVerifyEvidence(inner, `${pathLabel}.verification`, true));
+      for (const key of Object.keys(inner)) {
+        if (key in raw) errors.push(`${pathLabel}.${key}: set it at the top level or in verification, not both`);
+      }
+    }
+  }
+  return errors;
 }
 
 function handleVerifyExport(argv: string[]): number {
@@ -1390,9 +1509,16 @@ async function main(argv: string[]): Promise<number> {
       return 2;
     }
     const flags = new Set(rest.filter((a) => a.startsWith("--")));
+    const allowed = command === "next" ? ["--local-only", "--prompt-only"] : ["--local-only"];
+    const usage = `Usage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]${command === "next" ? " [--prompt-only]" : ""}\n`;
+    const unknown = [...flags].filter((f) => !allowed.includes(f));
+    if (unknown.length) {
+      process.stderr.write(`Unknown ${command} flag: ${unknown[0]}\n${usage}`);
+      return 2;
+    }
     const outcome = rest.filter((a) => !a.startsWith("--")).join(" ").trim();
     if (!outcome) {
-      process.stderr.write(`Usage: ezy ${command} "<outcome>" [--brief <path>] [--local-only]\n`);
+      process.stderr.write(usage);
       return 1;
     }
     let brief: Brief | undefined;
@@ -1412,7 +1538,8 @@ async function main(argv: string[]): Promise<number> {
     } else {
       const report = await buildHandoff(outcome, opts);
       report.notes.push(...briefNotes);
-      process.stdout.write(formatHandoff(report) + "\n");
+      const render = flags.has("--prompt-only") ? formatHandoffPromptOnly : formatHandoff;
+      process.stdout.write(render(report) + "\n");
     }
     return 0;
   }

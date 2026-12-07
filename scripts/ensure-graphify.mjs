@@ -38,11 +38,9 @@ export function ensureGraphify(run = spawnSync, log = console.log) {
   if (has("pipx", ["--version"])) attempts.push(["pipx", ["install", "graphifyy"]]);
   if (pip3) {
     attempts.push(["python3", ["-m", "pip", "install", "graphifyy"]]);
-    attempts.push(["python3", ["-m", "pip", "install", "graphifyy", "--break-system-packages"]]);
   }
   if (pip) {
     attempts.push(["python", ["-m", "pip", "install", "graphifyy"]]);
-    attempts.push(["python", ["-m", "pip", "install", "graphifyy", "--break-system-packages"]]);
   }
 
   for (const [cmd, args] of attempts) {

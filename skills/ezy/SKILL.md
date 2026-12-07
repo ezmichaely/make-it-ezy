@@ -32,12 +32,12 @@ Always run commands with **cwd = the project the user wants changed** (not the M
 1. **Clarify the outcome** in one short phrase if the user was vague.
 2. **Brief:** run `ezy brief "<outcome>"` (or the `node …/dist/index.js brief "…"` form). It prints the project summary, research instructions, the brief schema, and the next command. Research the outcome as instructed (classify the research type; research only what the decision needs; prefer primary sources and record each `source`; list exclusions with reasons), then write `.ezy/brief.json`. Trivial outcomes may skip this step; planning then falls back to heuristics and says so. The printed schema includes hard limits (max 200 chars per string, max 10 list items, etc.); if `ezy next`/`plan` reports `Invalid brief` and exits `2`, trim/correct `.ezy/brief.json` to those printed limits and re-run — Ezy does not auto-truncate or repair invalid briefs.
 3. **Handoff:**  
-   `ezy next "<outcome>" --brief .ezy/brief.json`  
-   (omit `--brief` if you skipped the brief). Use network unless the user asked for `--local-only`. If it exits 2, fix the brief at the reported paths and re-run.  
+   `ezy next "<outcome>" --brief .ezy/brief.json --prompt-only`  
+   (omit `--brief` if you skipped the brief; `--prompt-only` prints only basis, requirements, checklist and the prompt — drop it if you need the full report). Use network unless the user asked for `--local-only`. If it exits 2, fix the brief at the reported paths and re-run.  
    Planning is **project-aware** (uses the current project + outcome + brief; prefers a minimum skill set).
-4. **Show** Project / Requirements / Skills / **Workflow** (if present) / Checklist briefly to the user.
+4. **Show** Requirements / Skills / **Workflow** (if present) / Checklist briefly to the user (all are in the prompt-only output).
 5. **Install (gated):** If the checklist lists `ezy install …`, ask for approval, then run those install commands (include `--source` when the checklist provides it; add `--brief .ezy/brief.json` only to `ezy install --plan …` commands, if you used a brief). Do **not** pass `--yes` unless the user already approved non-interactive install.
-6. **Re-run** `ezy next "<outcome>" [--brief .ezy/brief.json]` (brief only if used) after installs if skills were missing before.
+6. **Re-run** `ezy next "<outcome>" [--brief .ezy/brief.json] --prompt-only` (brief only if used) after installs if skills were missing before.
 7. **Execute the Prompt / Workflow:**  
    - If the handoff includes a **Workflow** section, run stages **in order** (contractor → recommended skills → custom uncovered steps).  
    - For a **contractor** stage (e.g. Superpowers), follow that skill set’s **own** process under `.agents/skills/` — do not replace it with ad-hoc steps.  
@@ -53,7 +53,7 @@ Proceed even if there is no `package.json`. Skills install into cwd `.agents/ski
 
 ## Trust
 
-Popularity ≠ safety. External skills are untrusted until inspected. Offer `ezy inspect <name>` when risk is unclear. The brief is your output; Ezy validates its shape but does not verify your findings — cite sources. This skill does **not** claim deep verification. For bounded local outcome evidence, `ezy verify "<outcome>" [--brief .ezy/brief.json] [--evidence <path>] [--run|--no-run] [--yes]` can check brief acceptance criteria and write `.ezy/verification/<runId>.json`; it is not deep verification and not repository-workflow completion. `ezy update [--yes] [--dry-run]` updates `make-it-ezy` itself only with explicit approval (no silent third-party skill install). `ezy version` / `ezy --v` prints the installed `make-it-ezy` package version and provenance (mode, CLI path, project root when available).
+Popularity ≠ safety. External skills are untrusted until inspected. Offer `ezy inspect <name>` when risk is unclear. The brief is your output; Ezy validates its shape but does not verify your findings — cite sources. This skill does **not** claim deep verification. For bounded local outcome evidence, `ezy verify "<outcome>" [--brief .ezy/brief.json] [--evidence <path>] [--run|--no-run]` can check brief acceptance criteria and write `.ezy/verification/<runId>.json`; it is not deep verification. Only `--run` runs the project's test/build scripts (`--yes` does not), and `--run` alone never gives PASS: map evidence-file checks to criteria with `requirementIds` for that. `ezy update [--yes] [--dry-run]` updates `make-it-ezy` itself only with explicit approval (no silent third-party skill install). `ezy version` / `ezy --v` prints the installed `make-it-ezy` package version and provenance (mode, CLI path, project root when available).
 
 ## Examples
 

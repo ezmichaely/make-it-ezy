@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -130,7 +131,9 @@ export function compareVersions(a: string, b: string): number {
 }
 
 function readLatestVersion(): string | null {
+  // Run outside the project so a project's .npmrc cannot redirect the registry.
   const result = spawnSync(npmCommand(), ["view", PACKAGE_NAME, "version"], {
+    cwd: homedir(),
     encoding: "utf8",
     stdio: ["ignore", "pipe", "ignore"],
     shell: process.platform === "win32",
@@ -202,7 +205,8 @@ export function buildEzyUpdatePlan(options: {
   let command: EzyUpdateCommand | null = null;
   if (updateAvailable) {
     if (mode === "global") {
-      command = { command: npmCommand(), args: ["i", "-g", `${PACKAGE_NAME}@latest`], cwd };
+      // Global install runs from the home folder, not the project, so a project .npmrc cannot apply.
+      command = { command: npmCommand(), args: ["i", "-g", `${PACKAGE_NAME}@latest`], cwd: homedir() };
     } else if (mode === "local") {
       command = localUpdateCommand(options.packageManager ?? null, projectRoot ?? cwd);
     } else {

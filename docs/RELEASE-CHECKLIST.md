@@ -56,7 +56,7 @@ rm -rf "$tmp" "$prefix" "$work"
 
 ## Publish
 
-- [ ] Maintainer confirms npm auth, package ownership, and 2FA/publish policy (or configures npm trusted publishing/OIDC).
+- [ ] Maintainer confirms npm auth, package ownership, and 2FA/publish policy (npm trusted publishing/OIDC would also need `id-token: write` re-added to the publish job).
 - [ ] Release Please PR merged; `.github/workflows/release-please.yml` `publish` job runs after a release is created and publishes to npm + GitHub Packages. Do not publish manually unless that workflow is disabled.
 - [ ] After publish: `npm view make-it-ezy version` and fresh global install smoke.
 

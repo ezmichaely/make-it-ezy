@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { resolveCuratedCatalogDir } from "./load-curated-skills.js";
 import { STOPWORDS, tokenizeQuery } from "./score-skill.js";
 import type {
   CapabilityCatalogEntryV1,
@@ -151,17 +152,29 @@ function normTokens(values: string[]): Set<string> {
   return out;
 }
 
-export function resolveDefaultCapabilityCatalogPath(projectRoot: string): string | null {
-  const candidate = join(projectRoot, "catalog", "capabilities.v1.json");
-  return existsSync(candidate) ? candidate : null;
+/**
+ * Default capability catalog: a project's own `catalog/capabilities.v1.json` wins;
+ * otherwise the catalog bundled with make-it-ezy (same lookup as curated skills).
+ */
+export function resolveDefaultCapabilityCatalogPath(projectRoot: string | null): string | null {
+  if (projectRoot) {
+    const candidate = join(projectRoot, "catalog", "capabilities.v1.json");
+    if (existsSync(candidate)) return candidate;
+  }
+  const bundledDir = resolveCuratedCatalogDir();
+  if (!bundledDir) return null;
+  const bundled = join(bundledDir, "capabilities.v1.json");
+  return existsSync(bundled) ? bundled : null;
 }
 
-export function loadDefaultCapabilityCatalog(projectRoot: string): CapabilityCatalogV1 | null {
+export function loadDefaultCapabilityCatalog(projectRoot: string | null): CapabilityCatalogV1 | null {
   const path = resolveDefaultCapabilityCatalogPath(projectRoot);
   if (!path) return null;
   try {
     return loadCapabilityCatalog(path);
-  } catch {
+  } catch (err) {
+    // stderr only, so --json output stays clean and `plan` keeps working.
+    console.error(`Warning: ignoring broken capability catalog ${path}: ${err instanceof Error ? err.message : String(err)}`);
     return null;
   }
 }

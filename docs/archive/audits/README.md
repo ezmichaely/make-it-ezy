@@ -2,7 +2,7 @@
 
 > **Status:** historical diagnostic evidence only. Not authority, not a work order.
 >
-> **Canonical current audit:** [`docs/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`](../../audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md)
+> **Canonical current audit:** [`docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`](../../audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md). The DeepSeek audit below was archived here on 2026-12-08: [`FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`](./FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md)
 >
 > This single file replaces the individual archived audit files that previously lived in this
 > folder. Their full original text is preserved in git history.
@@ -160,7 +160,7 @@ current handoff as historical audit evidence.
 
 - **Removed on 2026-11-27:** the 7 individual audit files above. Full text remains in git history.
 - **Also removed earlier:** `convo-qwen3-span-notes.md` (generated artifact; broken source refs).
-- **Kept active:** [`docs/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`](../../audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md) — the only current audit.
+- **Was kept active until 2026-12-08:** [`FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`](./FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md); now archived here and superseded by `docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`.
 - **Execution authority:** none in docs; current work comes from explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR. Audits are evidence, not work orders.
 
 ## Reading rule

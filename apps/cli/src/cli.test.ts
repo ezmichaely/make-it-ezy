@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 const cliEntry = join(repoRoot, "apps/cli/src/index.ts");
 const tsx = join(repoRoot, "node_modules/tsx/dist/cli.mjs");
+const cliPackageVersion = (JSON.parse(readFileSync(join(repoRoot, "apps/cli/package.json"), "utf8")) as { version: string }).version;
 
 function fixtureWithSkill(skillName = "ponytail"): string {
   const root = mkdtempSync(join(tmpdir(), "ezy-cli-"));
@@ -70,6 +71,17 @@ describe("ezy CLI", () => {
     expect(result.stdout).toContain("Checklist");
     expect(result.stdout).toContain("Prompt");
     expect(result.stdout).not.toMatch(/skills were executed|executed the skill/i);
+  });
+
+  it("prints compact next output with --prompt-only", () => {
+    const cwd = fixtureWithSkill();
+    const result = runEzy(["next", "Build a SaaS dashboard", "--local-only", "--prompt-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Checklist");
+    expect(result.stdout).toContain("Prompt");
+    expect(result.stdout).not.toContain("Make It Ezy — next");
+    const plan = runEzy(["plan", "Build a SaaS dashboard", "--prompt-only"], cwd);
+    expect(plan.status).toBe(2);
   });
 
   it("requires a next outcome", () => {
@@ -194,8 +206,17 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain("--bogus");
   });
 
+  it("rejects unknown plan and next flags instead of silently ignoring them", () => {
+    const cwd = fixtureWithSkill("ponytail");
+    for (const command of ["plan", "next"]) {
+      const result = runEzy([command, "build a page", "--local-onyl"], cwd);
+      expect(result.status).toBe(2);
+      expect(result.stderr).toContain(`Unknown ${command} flag: --local-onyl`);
+    }
+  });
+
   it("runs doctor", () => {
-    const result = runEzy(["doctor"]);
+    const result = runEzy(["doctor", "--skip-remote"]);
     expect(result.status).toBe(0);
     expect(result.stdout).toContain("Node.js");
     expect(result.stdout).toContain("Status:");
@@ -327,7 +348,7 @@ describe("ezy CLI", () => {
       const result = runEzy(args, repoRoot);
       expect(result.status).toBe(0);
       const lines = result.stdout.trim().split(/\r?\n/);
-      expect(lines[0]).toBe("make-it-ezy@0.1.7");
+      expect(lines[0]).toBe(`make-it-ezy@${cliPackageVersion}`);
       expect(result.stdout).toContain("mode:");
       expect(result.stdout).toContain("cli:");
     }
@@ -771,6 +792,72 @@ describe("ezy CLI", () => {
     const result = runEzy(["verify", "Do thing", "--session-id", "--no-run"], cwd);
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("--session-id requires a value");
+  });
+
+  it("verify --yes does not auto-run test/build scripts", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-verify-yes-"));
+    writeFileSync(
+      join(cwd, "package.json"),
+      JSON.stringify({
+        name: "verify-yes",
+        scripts: {
+          test: "node -e \"require('fs').writeFileSync('test-ran', '1')\"",
+          build: "node -e \"require('fs').writeFileSync('build-ran', '1')\"",
+        },
+      }),
+    );
+
+    const result = runEzy(["verify", "Check outcome", "--yes"], cwd);
+
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(existsSync(join(cwd, "test-ran"))).toBe(false);
+    expect(existsSync(join(cwd, "build-ran"))).toBe(false);
+  });
+
+  it("verify rejects evidence with unknown/invalid fields", () => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(
+      join(cwd, "evidence.json"),
+      JSON.stringify({ testsPassed: true, extraNope: true }),
+    );
+
+    const result = runEzy(["verify", "Outcome", "--evidence", "evidence.json"], cwd);
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid evidence JSON");
+    expect(result.stderr).toContain("unknown field");
+  });
+
+  it.each([
+    [{ verification: { unmetRequirements: ["login"] } }, "unknown field"],
+    [{ verification: { verification: { execution: "failed" } } }, "unknown field"],
+    [{ testsPassed: true, verification: { testsPassed: false } }, "not both"],
+    [{ execution: ["failed"] }, "completed|failed|unknown"],
+  ])("verify rejects evidence it would otherwise ignore: %j", (evidence, message) => {
+    const cwd = fixtureWithSkill();
+    writeFileSync(join(cwd, "evidence.json"), JSON.stringify(evidence));
+
+    const result = runEzy(["verify", "Outcome", "--evidence", "evidence.json"], cwd);
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain(message);
+  });
+
+  it("verify --run reports UNCERTAIN, not FAIL, when scripts cannot start", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-verify-norun-"));
+    writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "x", scripts: { test: "node -e 0" } }));
+
+    // Empty PATH: the package manager cannot be found. Windows goes through a shell, so skip there.
+    if (process.platform === "win32") return;
+    const result = spawnSync(process.execPath, [tsx, cliEntry, "verify", "Outcome", "--run"], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, PATH: "" },
+    });
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Could not run");
   });
 
   it("rejects unknown commands", () => {

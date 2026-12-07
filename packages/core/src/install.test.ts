@@ -165,6 +165,27 @@ describe("install", () => {
     );
   });
 
+  it("does not guess when multiple exact matches have different sources", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("taste", {
+      cwd: root,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({
+            skills: [
+              { name: "taste", source: "alice/skills", installs: 100 },
+              { name: "taste", source: "bob/skills", installs: 200 },
+            ],
+          }),
+          { status: 200 },
+        ),
+    });
+    expect(preview.source).toBe("(unresolved)");
+    expect(preview.notes.join("\n")).toContain("Found multiple sources for \"taste\"");
+    expect(preview.notes.join("\n")).toContain("alice/skills");
+    expect(preview.notes.join("\n")).toContain("bob/skills");
+  });
+
   it("treats case-insensitive exact remote name match as exact", async () => {
     const root = fixtureEmpty();
     const preview = await buildInstallPreview("Taste", {
@@ -232,5 +253,32 @@ describe("install", () => {
     expect(preview.command).toContain(
       "npx --yes skills@1.9.1 add anthropics/skills --skill frontend-design",
     );
+  });
+});
+
+describe("installerEnv", () => {
+  it("keeps what the installer needs and drops other secrets", async () => {
+    const { installerEnv } = await import("./install.js");
+    const env = installerEnv({
+      PATH: "/bin",
+      HOME: "/home/u",
+      LC_ALL: "C",
+      HTTPS_PROXY: "http://proxy",
+      GITHUB_TOKEN: "gh",
+      npm_config_registry: "https://registry.npmjs.org",
+      npm_config__authToken: "npm-secret",
+      NPM_TOKEN: "npm-secret",
+      AWS_SECRET_ACCESS_KEY: "aws",
+      OPENAI_API_KEY: "key",
+      VERCEL_OIDC_TOKEN: "oidc",
+    });
+    expect(env).toEqual({
+      PATH: "/bin",
+      HOME: "/home/u",
+      LC_ALL: "C",
+      HTTPS_PROXY: "http://proxy",
+      GITHUB_TOKEN: "gh",
+      npm_config_registry: "https://registry.npmjs.org",
+    });
   });
 });

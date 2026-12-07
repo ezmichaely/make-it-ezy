@@ -20,7 +20,7 @@ The publish steps check whether the exact version is already published before pu
 
 ## Required configuration
 
-- Repository secret `NPM_TOKEN`: npm automation token with publish rights for `make-it-ezy` (or configure npm trusted publishing/OIDC and remove the token).
+- Repository secret `NPM_TOKEN`: npm automation token with publish rights for `make-it-ezy` (npm trusted publishing/OIDC is not configured: the publish job has no `id-token: write`; add it back if you switch to OIDC and remove the token).
 - `GITHUB_TOKEN` is provided automatically; the workflow needs `packages: write` for GitHub Packages (declared on the `publish` job) and configures the GitHub Packages npm registry before publish.
 - Package metadata: `apps/cli/package.json` name `make-it-ezy`, version must match the release tag.
 - GitHub Packages publishes under the scoped name `@ezmichaely/make-it-ezy`.

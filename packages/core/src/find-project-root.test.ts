@@ -36,4 +36,35 @@ describe("findProjectRoot", () => {
     writeFileSync(join(nested, "package.json"), "{}");
     expect(findProjectRoot(nested)).toBe(root);
   });
+
+  it("never picks the home folder because of a global ~/.agents/skills", () => {
+    const home = tempDir();
+    mkdirSync(join(home, ".agents", "skills"), { recursive: true });
+    writeFileSync(join(home, "package.json"), "{}");
+    const project = join(home, "code", "app");
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, "package.json"), "{}");
+    expect(findProjectRoot(project, { homeDir: home })).toBe(project);
+
+    const bare = join(home, "scratch");
+    mkdirSync(bare, { recursive: true });
+    expect(findProjectRoot(bare, { homeDir: home })).toBeNull();
+  });
+
+  it("still allows the home folder itself as the start directory", () => {
+    const home = tempDir();
+    mkdirSync(join(home, ".agents", "skills"), { recursive: true });
+    expect(findProjectRoot(home, { homeDir: home })).toBe(home);
+  });
+
+  it("does not walk above the git repository root", () => {
+    const outer = tempDir();
+    mkdirSync(join(outer, ".agents", "skills"), { recursive: true });
+    const repo = join(outer, "repo");
+    mkdirSync(join(repo, ".git"), { recursive: true });
+    writeFileSync(join(repo, "package.json"), "{}");
+    const nested = join(repo, "src");
+    mkdirSync(nested, { recursive: true });
+    expect(findProjectRoot(nested, { homeDir: join(outer, "elsewhere") })).toBe(repo);
+  });
 });

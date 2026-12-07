@@ -6,8 +6,6 @@
 
 ## Before / Now
 
-<!-- Human-facing context; machine-readable completion evidence is .ezy/workflow-completed.json, not this prose. -->
-
 - Before:
 - Now:
 
@@ -36,7 +34,6 @@
 ## Verification
 
 - [ ] `pnpm check:ci`
-- [ ] `pnpm workflow:check` (`.ezy/workflow-completed.json`; human checkbox is not proof)
 - [ ] Relevant tests added/updated
 - [ ] Manual smoke test completed (if applicable)
 - [ ] Documentation synchronized with the document that owns the changed claim

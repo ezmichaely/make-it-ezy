@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildEzyUpdatePlan, compareVersions, formatVersion } from "./update.js";
@@ -53,6 +53,7 @@ describe("ezy update/version", () => {
     expect(plan.updateAvailable).toBe(true);
     expect(plan.mode).toBe("global");
     expect(plan.command?.args).toEqual(["i", "-g", "make-it-ezy@latest"]);
+    expect(plan.command?.cwd).toBe(homedir());
   });
 
   it("does not update when latest cannot be checked", () => {

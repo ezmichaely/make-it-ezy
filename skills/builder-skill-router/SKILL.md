@@ -53,7 +53,7 @@ Pick the **smallest set** that covers the task:
 - Read `docs/STATUS.md`, `docs/ROADMAP.md`, `docs/MVP-SPECIFICATION.md`, `docs/HOW-IT-WORKS.md` as required by AGENTS.
 - Keep `Ezy decides. The host agent executes.` intact.
 - One R#/task = one PR/branch as applicable; do not mix unrelated work.
-- After repo changes: `pnpm workflow:complete --task "..."`, then `pnpm check:ci`, then push/create PR when task is complete.
+- After repo changes: `pnpm check:ci`, then push/create PR when task is complete.
 
 ## Output
 

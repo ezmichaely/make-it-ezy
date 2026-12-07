@@ -28,19 +28,27 @@ Available commands:
 - `plan`
 - `next`
 - `install`
+- `capability plan`
+- `verify export`
+
+Exit codes: `0` success; `1` failure, unknown command, or missing required argument (and `FAIL` from `verify`); `2` invalid flag, missing flag value, or invalid input file (and `UNCERTAIN` from `verify`). `plan` and `next` reject unknown flags with exit 2 instead of ignoring them, so a typo such as `--local-onyl` cannot silently trigger network lookups.
 
 ### Network and local-only behavior
 
 | Command | Default network behavior | `--local-only` / `--skip-remote` |
 |---|---|---|
-| `analyze`, `brief`, `brain`, `verify`, `compare` | Local only (except `verify` runs local test/build scripts unless `--evidence`/`--no-run`; no remote discovery). `compare` diffs two local run records. | n/a |
+| `analyze`, `brief`, `brain`, `verify`, `compare` | Local only (no remote discovery). `verify` runs the project's own test/build scripts only with `--run` or an interactive yes. `compare` diffs two local run records. | n/a |
 | `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default | `--skip-remote` skips remote checks (no network) |
 | `search`, `recommend`, `plan`, `next` | Queries skills.sh + GitHub when available, plus the repo-owned curated pool (`catalog/`) and local project/skills | `--local-only` skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata via skills.sh by default when available | `--local-only` skips remote metadata lookup |
-| `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; installs via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` after preview + approval | `--local-only` skips remote source lookup; approved install still runs |
+| `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; installs via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` after preview + approval. If the name matches skills from more than one source, install stops and asks for `--source owner/repo`. The installer child gets an environment allowlist: `PATH`, `HOME`, locale, temp, proxy/TLS, non-secret npm config, and `GITHUB_TOKEN`/`GH_TOKEN`; other secrets (e.g. `NPM_TOKEN`, cloud keys) are not passed | `--local-only` skips remote source lookup; approved install still runs |
 | `update` | Checks current `make-it-ezy` version against `npm view make-it-ezy version`; no update if latest cannot be checked; updates `make-it-ezy` only after `--yes` or TTY confirm | `--dry-run` prints plan without updating; no `--local-only`; offline/no npm means no changes |
 
 Network is the default for discovery/source resolution. `--local-only` keeps lookups local; it does not silently install or execute skills.
+
+Remote search results are cached in `.ezy/search-cache.json` for 7 days. Expired entries, or entries dated more than a day in the future, are ignored; cached names, sources and descriptions are sanitized before use.
+
+Project root detection walks up from the current folder but stops at the git root or at your home folder; the home folder is never chosen as the project root just because `~/.agents/skills` exists.
 
 ## Distribution
 
@@ -58,7 +66,7 @@ The npm package is self-contained for runtime use. `@make-it-ezy/core` remains a
 `ezy update [--yes] [--dry-run]`
 
 - Checks current `make-it-ezy` version from package metadata.
-- Checks latest `make-it-ezy` version from `npm view make-it-ezy version`.
+- Checks latest `make-it-ezy` version from `npm view make-it-ezy version`. `npm view` and the global install run from your home folder, so a project's `.npmrc` cannot redirect the update to another registry.
 - Detects `global`, `local`, or source `workspace` mode.
 - `global`: `npm i -g make-it-ezy@latest`.
 - `local`: uses detected package manager (`npm` / `pnpm` / `yarn` / `bun`) to update `make-it-ezy@latest` in project.
@@ -79,7 +87,7 @@ Shipped:
 
 - gated `install`;
 - `install --plan` / `install --query`;
-- `next` handoff;
+- `next` handoff; `next --prompt-only` prints only the basis, requirements, checklist and the fenced prompt (compact output for agents);
 - `skills/ezy` adapter.
 
 Ezy does not silently install or execute external skills.
@@ -129,7 +137,7 @@ Shipped (minimal):
 
 Shipped:
 
-- supported coding briefs may recommend Superpowers as a contractor;
+- supported coding briefs may recommend a built-in contractor: Superpowers (coding workflow) or deep-research (research tasks); routing respects the contractor trust tier;
 - `ezy next` can print ordered Workflow stages;
 - individual skills can fill selected stages;
 - uncovered work remains explicit as custom host-agent work.
@@ -167,16 +175,16 @@ Current:
 `ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
 
 - Loads acceptance criteria from `.ezy/brief.json` or `--brief`; `.ezy/brief.json` is optional validated intake.
-- `--run` or `--yes` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery.
-- Default is safe: without `--run`/`--yes`, scripts are not run unless confirmed interactively; `--no-run` makes the skip explicit.
-- `--evidence <path>` reads local JSON evidence (`execution`, `testsPassed`, `buildPassed`, `checks`, `artifactProduced`, `unmetRequirements`, optional nested `verification`) and skips running test/build. Each check may include `requirementIds: string[]` mapping it to acceptance criterion IDs; unmapped passing checks are supporting evidence only and do not satisfy required criteria. Optional local metrics fields may also be provided via evidence (`timeBudgetMs`, `tokenUsage.inputTokens/outputTokens/totalTokens/costUsd`, top-level or nested in `verification`).
+- `--run` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery. Script output goes to stderr; each script has a 15-minute timeout. A script that cannot start, times out or is killed is recorded as not run (`execution: unknown`, so `UNCERTAIN`), not as a failed test.
+- Default is safe: without `--run`, scripts are not run unless confirmed interactively; `--no-run` makes the skip explicit. `--yes` is still accepted but does **not** run scripts (it keeps its install/update meaning).
+- `--run` alone never gives `PASS` when the brief has required acceptance criteria: passing tests/build are supporting evidence only. To reach `PASS`, pass an `--evidence` file whose checks map to the criteria with `requirementIds`.
+- `--evidence <path>` reads local JSON evidence (`execution`, `testsPassed`, `buildPassed`, `checks`, `artifactProduced`, `unmetRequirements`, optional nested `verification`) and skips running test/build. Each check may include `requirementIds: string[]` mapping it to acceptance criterion IDs; unmapped passing checks are supporting evidence only and do not satisfy required criteria. The evidence file is strictly validated: unknown fields, `passed` that is not a boolean, `requirementIds` that is not `string[]`, or a bad `execution` value are rejected with a list of errors and exit 2. Optional local metrics fields may also be provided via evidence (`timeBudgetMs`, `tokenUsage.inputTokens/outputTokens/totalTokens/costUsd`, top-level or nested in `verification`).
 - `--no-run` skips running test/build.
 - Optional local budgeting flags record metrics when available: `--time-budget-ms`, `--token-input`, `--token-output`, `--total-tokens`, `--cost-usd`. Flags override evidence values when both are provided.
 - Reuses `packages/core/src/lifecycle.ts` `evaluateOutcome` via `evaluateVerification`; outputs `PASS|FAIL|UNCERTAIN`, `reasons`, `unmetRequirements`, `evidence`, `nextAction`, human-readable reasons in JSON, and machine-readable JSON.
 - Writes a small local run record to `.ezy/verification/<runId>.json` with `runId`, `sessionId`, `attempt`, `previousRunId`, `retryReason`, `interrupted`, `cliVersion`, `originalIntent`, `projectRoot`, `cwd`, `condition` (`--condition` or `EZY_BENCH_CONDITION`), `git` attribution (`branch`, `commit`, `dirty`, `headMessage`, `changedFiles`, capped), `acceptanceCriteria`, verification inputs, `scriptRuns`, `packageManager`, `scriptRunRoot`, outcome, timestamps, `durationMs`, `timeBudgetMs`, `tokenUsage` (`inputTokens/outputTokens/totalTokens/costUsd`, null when unavailable), `source` (`evidence-file`, `existing-tests-and-build`, or `no-run`), and evidence/brief paths.
 - `UNCERTAIN` when evidence is insufficient, no acceptance criteria are recorded, or required acceptance criteria lack requirement-specific verified evidence. `PASS` is not inferred from command completion alone; tests/build are supporting evidence only.
-- Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; invalid usage/brief/evidence 1/2 as applicable.
-- **Not** repository-workflow completion. `.ezy/workflow-completed.json`, `pnpm workflow:complete`, `pnpm workflow:check`, `pnpm check:ci` remain separate; `ezy verify` does not generate or validate `.ezy/workflow-completed.json`.
+- Exit codes: `PASS` 0; `FAIL` 1; `UNCERTAIN` 2; missing outcome 1; invalid flag, brief or evidence file 2.
 - No autonomous repair, no `ImprovementProposal`, no `SharedEvidenceEvent` persistence, no hosted telemetry, no second verification model, no big metric system.
 
 ## `ezy compare`
@@ -194,7 +202,7 @@ Current:
 Minimal R20c+d planning surface (local, no auto-execution):
 
 - reads a capability manifest (default `.ezy/capabilities.json`) and validates schema;
-- resolves catalog metadata when available (explicit `--catalog` or default catalog);
+- resolves catalog metadata when available: explicit `--catalog`, else the project's `catalog/capabilities.v1.json`, else the catalog bundled with make-it-ezy. A broken catalog prints a warning to stderr instead of being silently ignored;
 - returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
@@ -206,19 +214,6 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - Reads local verification run records from `.ezy/verification/*.json` (or `--dir`) and writes a deterministic JSON export file.
 - Records are sorted by `startedAt`, then `runId`; export includes `schemaVersion: 1`, `kind: "ezy.verify.metrics-export"`, `sourceDir`, `recordCount`, and `records`.
 - Local-only; no network; no hosted telemetry.
-
-## Repository workflow completion evidence
-
-Shipped for repository maintenance:
-
-- tracked `.ezy/workflow-completed.json`;
-- `version: 1`, `task`, `workflowName`, ordered `workflow`, `status: "completed"`, `completedAt`, `branch`, `headCommit`;
-- `pnpm workflow:complete --task "<task identity>"` (`scripts/workflow-complete.mjs`; `WORKFLOW_TASK`, `--repo`, current branch; refuses missing task/branch; writes only artifact; no inference; no Ezy);
-- `pnpm workflow:check` (`scripts/check-workflow-completion.mjs`);
-- `pnpm check:ci` runs `pnpm check` + `pnpm audit --prod --audit-level=high` + `pnpm workflow:check`;
-- CI `workflow-completion` validates the artifact and matching branch context.
-
-This proves repository-workflow process completion, not `Phase 9` outcome verification, not `Ezy` execution, and not `.ezy/workflow-completed.json` being `ezy verify` output or `evaluateOutcome` evidence. `.ezy/workflow-completed.json` is generated by `pnpm workflow:complete`, not by `ezy verify` or `pnpm workflow:check`. `.ezy/brief.json`, `.ezy/brain.json`, `ezy next`, PR prose, and PR checkboxes do not substitute. `Ezy` remains decide/route; host executes; verification proves outcome separately. `pnpm workflow:complete` generates evidence after actual `READ → VERIFY → CLASSIFY → PLAN → CHANGE → TEST → SYNC_DOCS → VERIFY_AGAIN`; final `pnpm check:ci` validates before commit; CI does not generate artifact and cannot prove unforgeable evidence.
 
 ## Lifecycle contracts
 

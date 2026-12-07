@@ -1,5 +1,7 @@
 # Make It Ezy — Canonical Repository Audit (Current)
 
+> **HISTORICAL (archived 2026-12-08).** Superseded by `docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`. Phase and status claims below are from 2026-11-27 and are not current.
+
 > **Canonical active audit. Diagnostic evidence only — not a work order, not product authority.**
 > This file consolidates the verified current state. Historical audits are archived under `docs/archive/audits/`.
 > **2026-11-28 reconciliation (Task 016):** 001–015 completed/merged; sections 6 and 9 updated.

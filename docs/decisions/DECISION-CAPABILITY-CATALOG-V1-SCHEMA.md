@@ -95,6 +95,7 @@ All other fields are optional in V1 and may be omitted when unknown. Unknown mus
 - Local deterministic files (JSON/JSONC/YAML) in-repo or generated local index; R17 decides exact location.
 - No remote DB, no hosted marketplace, no auto-refresh that executes untrusted code.
 - Catalog entries must be small; full skill instructions remain in skill sources, loaded only when selected.
+- As implemented (R17, updated 2026-12-08): the catalog file is `catalog/capabilities.v1.json`. Lookup order is `--catalog`, then the project's own copy, then the copy bundled with the installed package; a catalog that fails to load prints a warning to stderr.
 
 ## Trust and safety rules
 

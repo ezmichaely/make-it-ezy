@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { sanitizeText } from "./brief.js";
 import type { SkillHit } from "./search-types.js";
 
 /**
@@ -10,6 +11,8 @@ import type { SkillHit } from "./search-types.js";
  * and only written when a source succeeds; `--local-only` never touches it.
  */
 const MAX_QUERIES = 50;
+/** Cached remote hits older than this are ignored (a stale or planted cache must not live forever). */
+export const SEARCH_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type CachedSourceHits = {
   at: string;
@@ -49,7 +52,13 @@ function sanitizeCachedHits(value: unknown): CachedSourceHits | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) return null;
   const entry = value as Partial<CachedSourceHits>;
   if (typeof entry.at !== "string" || !Array.isArray(entry.hits)) return null;
-  const hits = entry.hits.filter(isValidHit);
+  // Cached text is untrusted file content: clean it like any other external text.
+  const hits = entry.hits.filter(isValidHit).map((hit) => ({
+    ...hit,
+    name: sanitizeText(hit.name),
+    source: sanitizeText(hit.source),
+    ...(typeof hit.description === "string" ? { description: sanitizeText(hit.description) } : {}),
+  }));
   return { at: entry.at, hits };
 }
 
@@ -119,11 +128,20 @@ export function rememberHits(cache: SearchCache, query: string, source: string, 
   prune(cache);
 }
 
-/** Cached hits for a query+source, if any. */
-export function cachedHits(cache: SearchCache, query: string, source: string): CachedSourceHits | null {
+/** Cached hits for a query+source, if any and not older than SEARCH_CACHE_TTL_MS. */
+export function cachedHits(
+  cache: SearchCache,
+  query: string,
+  source: string,
+  now: number = Date.now(),
+): CachedSourceHits | null {
   const entry = cache.queries[normalizeQuery(query)];
   const cached = entry?.sources[source];
-  return cached && Array.isArray(cached.hits) ? cached : null;
+  if (!cached || !Array.isArray(cached.hits)) return null;
+  const at = Date.parse(cached.at);
+  // Unparseable, expired, or future-dated (more than a day ahead) entries are ignored.
+  if (Number.isNaN(at) || now - at > SEARCH_CACHE_TTL_MS || at - now > 24 * 60 * 60 * 1000) return null;
+  return cached;
 }
 
 /** Persist the cache best-effort — cache IO must never break search. */

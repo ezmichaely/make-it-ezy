@@ -11,6 +11,7 @@ type SkillsLock = {
     {
       source?: string;
       skillPath?: string;
+      [key: string]: string | undefined;
     }
   >;
 };
@@ -20,11 +21,29 @@ export function loadSkillsLock(projectRoot: string): SkillsLock {
   if (!existsSync(path)) {
     return {};
   }
+  let parsed: unknown;
   try {
-    return JSON.parse(readFileSync(path, "utf8")) as SkillsLock;
+    parsed = JSON.parse(readFileSync(path, "utf8"));
   } catch {
     return {};
   }
+  return normalizeSkillsLock(parsed);
+}
+
+/** Keep only well-formed entries; a hostile or broken lock file must not crash callers. */
+function normalizeSkillsLock(raw: unknown): SkillsLock {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+  const skillsRaw = (raw as { skills?: unknown }).skills;
+  if (!skillsRaw || typeof skillsRaw !== "object" || Array.isArray(skillsRaw)) return {};
+  const skills: NonNullable<SkillsLock["skills"]> = {};
+  for (const [name, entry] of Object.entries(skillsRaw as Record<string, unknown>)) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    // Keep only string fields (source, skillPath, computedHash, installMode, ...).
+    skills[name] = Object.fromEntries(
+      Object.entries(entry as Record<string, unknown>).filter(([, v]) => typeof v === "string"),
+    ) as Record<string, string>;
+  }
+  return { skills };
 }
 
 export function loadLocalSkills(projectRoot: string, query: string): SkillHit[] {
