@@ -659,7 +659,11 @@ function runPackageScript(pm: string, script: string, projectRoot: string): bool
     args = [script];
   }
   const result = spawnSync(pm, args, { cwd: projectRoot, stdio: "ignore", shell: process.platform === "win32" });
-  if (result.error) return false;
+  // null = the script never ran or was killed; that is not a failed test.
+  if (result.error || result.status === null) {
+    process.stderr.write(`Could not run "${pm} ${args.join(" ")}": ${result.error?.message ?? "stopped by signal"}\n`);
+    return null;
+  }
   return result.status === 0;
 }
 
@@ -953,16 +957,17 @@ async function handleVerify(argv: string[]): Promise<number> {
     scriptRuns.test.found = hasPackageScript(root, "test");
     if (scriptRuns.test.found) {
       testsPassed = runPackageScript(pm, "test", root);
-      scriptRuns.test.ran = true;
+      scriptRuns.test.ran = testsPassed !== null;
       scriptRuns.test.passed = testsPassed;
     }
     scriptRuns.build.found = hasPackageScript(root, "build");
     if (scriptRuns.build.found) {
       buildPassed = runPackageScript(pm, "build", root);
-      scriptRuns.build.ran = true;
+      scriptRuns.build.ran = buildPassed !== null;
       scriptRuns.build.passed = buildPassed;
     }
-    execution = testsPassed === false || buildPassed === false ? "failed" : "completed";
+    const couldNotRun = Object.values(scriptRuns).some((r) => r.found && !r.ran);
+    execution = testsPassed === false || buildPassed === false ? "failed" : couldNotRun ? "unknown" : "completed";
   }
 
   const requirements = (brief?.requirements ?? []).map((r) => ({

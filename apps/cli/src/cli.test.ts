@@ -823,6 +823,22 @@ describe("ezy CLI", () => {
     expect(result.stderr).toContain(message);
   });
 
+  it("verify --run reports UNCERTAIN, not FAIL, when scripts cannot start", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-verify-norun-"));
+    writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "x", scripts: { test: "node -e 0" } }));
+
+    // Empty PATH: the package manager cannot be found. Windows goes through a shell, so skip there.
+    if (process.platform === "win32") return;
+    const result = spawnSync(process.execPath, [tsx, cliEntry, "verify", "Outcome", "--run"], {
+      cwd,
+      encoding: "utf8",
+      env: { ...process.env, PATH: "" },
+    });
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Could not run");
+  });
+
   it("rejects unknown commands", () => {
     const result = runEzy(["swarm"]);
     expect(result.status).toBe(1);

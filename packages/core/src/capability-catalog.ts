@@ -161,7 +161,9 @@ export function loadDefaultCapabilityCatalog(projectRoot: string): CapabilityCat
   if (!path) return null;
   try {
     return loadCapabilityCatalog(path);
-  } catch {
+  } catch (err) {
+    // stderr only, so --json output stays clean and `plan` keeps working.
+    console.error(`Warning: ignoring broken capability catalog ${path}: ${err instanceof Error ? err.message : String(err)}`);
     return null;
   }
 }

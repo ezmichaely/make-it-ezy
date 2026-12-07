@@ -54,7 +54,7 @@ if (needsInstall() && canMigrateFromRepo()) {
   cpSync(repoLock, globalLock);
   console.log(`Migrated builder skills to ${globalSkills}`);
 } else if (needsInstall()) {
-  const result = spawnSync("npx", ["skills", "install", "-y"], {
+  const result = spawnSync("npx", ["--yes", "skills@1.9.1", "install", "-y"], {
     cwd: globalRoot,
     stdio: "inherit",
   });
