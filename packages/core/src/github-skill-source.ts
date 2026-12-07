@@ -34,7 +34,7 @@ type RepoRef = { owner: string; repo: string };
 
 type FetchOutcome =
   | { kind: "ok"; body: string }
-  | { kind: "http"; status: number; error: string }
+  | { kind: "http"; status: number; error: string; rateLimitExhausted?: boolean }
   | { kind: "network"; error: string };
 
 function errText(err: unknown): string {
@@ -89,7 +89,10 @@ function isSkillMdPath(path: string): boolean {
 }
 
 function failureResult(source: string, outcome: Exclude<FetchOutcome, { kind: "ok" }>): SourceResult {
-  const state = outcome.kind === "http" ? sourceStateFromHttp(outcome.status) : "unavailable";
+  const state =
+    outcome.kind === "http"
+      ? sourceStateFromHttp(outcome.status, { rateLimitExhausted: outcome.rateLimitExhausted === true })
+      : "unavailable";
   return { source, state, hits: [], error: outcome.error };
 }
 
@@ -129,7 +132,13 @@ async function requestRaw(
       return { kind: "network", error: errText(err) };
     }
     if (!res.ok) {
-      return { kind: "http", status: res.status, error: `GitHub HTTP ${res.status}` };
+      const exhausted = res.headers.get("x-ratelimit-remaining") === "0";
+      return {
+        kind: "http",
+        status: res.status,
+        error: exhausted ? `GitHub rate limit reached (HTTP ${res.status})` : `GitHub HTTP ${res.status}`,
+        ...(exhausted ? { rateLimitExhausted: true } : {}),
+      };
     }
     try {
       return { kind: "ok", body: await res.text() };

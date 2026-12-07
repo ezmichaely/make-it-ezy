@@ -116,3 +116,77 @@ describe("install --plan planning", () => {
     }
   });
 });
+
+describe("install flags and review gate", () => {
+  const previewFor = (source: string) => ({
+    skillName: "alpha-skill",
+    source,
+    destination: "/tmp/p/.agents/skills/alpha-skill",
+    projectRoot: "/tmp/p",
+    alreadyInstalled: false,
+    command: `npx skills add ${source} --skill alpha-skill`,
+    commandArgs: [],
+    riskNotes: [],
+    notes: [],
+    url: null,
+  });
+
+  async function run(argv: string[]) {
+    const out: string[] = [];
+    const err: string[] = [];
+    const stdout = vi.spyOn(process.stdout, "write").mockImplementation((c) => (out.push(String(c)), true));
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((c) => (err.push(String(c)), true));
+    try {
+      const code = await handleInstall(argv);
+      return { code, stdout: out.join(""), stderr: err.join("") };
+    } finally {
+      stdout.mockRestore();
+      stderr.mockRestore();
+    }
+  }
+
+  it("does not take the next flag as a missing value (exit 2)", async () => {
+    const r = await run(["--plan", "--yes"]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("--plan requires a value");
+    expect(planOutcomeSpy).not.toHaveBeenCalled();
+  });
+
+  it("rejects --source with no value (exit 2)", async () => {
+    const r = await run(["alpha-skill", "--source"]);
+    expect(r.code).toBe(2);
+    expect(r.stderr).toContain("--source requires a value");
+  });
+
+  it("refuses --yes for an unreviewed source", async () => {
+    buildInstallPreviewSpy.mockResolvedValue(previewFor("someone/random-skills"));
+    const r = await run(["alpha-skill", "--source", "someone/random-skills", "--yes"]);
+    expect(r.code).toBe(1);
+    expect(r.stdout).toContain("Not reviewed");
+    expect(r.stderr).toContain("--allow-unreviewed");
+    expect(runInstallSpy).not.toHaveBeenCalled();
+  });
+
+  it("installs an unreviewed source only with --allow-unreviewed", async () => {
+    buildInstallPreviewSpy.mockResolvedValue(previewFor("someone/random-skills"));
+    runInstallSpy.mockResolvedValue({ ok: false, stdout: "", stderr: "", error: "x" });
+    await run(["alpha-skill", "--source", "someone/random-skills", "--yes", "--allow-unreviewed"]);
+    expect(runInstallSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not gate a reviewed catalog source", async () => {
+    buildInstallPreviewSpy.mockResolvedValue(previewFor("obra/superpowers"));
+    runInstallSpy.mockResolvedValue({ ok: false, stdout: "", stderr: "", error: "x" });
+    const r = await run(["alpha-skill", "--source", "obra/superpowers", "--yes"]);
+    expect(r.stdout).not.toContain("Not reviewed");
+    expect(runInstallSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("says on stderr when it is going online, and stays quiet with --local-only", async () => {
+    planOutcomeSpy.mockResolvedValue({ ...minimalPlan, recommended: [] });
+    const online = await run(["--plan", "x"]);
+    expect(online.stderr).toContain("use --local-only to stay offline");
+    const offline = await run(["--plan", "x", "--local-only"]);
+    expect(offline.stderr).not.toContain("stay offline");
+  });
+});

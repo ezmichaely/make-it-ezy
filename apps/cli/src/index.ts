@@ -41,6 +41,7 @@ import {
   loadCapabilityManifest,
   loadCapabilityCatalog,
   loadDefaultCapabilityCatalog,
+  sanitizeText,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
@@ -74,7 +75,7 @@ Usage:
   ezy brain enrich
   ezy plan "<outcome>" [--brief <path>] [--local-only]
   ezy next "<outcome>" [--brief <path>] [--local-only] [--prompt-only]
-  ezy install <skill> [--yes] [--source owner/repo] [--local-only]
+  ezy install <skill> [--yes] [--allow-unreviewed] [--source owner/repo] [--local-only]
   ezy install --plan "<outcome>" [--brief <path>] [--yes] [--local-only]
   ezy install --query "<topic>" [--yes] [--local-only]
 
@@ -158,6 +159,7 @@ type InstallArgs = {
   brief?: Brief;
   briefNotes?: string[];
   yes: boolean;
+  allowUnreviewed?: boolean;
   source?: string;
   plan?: string;
   query?: string;
@@ -171,6 +173,7 @@ type ParseInstallArgsResult =
 
 function parseInstallArgs(args: string[]): ParseInstallArgsResult {
   let yes = false;
+  let allowUnreviewed = false;
   let localOnly = false;
   let source: string | undefined;
   let plan: string | undefined;
@@ -190,28 +193,21 @@ function parseInstallArgs(args: string[]): ParseInstallArgsResult {
       localOnly = true;
       continue;
     }
-    if (a === "--source") {
-      source = args[++i];
+    if (a === "--allow-unreviewed") {
+      allowUnreviewed = true;
       continue;
     }
-    if (a.startsWith("--source=")) {
-      source = a.slice("--source=".length);
-      continue;
-    }
-    if (a === "--plan") {
-      plan = args[++i];
-      continue;
-    }
-    if (a.startsWith("--plan=")) {
-      plan = a.slice("--plan=".length);
-      continue;
-    }
-    if (a === "--query") {
-      query = args[++i];
-      continue;
-    }
-    if (a.startsWith("--query=")) {
-      query = a.slice("--query=".length);
+    const valued = ["--source", "--plan", "--query"] as const;
+    const flag = valued.find((f) => a === f || a.startsWith(`${f}=`));
+    if (flag) {
+      // A flag that takes a value must get one; never swallow the next flag as its value.
+      const value = a === flag ? args[++i] : a.slice(flag.length + 1);
+      if (!value?.trim() || value.startsWith("--")) {
+        return { ok: false, error: `${flag} requires a value` };
+      }
+      if (flag === "--source") source = value;
+      else if (flag === "--plan") plan = value;
+      else query = value;
       continue;
     }
     if (a.startsWith("--")) {
@@ -224,6 +220,7 @@ function parseInstallArgs(args: string[]): ParseInstallArgsResult {
     ok: true,
     args: {
       yes,
+      ...(allowUnreviewed ? { allowUnreviewed: true } : {}),
       ...(localOnly ? { localOnly: true } : {}),
       ...(source ? { source } : {}),
       ...(plan ? { plan } : {}),
@@ -249,7 +246,7 @@ async function resolveInstallTarget(parsed: InstallArgs): Promise<{
 
   if (!parsed.plan && !parsed.query) {
     process.stderr.write(
-      'Usage: ezy install <skill> [--yes] [--source owner/repo] [--local-only]\n' +
+      'Usage: ezy install <skill> [--yes] [--allow-unreviewed] [--source owner/repo] [--local-only]\n' +
         '   or: ezy install --plan "<outcome>" [--brief <path>] [--yes] [--local-only]\n' +
         '   or: ezy install --query "<topic>" [--yes] [--local-only]\n',
     );
@@ -377,7 +374,7 @@ export async function handleInstall(argv: string[]): Promise<number> {
   const parsedResult = parseInstallArgs(rest);
   if (!parsedResult.ok) {
     process.stderr.write(parsedResult.error + "\n");
-    return 1;
+    return 2;
   }
   const parsed = parsedResult.args;
   if (briefPath !== undefined) {
@@ -386,6 +383,7 @@ export async function handleInstall(argv: string[]): Promise<number> {
     parsed.brief = loaded.brief;
     parsed.briefNotes = loaded.notes;
   }
+  if (!parsed.source || parsed.plan || parsed.query) noteOnline(parsed.localOnly === true);
   const target = await resolveInstallTarget(parsed);
   if (target.code !== 0 || !target.skillName) {
     return target.code || 1;
@@ -423,10 +421,22 @@ export async function handleInstall(argv: string[]): Promise<number> {
     return 1;
   }
 
+  const reviewed = isReviewedInstallSource(preview.source, preview.projectRoot);
+  if (!reviewed) {
+    process.stdout.write(
+      `Not reviewed: ${preview.source} is not a reviewed entry in the Make It Ezy catalog. ` +
+        `Inspect it first (ezy inspect ${preview.skillName}).\n`,
+    );
+    if (parsed.yes && !parsed.allowUnreviewed) {
+      process.stderr.write("Refusing --yes for an unreviewed skill. Add --allow-unreviewed to install it anyway.\n");
+      return 1;
+    }
+  }
+
   let approved = parsed.yes;
   if (!approved) {
     if (process.stdin.isTTY) {
-      approved = await confirmYesNo("Install this skill?");
+      approved = await confirmYesNo(reviewed ? "Install this skill?" : "Install this UNREVIEWED skill?");
     } else {
       process.stderr.write("Pass --yes to install (non-interactive).\n");
       return 1;
@@ -449,6 +459,23 @@ export async function handleInstall(argv: string[]): Promise<number> {
   return result.ok ? 0 : 1;
 }
 
+
+/** Say on stderr (stdout stays parseable) when a command is about to use the network. */
+function noteOnline(localOnly: boolean): void {
+  if (!localOnly) process.stderr.write("Searching skills.sh and GitHub (use --local-only to stay offline).\n");
+}
+
+/** True when the install source is a reviewed or approved, non-unknown catalog entry. */
+function isReviewedInstallSource(source: string, projectRoot: string | null): boolean {
+  const catalog = loadDefaultCapabilityCatalog(projectRoot);
+  if (!catalog) return false;
+  return catalog.entries.some(
+    (e) =>
+      e.source === source &&
+      e.trustTier !== "unknown" &&
+      (e.reviewState === "reviewed" || e.reviewState === "approved"),
+  );
+}
 
 function handleCapability(argv: string[]): number {
   const sub = argv[0];
@@ -535,14 +562,14 @@ function handleCapability(argv: string[]): number {
   for (const n of plan.notes) lines.push(`- ${n}`);
   lines.push("");
   for (const a of plan.actions) {
-    lines.push(`- ${a.capabilityId} [${a.scope}/${a.status}]`);
+    lines.push(`- ${sanitizeText(a.capabilityId)} [${a.scope}/${a.status}]`);
     lines.push(`  action: ${a.actionKind}`);
     lines.push(`  disposition: ${a.policy.disposition} (risk=${a.policy.risk}, approval=${a.policy.requiresApproval ? "required" : "not-required"}, autoRun=false)`);
-    if (a.source) lines.push(`  source: ${a.source}`);
-    if (a.installRef) lines.push(`  ref: ${a.installRef}`);
-    if (a.command) lines.push(`  command (plan only): ${a.command}`);
-    lines.push(`  note: ${a.note}`);
-    for (const r of a.policy.reasons) lines.push(`  policy: ${r}`);
+    if (a.source) lines.push(`  source: ${sanitizeText(a.source)}`);
+    if (a.installRef) lines.push(`  ref: ${sanitizeText(a.installRef)}`);
+    if (a.command) lines.push(`  command (plan only): ${sanitizeText(a.command)}`);
+    lines.push(`  note: ${sanitizeText(a.note)}`);
+    for (const r of a.policy.reasons) lines.push(`  policy: ${sanitizeText(r)}`);
   }
   process.stdout.write(lines.join("\n") + "\n");
   return 0;
@@ -1405,6 +1432,7 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write("Usage: ezy search <query> [--local-only]\n");
       return 1;
     }
+    noteOnline(flags.includes("--local-only"));
     const report = await searchSkills(query, {
       localOnly: flags.includes("--local-only"),
     });
@@ -1425,6 +1453,7 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write("Usage: ezy inspect <skill> [--local-only]\n");
       return 1;
     }
+    noteOnline(flags.includes("--local-only"));
     const report = await inspectSkill(name, {
       skipRemote: flags.includes("--local-only"),
     });
@@ -1445,6 +1474,7 @@ async function main(argv: string[]): Promise<number> {
       process.stderr.write("Usage: ezy recommend <query> [--local-only]\n");
       return 1;
     }
+    noteOnline(flags.includes("--local-only"));
     const report = await recommendSkills(query, {
       localOnly: flags.includes("--local-only"),
     });
@@ -1530,6 +1560,7 @@ async function main(argv: string[]): Promise<number> {
       briefNotes = loaded.notes;
     }
     const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}) };
+    noteOnline(opts.localOnly);
     if (command === "plan") {
       const report = await planOutcome(outcome, opts);
       if (briefPath !== undefined) report.briefPath = briefPath;

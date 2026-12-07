@@ -36,7 +36,7 @@ Always run commands with **cwd = the project the user wants changed** (not the M
    (omit `--brief` if you skipped the brief; `--prompt-only` prints only basis, requirements, checklist and the prompt — drop it if you need the full report). Use network unless the user asked for `--local-only`. If it exits 2, fix the brief at the reported paths and re-run.  
    Planning is **project-aware** (uses the current project + outcome + brief; prefers a minimum skill set).
 4. **Show** Requirements / Skills / **Workflow** (if present) / Checklist briefly to the user (all are in the prompt-only output).
-5. **Install (gated):** If the checklist lists `ezy install …`, ask for approval, then run those install commands (include `--source` when the checklist provides it; add `--brief .ezy/brief.json` only to `ezy install --plan …` commands, if you used a brief). Do **not** pass `--yes` unless the user already approved non-interactive install.
+5. **Install (gated):** If the checklist lists `ezy install …`, ask for approval, then run those install commands (include `--source` when the checklist provides it; add `--brief .ezy/brief.json` only to `ezy install --plan …` commands, if you used a brief). Do **not** pass `--yes` unless the user already approved non-interactive install. If install prints **Not reviewed**, tell the user; pass `--allow-unreviewed` only after they explicitly accept installing an unreviewed skill.
 6. **Re-run** `ezy next "<outcome>" [--brief .ezy/brief.json] --prompt-only` (brief only if used) after installs if skills were missing before.
 7. **Execute the Prompt / Workflow:**  
    - If the handoff includes a **Workflow** section, run stages **in order** (contractor → recommended skills → custom uncovered steps).  

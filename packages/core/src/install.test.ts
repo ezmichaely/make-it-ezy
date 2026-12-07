@@ -80,6 +80,8 @@ describe("install", () => {
       ee.stdout = new EventEmitter();
       ee.stderr = new EventEmitter();
       queueMicrotask(() => {
+        mkdirSync(preview.destination, { recursive: true });
+        writeFileSync(join(preview.destination, "SKILL.md"), "# taste\n");
         ee.stdout.emit("data", "ok");
         ee.emit("close", 0);
       });
@@ -281,4 +283,61 @@ describe("installerEnv", () => {
       npm_config_registry: "https://registry.npmjs.org",
     });
   });
+
+  function fakeChild(onStart: (ee: FakeChild) => void) {
+    return vi.fn(() => {
+      const ee = new EventEmitter() as FakeChild;
+      ee.stdout = new EventEmitter();
+      ee.stderr = new EventEmitter();
+      ee.kill = vi.fn();
+      queueMicrotask(() => {
+        onStart(ee);
+      });
+      return ee;
+    }) as unknown as typeof import("node:child_process").spawn;
+  }
+
+  it("fails when the installer exits 0 but no SKILL.md landed", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("taste", { cwd: root, source: "Leonxlnx/taste-skill" });
+    const result = await runInstall(preview, {
+      cwd: root,
+      spawnImpl: fakeChild((ee) => ee.emit("close", 0)),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/no SKILL\.md/);
+  });
+
+  it("stops the installer after the timeout", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("taste", { cwd: root, source: "Leonxlnx/taste-skill" });
+    let child: FakeChild | undefined;
+    const result = await runInstall(preview, {
+      cwd: root,
+      timeoutMs: 20,
+      spawnImpl: fakeChild((ee) => {
+        child = ee;
+      }),
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/timed out/);
+    expect(child?.kill).toHaveBeenCalled();
+  });
+
+  it("caps installer output", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("taste", { cwd: root, source: "Leonxlnx/taste-skill" });
+    const result = await runInstall(preview, {
+      cwd: root,
+      maxOutputBytes: 10,
+      spawnImpl: fakeChild((ee) => {
+        ee.stdout.emit("data", "x".repeat(50));
+        ee.stdout.emit("data", "y".repeat(50));
+        ee.emit("close", 1);
+      }),
+    });
+    expect(result.stdout).toBe(`${"x".repeat(10)}\n[output truncated]`);
+  });
 });
+
+type FakeChild = EventEmitter & { stdout: EventEmitter; stderr: EventEmitter; kill: ReturnType<typeof vi.fn> };
