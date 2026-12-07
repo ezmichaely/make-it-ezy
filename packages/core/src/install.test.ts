@@ -329,14 +329,30 @@ describe("installerEnv", () => {
     const preview = await buildInstallPreview("taste", { cwd: root, source: "Leonxlnx/taste-skill" });
     const result = await runInstall(preview, {
       cwd: root,
-      maxOutputBytes: 10,
+      maxOutputBytes: 40,
       spawnImpl: fakeChild((ee) => {
         ee.stdout.emit("data", "x".repeat(50));
         ee.stdout.emit("data", "y".repeat(50));
         ee.emit("close", 1);
       }),
     });
-    expect(result.stdout).toBe(`${"x".repeat(10)}\n[output truncated]`);
+    expect(result.stdout).toBe(`${"x".repeat(21)}\n[output truncated]`);
+    expect(Buffer.byteLength(result.stdout)).toBeLessThanOrEqual(40);
+  });
+
+  it("caps multibyte installer output by bytes, marker included", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("taste", { cwd: root, source: "Leonxlnx/taste-skill" });
+    const result = await runInstall(preview, {
+      cwd: root,
+      maxOutputBytes: 64,
+      spawnImpl: fakeChild((ee) => {
+        ee.stderr.emit("data", Buffer.from("\u00e9".repeat(100)));
+        ee.emit("close", 1);
+      }),
+    });
+    expect(result.stderr.endsWith("[output truncated]")).toBe(true);
+    expect(Buffer.byteLength(result.stderr.replace(/\uFFFD/g, ""))).toBeLessThanOrEqual(64);
   });
 });
 

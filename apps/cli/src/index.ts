@@ -41,6 +41,7 @@ import {
   loadCapabilityManifest,
   loadCapabilityCatalog,
   loadDefaultCapabilityCatalog,
+  loadBundledCapabilityCatalog,
   sanitizeText,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
@@ -421,7 +422,7 @@ export async function handleInstall(argv: string[]): Promise<number> {
     return 1;
   }
 
-  const reviewed = isReviewedInstallSource(preview.source, preview.projectRoot);
+  const reviewed = isReviewedInstallSource(preview.source);
   if (!reviewed) {
     process.stdout.write(
       `Not reviewed: ${preview.source} is not a reviewed entry in the Make It Ezy catalog. ` +
@@ -465,9 +466,12 @@ function noteOnline(localOnly: boolean): void {
   if (!localOnly) process.stderr.write("Searching skills.sh and GitHub (use --local-only to stay offline).\n");
 }
 
-/** True when the install source is a reviewed or approved, non-unknown catalog entry. */
-function isReviewedInstallSource(source: string, projectRoot: string | null): boolean {
-  const catalog = loadDefaultCapabilityCatalog(projectRoot);
+/**
+ * True when the install source is a reviewed or approved, non-unknown entry in the catalog
+ * bundled with Make It Ezy. A project's own catalog is never trusted for this gate.
+ */
+function isReviewedInstallSource(source: string): boolean {
+  const catalog = loadBundledCapabilityCatalog();
   if (!catalog) return false;
   return catalog.entries.some(
     (e) =>

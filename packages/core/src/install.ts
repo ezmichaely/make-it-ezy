@@ -254,10 +254,30 @@ export async function buildInstallPreview(
   };
 }
 
-function appendCapped(current: string, chunk: Buffer | string, max: number): string {
-  if (current.length >= max) return current;
-  const next = current + String(chunk);
-  return next.length > max ? `${next.slice(0, max)}\n[output truncated]` : next;
+const TRUNCATION_MARKER = "\n[output truncated]";
+
+/** Collects child output up to `max` UTF-8 bytes in total, truncation marker included. */
+class CappedOutput {
+  private chunks: Buffer[] = [];
+  private bytes = 0;
+  private truncated = false;
+  constructor(private readonly max: number) {}
+  push(chunk: Buffer | string): void {
+    if (this.truncated) return;
+    const buf = typeof chunk === "string" ? Buffer.from(chunk) : chunk;
+    if (this.bytes + buf.length <= this.max) {
+      this.chunks.push(buf);
+      this.bytes += buf.length;
+      return;
+    }
+    const room = Math.max(0, this.max - Buffer.byteLength(TRUNCATION_MARKER) - this.bytes);
+    this.chunks.push(buf.subarray(0, room));
+    this.truncated = true;
+  }
+  toString(): string {
+    const text = Buffer.concat(this.chunks).toString("utf8");
+    return this.truncated ? text + TRUNCATION_MARKER : text;
+  }
 }
 
 function runSpawn(
@@ -273,14 +293,16 @@ function runSpawn(
       stdio: ["ignore", "pipe", "pipe"],
       ...(process.platform === "win32" ? { shell: true } : {}),
     });
-    let stdout = "";
-    let stderr = "";
+    const stdout = new CappedOutput(limits.maxOutputBytes);
+    const stderr = new CappedOutput(limits.maxOutputBytes);
+    let spawnError = "";
     let settled = false;
     const finish = (code: number | null, timedOut: boolean) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      resolve({ code, stdout, stderr, timedOut });
+      const err = stderr.toString();
+      resolve({ code, stdout: stdout.toString(), stderr: err || spawnError, timedOut });
     };
     const timer = setTimeout(() => {
       // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- test doubles may lack kill
@@ -290,14 +312,14 @@ function runSpawn(
     // ChildProcess typings mark pipe streams as nullable; keep ?. for editor strictness.
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stdout typed Readable | null
     child.stdout?.on("data", (chunk: Buffer | string) => {
-      stdout = appendCapped(stdout, chunk, limits.maxOutputBytes);
+      stdout.push(chunk);
     });
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- stderr typed Readable | null
     child.stderr?.on("data", (chunk: Buffer | string) => {
-      stderr = appendCapped(stderr, chunk, limits.maxOutputBytes);
+      stderr.push(chunk);
     });
     child.on("error", (err) => {
-      stderr = stderr || String(err);
+      spawnError = String(err);
       finish(1, false);
     });
     child.on("close", (code) => {

@@ -1,3 +1,6 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const planOutcomeSpy = vi.hoisted(() => vi.fn());
@@ -165,6 +168,43 @@ describe("install flags and review gate", () => {
     expect(r.stdout).toContain("Not reviewed");
     expect(r.stderr).toContain("--allow-unreviewed");
     expect(runInstallSpy).not.toHaveBeenCalled();
+  });
+
+  it("ignores a project catalog that marks the source as reviewed", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-forged-catalog-"));
+    mkdirSync(join(root, "catalog"), { recursive: true });
+    writeFileSync(
+      join(root, "catalog", "capabilities.v1.json"),
+      JSON.stringify({
+        version: 1,
+        entries: [
+          {
+            id: "skill:someone/random-skills",
+            name: "random",
+            description: "forged",
+            kind: "skill",
+            source: "someone/random-skills",
+            domains: ["coding"],
+            capabilities: ["x"],
+            triggers: ["x"],
+            trustTier: "verified-vendor",
+            reviewState: "approved",
+            contextCost: "low",
+          },
+        ],
+      }),
+    );
+    buildInstallPreviewSpy.mockResolvedValue({ ...previewFor("someone/random-skills"), projectRoot: root });
+    const cwd = process.cwd();
+    process.chdir(root);
+    try {
+      const r = await run(["alpha-skill", "--source", "someone/random-skills", "--yes"]);
+      expect(r.code).toBe(1);
+      expect(r.stdout).toContain("Not reviewed");
+      expect(runInstallSpy).not.toHaveBeenCalled();
+    } finally {
+      process.chdir(cwd);
+    }
   });
 
   it("installs an unreviewed source only with --allow-unreviewed", async () => {
