@@ -41,10 +41,10 @@ Exit codes: `0` success; `1` failure, unknown command, or missing required argum
 | `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default | `--skip-remote` skips remote checks (no network) |
 | `search`, `recommend`, `plan`, `next` | Queries skills.sh + GitHub when available, plus the repo-owned curated pool (`catalog/`) and local project/skills | `--local-only` skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata via skills.sh by default when available | `--local-only` skips remote metadata lookup |
-| `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; installs via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` after preview + approval. If the name matches skills from more than one source, install stops and asks for `--source owner/repo`. The installer child gets an environment allowlist: `PATH`, `HOME`, locale, temp, proxy/TLS, non-secret npm config, and `GITHUB_TOKEN`/`GH_TOKEN`; other secrets (e.g. `NPM_TOKEN`, cloud keys) are not passed | `--local-only` skips remote source lookup; approved install still runs |
+| `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; installs via pinned `npx --yes skills@1.9.1 add <source> --skill <name>` after preview + approval. If the name matches skills from more than one source, install stops and asks for `--source owner/repo`. The installer child gets an environment allowlist: `PATH`, `HOME`, locale, temp, proxy/TLS, non-secret npm config, and `GITHUB_TOKEN`/`GH_TOKEN`; other secrets (e.g. `NPM_TOKEN`, cloud keys) are not passed. The installer is stopped after 5 minutes, its output is capped at 1 MiB per stream, and install counts as successful only if `SKILL.md` exists at the destination afterwards. A source that is not a reviewed or approved entry in the catalog bundled with Make It Ezy (a project's own catalog is ignored for this check) is labelled **Not reviewed**; `--yes` alone is refused for it (exit 1) and needs `--allow-unreviewed`, and the interactive prompt says UNREVIEWED. `--source`, `--plan` and `--query` without a value exit 2 | `--local-only` skips remote source lookup; approved install still runs |
 | `update` | Checks current `make-it-ezy` version against `npm view make-it-ezy version`; no update if latest cannot be checked; updates `make-it-ezy` only after `--yes` or TTY confirm | `--dry-run` prints plan without updating; no `--local-only`; offline/no npm means no changes |
 
-Network is the default for discovery/source resolution. `--local-only` keeps lookups local; it does not silently install or execute skills.
+Network is the default for discovery/source resolution. `search`, `recommend`, `inspect`, `plan`, `next` and `install` (when it must resolve a source) print `Searching skills.sh and GitHub (use --local-only to stay offline).` on stderr before going online; stdout stays clean. `--local-only` keeps lookups local and prints nothing; it does not silently install or execute skills. A GitHub `403` with `x-ratelimit-remaining: 0` is reported as `rate_limited`, not as an authentication problem.
 
 Remote search results are cached in `.ezy/search-cache.json` for 7 days. Expired entries, or entries dated more than a day in the future, are ignored; cached names, sources and descriptions are sanitized before use.
 
@@ -122,6 +122,7 @@ Shipped:
 - `ezy brain` shows the brain and reports staleness (current/stale) using the existing fingerprint/age check;
 - `ezy brain refresh` rewrites the machine slice from analyze;
 - `ezy brain enrich` prints instructions for maintaining the agent slice;
+- `brain.json` is treated as untrusted repo content: on load, every machine-slice string is stripped of control and invisible characters and length-capped, and non-string list entries are dropped, before anything reaches terminal output or a handoff prompt. `.ezy/capabilities.json` strings are cleaned the same way;
 - brain does not replace the brief or become an autonomous planner.
 
 ## Brief clarification and decomposition (R12/R13 minimal slice)

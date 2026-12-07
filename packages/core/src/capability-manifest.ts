@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import { sanitizeText } from "./brief.js";
 import type {
   CapabilityManifestBindings,
   CapabilityManifestExecutionProfile,
@@ -33,13 +34,15 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function asString(v: unknown, path: string): string {
-  if (typeof v !== "string" || !v.trim()) throw new Error(`Invalid capability manifest: ${path} must be a non-empty string`);
-  return v.trim();
+  // Manifest text is untrusted repo content: strip control/invisible characters.
+  const t = typeof v === "string" ? sanitizeText(v) : "";
+  if (!t) throw new Error(`Invalid capability manifest: ${path} must be a non-empty string`);
+  return t;
 }
 function asOptString(v: unknown, path: string): string | undefined {
   if (v === undefined) return undefined;
   if (typeof v !== "string") throw new Error(`Invalid capability manifest: ${path} must be a string`);
-  const t = v.trim();
+  const t = sanitizeText(v);
   return t ? t : undefined;
 }
 function asOptStringArray(v: unknown, path: string): string[] | undefined {

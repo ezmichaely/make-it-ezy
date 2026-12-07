@@ -6,7 +6,7 @@ Covers the capability catalog, skill sources, trust and provenance, the project 
 |---|---|
 | A. Skill sources | Accepted, shipped |
 | B. Catalog V1 schema | Accepted, shipped (R16 schema, R17 loader/query) |
-| C. Trust and provenance | Accepted; enforced for contractor routing (R19) |
+| C. Trust and provenance | Accepted; enforced for contractor routing and `ezy install` |
 | D. Manifest and provisioning | Manifest read/write/validate shipped (R20a/b); plan-only provisioning planner in core (R20c/d); no CLI wiring, no execution |
 | E. Security reviewer install | Default: do not install |
 
@@ -43,7 +43,8 @@ Trust is evidence, not popularity. Stars, installs and `official: true` are disc
 
 Rules:
 
-- Default deny for `unknown` and `reviewState: rejected`. Enforced today by `isContractorTrustRoutable` (`packages/core/src/contractors.ts`).
+- Default deny for `unknown` and `reviewState: rejected`. Enforced by `isContractorTrustRoutable` (`packages/core/src/contractors.ts`): non-builtin contractors must also be `reviewed` or `approved`.
+- `ezy install` treats a source as reviewed only when the **bundled** catalog marks it `reviewed`/`approved` (a project's own catalog is never trusted for this); otherwise `--yes` needs `--allow-unreviewed`. Matching is by `source`, so every skill from a reviewed source repository passes.
 - No silent install or execution; the gates in [SECURITY-MODEL](../architecture/SECURITY-MODEL.md) apply.
 - Output should explain trust tier, review state, provenance, and why a capability was picked or skipped.
 - Stale or missing update metadata lowers confidence; age never raises a tier.

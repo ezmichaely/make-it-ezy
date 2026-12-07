@@ -136,6 +136,17 @@ describe("GitHubSkillSource direct repository discovery", () => {
     expect(result.state).toBe("authentication_required");
     expect(result.hits).toEqual([]);
   });
+  it("reports an exhausted GitHub rate limit (403 + x-ratelimit-remaining: 0) as rate_limited", async () => {
+    const limited = () =>
+      new Response(JSON.stringify({ message: "API rate limit exceeded" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json", "x-ratelimit-remaining": "0" },
+      });
+    const fetchImpl = router([[`${API}/repos/acme/toolkit`, limited]]);
+    const result = await new GitHubSkillSource({ token: "t" }).discover("acme/toolkit", { fetchImpl });
+    expect(result.state).toBe("rate_limited");
+    expect(result.error).toContain("rate limit");
+  });
 });
 
 describe("GitHubSkillSource code search", () => {

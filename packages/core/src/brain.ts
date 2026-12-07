@@ -195,10 +195,10 @@ export function loadBrainFile(projectRoot: string): { ok: true; brain: BrainFile
 
   const brain: BrainFile = {
     version: 1,
-    updatedAt: typeof raw.updatedAt === "string" ? raw.updatedAt : "",
-    fingerprint: typeof raw.fingerprint === "string" ? raw.fingerprint : "",
-    project: raw.project as BrainProject,
-    ...(isRecord(raw.lastPlan) ? { lastPlan: raw.lastPlan as BrainLastPlan } : {}),
+    updatedAt: cleanText(raw.updatedAt),
+    fingerprint: cleanText(raw.fingerprint),
+    project: cleanProject(raw.project),
+    ...(isRecord(raw.lastPlan) ? { lastPlan: cleanLastPlan(raw.lastPlan) } : {}),
   };
 
   if (raw.agent !== undefined) {
@@ -207,6 +207,42 @@ export function loadBrainFile(projectRoot: string): { ok: true; brain: BrainFile
   }
 
   return { ok: true, brain };
+}
+
+// brain.json lives in the repo and may come from a clone: treat every field as untrusted
+// text before it reaches terminal output or an agent prompt.
+function cleanText(v: unknown, max = MAX_STRING): string {
+  return typeof v === "string" ? sanitizeText(v).slice(0, max) : "";
+}
+
+function cleanNullable(v: unknown, max = MAX_STRING): string | null {
+  const s = cleanText(v, max);
+  return s ? s : null;
+}
+
+function cleanTextList(v: unknown, max = 50): string[] {
+  if (!Array.isArray(v)) return [];
+  return v.slice(0, max).map((x) => cleanText(x)).filter((s) => s.length > 0);
+}
+
+function cleanProject(p: Record<string, unknown>): BrainProject {
+  return {
+    projectRoot: cleanNullable(p.projectRoot, 4096),
+    packageName: cleanNullable(p.packageName),
+    language: cleanNullable(p.language),
+    frameworks: cleanTextList(p.frameworks),
+    packageManager: cleanNullable(p.packageManager),
+    localSkills: cleanTextList(p.localSkills, 200),
+  };
+}
+
+function cleanLastPlan(p: Record<string, unknown>): BrainLastPlan {
+  return {
+    outcome: cleanText(p.outcome),
+    requirements: cleanTextList(p.requirements),
+    recommended: cleanTextList(p.recommended),
+    at: cleanText(p.at),
+  };
 }
 
 function assertSize(json: string): boolean {

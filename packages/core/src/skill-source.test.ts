@@ -18,6 +18,7 @@ describe("sourceStateFromHttp", () => {
   it("maps auth, rate-limit, server and other statuses", () => {
     expect(sourceStateFromHttp(401)).toBe("authentication_required");
     expect(sourceStateFromHttp(403)).toBe("authentication_required");
+    expect(sourceStateFromHttp(403, { rateLimitExhausted: true })).toBe("rate_limited");
     expect(sourceStateFromHttp(429)).toBe("rate_limited");
     expect(sourceStateFromHttp(500)).toBe("unavailable");
     expect(sourceStateFromHttp(503)).toBe("unavailable");

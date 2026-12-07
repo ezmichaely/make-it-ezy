@@ -179,6 +179,22 @@ export function loadDefaultCapabilityCatalog(projectRoot: string | null): Capabi
   }
 }
 
+/**
+ * The catalog shipped with the package only. Review/trust gates must use this: a project's own
+ * `catalog/capabilities.v1.json` is repo content and could mark any source as reviewed.
+ */
+export function loadBundledCapabilityCatalog(): CapabilityCatalogV1 | null {
+  const dir = resolveCuratedCatalogDir();
+  if (!dir) return null;
+  const path = join(dir, "capabilities.v1.json");
+  if (!existsSync(path)) return null;
+  try {
+    return loadCapabilityCatalog(path);
+  } catch {
+    return null;
+  }
+}
+
 export function queryCapabilityCatalog(
   entries: CapabilityCatalogEntryV1[],
   query: CapabilityCatalogQuery = {},
