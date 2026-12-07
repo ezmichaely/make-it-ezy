@@ -11,7 +11,6 @@ export default tseslint.config(
       "graphify-out/**",
       ".agents/**",
       ".pnpm-store/**",
-      "docs/handoff/**",
       "docs/skill-scan/**",
     ],
   },

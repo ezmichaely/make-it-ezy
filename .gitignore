@@ -10,26 +10,17 @@ graphify-out/*
 !graphify-out/graph.json
 !graphify-out/GRAPH_REPORT.md
 .pnpm-store/
-# Builder skills: global home + pnpm skills:install symlinks (see docs/BUILDER-SKILLS.md).
+# Builder skills: global home + pnpm skills:install symlinks (see CONTRIBUTING.md).
 .agents/skills/
 .cursor/skills
 .claude/skills
 .claude/settings.local.json
 .ezy/*
 .qwen/*
-# Skill-scan research workspace: keep tracked docs/READMEs only; ignore generated/local artifacts.
-docs/skill-scan/.DS_Store
-docs/skill-scan/skill-eval/*
-!docs/skill-scan/skill-eval/README.md
-docs/skill-scan/skill-repo/*
-!docs/skill-scan/skill-repo/README.md
-docs/skill-scan/skill-evaluator/.venv/
-docs/skill-scan/skill-evaluator/.cache/
-docs/skill-scan/skill-evaluator/__pycache__/
-docs/skill-scan/skill-evaluator/*.pyc
+# Local skill-scan research workspace (not tracked; history in docs/archive/README.md)
+docs/skill-scan/
 /.qwen
 .qwen/settings.json
-docs/skill-scan/.qwen/settings.json
 paseo.json
 
 # Generated package metadata

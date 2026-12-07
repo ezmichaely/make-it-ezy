@@ -1,61 +1,53 @@
-# CI & free review gates
+# CI and releases
 
-No paid CodeRabbit required. The repo is public, so GitHub Actions and CodeQL are free. The CodeQL job has a guard that skips it if the repo is ever made private again (code scanning on private repos needs GitHub Advanced Security).
+The repo is public, so GitHub Actions and CodeQL are free; no paid review bot is needed. The CodeQL job skips itself if the repo is ever made private (code scanning there needs GitHub Advanced Security).
 
-All workflows pin third-party actions to full commit SHAs (version in a trailing comment), and `ci.yml` runs with read-only `contents` permission. `.github/dependabot.yml` opens weekly grouped updates for those action pins.
+All workflows pin third-party actions to full commit SHAs (version in a trailing comment), and `ci.yml` runs with read-only `contents` permission. `.github/dependabot.yml` opens weekly grouped updates for those pins.
 
-## On every PR / push to `main`
+## Gates on every PR and push to `main`
 
-| Gate | Tool | What it catches |
+| Gate | Tool | Catches |
 |---|---|---|
 | Lint | ESLint + `typescript-eslint` strictTypeChecked | Style, unsafe types, common bugs |
-| Types | `tsc --noEmit` (strict already on) | Type errors |
+| Types | `tsc --noEmit` (strict) | Type errors |
 | Tests | Vitest | Regressions |
 | Build | `pnpm build` | Broken compile |
-| Packaged artifact smoke (CI `check` job) | `pnpm pack` + global install + smoke commands | Broken published artifact/layout |
+| Packaged smoke (`check` job) | `pnpm pack` + global install + smoke commands | Broken published artifact or layout |
 | Deps | `pnpm audit --prod --audit-level=high` | Known vulnerable production packages |
-| Security/quality | **CodeQL** (`security-and-quality`) | Injection, XSS-class issues, quality smells |
-| Windows | `windows-install-spawn` job: `npx` spawn smoke, then runs the built CLI (`--help`, `doctor --skip-remote`, `plan ... --local-only`) | Windows-only spawn and path bugs |
+| Security/quality | CodeQL (`security-and-quality`) | Injection-class issues, quality smells |
+| Windows | `windows-install-spawn`: `npx` spawn smoke, then the built CLI (`--help`, `doctor --skip-remote`, `plan … --local-only`) | Windows-only spawn and path bugs |
 
-## Local
+Locally, `pnpm check:ci` (build → lint → typecheck → test → prod audit) mirrors the code-quality gates; CI adds the packaged smoke, the Windows job and CodeQL. Run it before every push ([`skills/ci-before-push/SKILL.md`](../skills/ci-before-push/SKILL.md)).
 
-```bash
-pnpm install
-pnpm check:ci       # build → lint → typecheck → test → prod audit
-pnpm check          # build → lint → typecheck → test
-```
+Required checks on `main` (ruleset "only merge via PR") are the two `check` matrix jobs (Node 20 and 22). Renaming the job or its matrix breaks the ruleset; change both together. The PR workflow itself is in [`AGENTS.md`](../AGENTS.md) §6.
 
-`pnpm check:ci` is the local command mirror for the main code-quality checks, but CI also runs the packaged-artifact smoke step inside `check`, the Windows job, and CodeQL.
+## Releases
 
-Required checks on `main` (repository ruleset "only merge via PR") are the two `check` matrix jobs (Node 20 and 22). Renaming the `check` job or its matrix breaks the ruleset; update both together.
+One product, one release stream. On every push to `main`, [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release-please.yml`, single root component `.`) opens or updates one release PR:
 
-Before push/PR, follow root [`AGENTS.md`](../AGENTS.md) and [`skills/ci-before-push/SKILL.md`](../skills/ci-before-push/SKILL.md) (a tracked repo skill; `.agents/skills`, `.claude/skills`, and `.cursor/skills` link to it after `pnpm skills:install`).
+- package `make-it-ezy`, executable `ezy`, install `npm install --global make-it-ezy`;
+- tag `vX.Y.Z` (`include-component-in-tag: false`), one root `CHANGELOG.md`;
+- versions move in lockstep: root, `apps/cli/package.json`, `packages/core/package.json` (via `extra-files`) and `.release-please-manifest.json`. Never bump them by hand.
 
-## PR workflow
+Only `apps/cli` is published. The root workspace is private, and `packages/core` is bundled into the CLI (`dist/core/`), not published.
 
-1. One task per branch off latest `main`; run `pnpm check:ci`; review diff; push task branch
-2. Open PR targeting `main` (GitHub fills `.github/PULL_REQUEST_TEMPLATE.md`) — CI + CodeQL must pass; agents create PRs for genuinely completed tasks and report PR details
-3. Stop and wait for user review/merge; agents do not merge unless explicitly authorized; never push normal task work directly to `main`
-4. Enable **Settings → General → Automatically delete head branches** so merged branches disappear (ask a maintainer if you can’t toggle it)
+### Publishing
 
-## Releases & changelog
+1. A maintainer merges the release PR.
+2. release-please creates the version, tag and GitHub Release.
+3. In the same run, the `publish` job runs only if `release_created == true`: it checks out the tag, builds, packs, checks name and version against the tag, smoke-tests the tarball, publishes to npm (needs `NPM_TOKEN`), then to GitHub Packages as `@ezmichaely/make-it-ezy`.
 
-On every push to `main`, [release-please](https://github.com/googleapis/release-please) (`.github/workflows/release-please.yml`) opens/updates a single release PR for the product (root component `.`):
+Publishing lives in the same workflow because a release created with `GITHUB_TOKEN` does not trigger a separate `release: published` workflow. Each publish step skips a version that is already published, so if a registry fails, **rerun the failed `publish` job**; never create a second release to retry. Do not publish manually unless the workflow is disabled.
 
-- package: `make-it-ezy`
-- install: `npm install --global make-it-ezy`
-- executable: `ezy`
-- npm package version: `make-it-ezy@X.Y.Z`; git tag: `vX.Y.Z` (`include-component-in-tag: false`)
-- changelog: `CHANGELOG.md` (root product changelog; single changelog — do not keep `apps/cli/CHANGELOG.md`)
-- version lockstep: root + `apps/cli/package.json` + `packages/core/package.json` + `.release-please-manifest.json`
+Configuration:
 
-Release Please is responsible for the version bump, changelog, tag, and GitHub Release. Users can update an installed `make-it-ezy` with `ezy update` (`npm i -g make-it-ezy@latest` for global, project package-manager update for local, explicit approval; no silent third-party skills); `ezy version` / `ezy --v` prints `make-it-ezy@<version>`.
+- `NPM_TOKEN`: npm automation token with publish rights. npm trusted publishing (OIDC) is not configured; switching needs `id-token: write` on the job and the token removed.
+- `GITHUB_TOKEN` is automatic; the `publish` job declares `packages: write`.
 
-Publishing to npm and GitHub Packages is automated in the same `release-please.yml` workflow: the `publish` job runs only when release-please creates a release (`release_created == true`). It checks out the release tag, builds, packs, verifies package name/version against the tag, smoke-tests the tarball, publishes to npm (when `NPM_TOKEN` is configured), configures GitHub Packages auth, and publishes `@ezmichaely/make-it-ezy` to GitHub Packages. Publish steps skip when the exact version is already published, making reruns safer. See `docs/RELEASE-PUBLISHING.md`.
+### Maintainer checklist
 
-The root workspace remains private. `packages/core` is an internal private workspace package and is bundled into the published CLI, so users do not install it separately.
+- [ ] Release PR reviewed (version, changelog); `pnpm check:ci` green on the release commit.
+- [ ] Optional local artifact check: `pnpm --filter ./apps/cli pack --dry-run` shows `LICENSE`, `README.md`, `package.json`, `dist/index.js` (bin `ezy`) and `dist/core/`, no `workspace:*` and no stray files.
+- [ ] After publish: `npm view make-it-ezy version`, then a fresh `npm i -g make-it-ezy` and `ezy --help` outside the repo.
 
-## Not included (paid / optional)
-
-- CodeRabbit / Copilot PR narrative review (trial or paid on some plans)
-- Cursor Bugbot (Cursor subscription)
+Users update with `ezy update`; `ezy version` prints `make-it-ezy@<version>`. Windows support claims stay within [`DECISION-PLATFORM-AND-RELEASE.md`](./decisions/DECISION-PLATFORM-AND-RELEASE.md).

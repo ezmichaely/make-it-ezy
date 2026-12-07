@@ -1,122 +1,118 @@
-# Architecture
+# Architecture: how Make It Ezy works
 
-**Current phase:** [`docs/ROADMAP.md`](../ROADMAP.md)
-**Shipped behavior:** [`docs/MVP-SPECIFICATION.md`](../MVP-SPECIFICATION.md)
-**Agent rules:** [`../../AGENTS.md`](../../AGENTS.md)
+**Phase and status:** [`docs/ROADMAP.md`](../ROADMAP.md). **Shipped CLI behavior:** [`docs/MVP-SPECIFICATION.md`](../MVP-SPECIFICATION.md). **Security:** [`SECURITY-MODEL.md`](./SECURITY-MODEL.md). **Agent rules:** [`AGENTS.md`](../../AGENTS.md).
 
-## Product boundary
+## One sentence
 
-Make It Ezy is a local-first **decision and routing layer** for coding tasks.
+**Ezy decides what capabilities and workflow a coding outcome needs; the host agent does the work.**
+
+## Flow
 
 ```text
-USER OUTCOME
-    ↓
-project/context understanding
-    ↓
-requirements
-    ↓
-candidate discovery
-    ↓
-selection
-    ↓
-optional contractor/workflow routing
-    ↓
-handoff
-    ↓
-HOST AGENT EXECUTES
-    ↓
-verification (Phase 9 current; bounded `ezy verify` local evidence slice shipped; full outcome verification continues)
+1. User describes an outcome.
+2. Optional: the host agent researches and writes .ezy/brief.json (ezy brief prints the schema).
+3. Ezy analyzes the project and derives requirements.
+4. Ezy discovers local, curated and remote candidates.
+5. Ezy selects a minimum useful set (and may route to a contractor workflow).
+6. Ezy prints a handoff: requirements, skills, workflow stages, checklist, prompt.
+7. The user approves any installation (ezy install, gated).
+8. The host agent reads the selected skills and does the work.
+9. Optional: ezy verify records outcome evidence (PASS | FAIL | UNCERTAIN).
 ```
 
-The host agent, not Ezy, performs specialist work and edits the repository. Ezy does not execute work. `ezy verify` records outcome evidence; it runs the project's existing test/build scripts only with `--run` (or an interactive yes), never performs autonomous repair, and does not replace host verification.
+Planner path: `analyze → requirements → search → select → plan → handoff`.
 
-## Current runtime
+## Division of responsibility
+
+| Responsibility | Ezy | Host agent |
+|---|---:|---:|
+| Understand outcome, inspect project | ✓ | ✓ |
+| Candidate discovery and selection | ✓ | — |
+| Contractor/workflow routing | ✓ | follows it |
+| External skill installation | gates and previews | approves |
+| Skill execution, coding, research | — | ✓ |
+| Capability manifest / provisioning plan | plan only (`ezy capability plan`); never executes | acts on it |
+| Outcome verification | bounded evidence slice (`ezy verify`) | still verifies |
+
+Ezy never executes external skill instructions. `ezy verify` runs the project's own test/build scripts only with `--run` (or an interactive yes), never repairs anything, and does not replace host verification.
+
+## Runtime layout
 
 ```text
-apps/cli
+apps/cli  (ezy command, argument parsing, output)
    ↓
-packages/core
-   ├─ detection
-   ├─ requirements
-   ├─ discovery/search
-   ├─ selection
-   ├─ planning
-   ├─ handoff/workflow
-   ├─ install
-   ├─ inspect
-   └─ Project Brain
+packages/core  (bundled into the CLI package)
+   ├─ detection / project root
+   ├─ requirements and brief validation
+   ├─ discovery: local .agents/skills, curated catalog/, GitHub, skills.sh (optional)
+   ├─ selection and contractor routing
+   ├─ planning, handoff, workflow stages
+   ├─ install (gated, pinned installer, env allowlist)
+   ├─ inspect, capability catalog/policy/provision (plan only)
+   ├─ Project Brain (.ezy/brain.json)
+   └─ verify (evaluateOutcome)
+skills/ezy   end-user host-agent adapter
+catalog/     curated local skill pool + capabilities.v1.json (bundled with the package)
 ```
 
-Current planner path:
+`packages/core/src/lifecycle.ts` holds boundary contracts for intent intake, skill evaluation, composition, outcome evaluation, evidence aggregation and improvement proposals. Only `evaluateOutcome` is used, by `ezy verify`; the other five are test-only and **do not control** the CLI pipeline. Wiring any of them in needs an accepted decision first.
 
-`analyze → requirements → search → select → plan → handoff`
+## Discovery sources
 
-`packages/core/src/lifecycle.ts` is **not** the controlling runtime pipeline. It contains exported boundary contracts that are unit-tested; `ezy verify` calls `evaluateOutcome` for a bounded outcome slice, but the full lifecycle is not controlling CLI/planner behavior.
+```text
+SKILL.md (Agent Skills format)
+        ↓
+source-agnostic model (SkillHit)
+        ↓
+local .agents/skills · curated catalog/ · GitHub (direct SKILL.md, token-gated code search) · skills.sh (optional)
+        ↓
+ranking / selection
+```
+
+- Local and curated discovery are first-class and offline; `--local-only` uses only them.
+- skills.sh is optional (missing credentials map to `authentication_required`); GitHub direct discovery works without credentials for public repos.
+- Remote failures are non-fatal; `ezy doctor` shows source health. Remote results are cached for 7 days in `.ezy/search-cache.json`.
+
+## Contractors and workflow
+
+A contractor is an external workflow that owns a whole task. Built-ins: **Superpowers** (feature, bugfix, refactor, greenfield, ui-change) and **deep-research** (research tasks). Routing needs a brief task type and respects each contractor's trust tier. `ezy next` prints ordered stages: contractor → selected skills → custom uncovered steps.
+
+This does **not** mean Superpowers is mandatory, that Ezy executes it, or that the contractor catalog is complete.
+
+## Capability model
+
+Do not collapse everything into "agent".
+
+| Concept | Meaning | Status |
+|---|---|---|
+| Capability | A task that must be done | Requirements from the brief, heuristic fallback otherwise |
+| Skill | Reusable `SKILL.md` knowledge and scripts | Discovery + gated install |
+| Tool | Software that acts (CLI, MCP) | Catalog metadata only |
+| Workflow / contractor | Ordered process | Superpowers, deep-research (optional) |
+| Runtime | Claude Code, Codex, Cursor, … | Adapter: `skills/ezy` |
+| Model provider | Anthropic, OpenAI, Ollama, … | User-owned; never Ezy-mandated |
+
+**Minimum useful composition:** choose the smallest set of skills, tools and workflow that can achieve the outcome, and explain inclusions and exclusions. Same-name skills from different sources collapse to one pick.
+
+## Trust boundary
+
+External skills, skill metadata, briefs, repository content and generated research are untrusted input. Discovery is not endorsement; recommendation is not installation; installation is not execution; popularity is not safety; a lifecycle type is not proof that behavior exists. Details: [`SECURITY-MODEL.md`](./SECURITY-MODEL.md).
+
+## Principles
+
+1. Ezy decides; the host agent executes.
+2. External skills are untrusted until inspected and approved.
+3. Local-first where the implementation guarantees it.
+4. No runtime dependencies, hosted services, telemetry, or LLM calls without an explicit decision.
+5. Contractors and providers stay replaceable integrations.
+6. Research artifacts never become runtime dependencies.
+7. Keep the core small; expand only for a real product requirement.
 
 ## Two layers
 
 | Layer | Purpose |
 |---|---|
-| Build layer | Development aids used while building Ezy: builder skills, Graphify, Superpowers, Ponytail, etc. |
-| Product layer | Ezy's actual end-user CLI and `skills/ezy` adapter |
+| Build layer | Aids for building Ezy itself: builder skills, Graphify, Superpowers, Ponytail |
+| Product layer | The end-user CLI and the `skills/ezy` adapter |
 
-Build-layer tools are not automatically product runtime dependencies.
-
-## Current shipped surface
-
-- `apps/cli`: `doctor`, `analyze`, `search`, `inspect`, `recommend`, `brief`, `brain`, `plan`, `next`, `ezy update`, `ezy version`, `ezy verify` (+ `verify export`), `compare`, `capability plan` (plan-only), `install`
-- `packages/core`: current planning/discovery/install/handoff implementation
-- `skills/ezy`: end-user host-agent adapter
-- `catalog/`: repo-owned curated local skill pool (`loadCuratedSkills`); not a remote registry; not a complete catalog
-- lifecycle contracts: internal boundary only (only `evaluateOutcome` is called by the CLI, via `ezy verify`; the other five are test-only today)
-
-## Architectural principles
-
-1. Ezy decides; the host agent executes.
-2. External skills are untrusted until inspected/approved.
-3. Prefer local capabilities where the current implementation guarantees local-first behavior.
-4. Do not add runtime dependencies, hosted services, telemetry, or LLM calls without an explicit decision.
-5. Contractors/providers remain replaceable integrations.
-6. Do not turn research artifacts into runtime dependencies.
-7. Keep the core small; expand only when a real product requirement justifies it.
-
-## Future architecture
-
-```text
-intent
- ↓
-requirements
- ↓
-discovery
- ↓
-evaluation
- ↓
-composition
- ↓
-host execution
- ↓
-outcome verification
- ↓
-privacy-safe evidence
-```
-
-Only the shipped portions should be described as current behavior.
-## Skill discovery sources (source-agnostic)
-
-```text
-Agent Skill / SKILL.md
-        ↓
-source-agnostic internal model (SkillHit)
-        ↓
-local source (.agents/skills)
-curated local pool (catalog/)
-GitHub source (direct SKILL.md / code search)
-skills.sh source (optional)
-        ↓
-ranking / planning
-```
-
-- skills.sh is optional; missing credentials map to `authentication_required`.
-- GitHub/direct `SKILL.md` discovery works without credentials for public repos.
-- Local discovery (including the curated pool) remains first-class and offline.
-- Remote source failures are non-fatal; source health is observable via `ezy doctor`.
+Build-layer tools are not product runtime dependencies. Long-term direction: [`FUTURE-ECOSYSTEM.md`](./FUTURE-ECOSYSTEM.md).

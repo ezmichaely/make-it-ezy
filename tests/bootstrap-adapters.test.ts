@@ -10,9 +10,6 @@ describe("host bootstrap adapters", () => {
     expect(existsSync(p)).toBe(true);
     const text = readFileSync(p, "utf8");
     expect(text).toContain("@AGENTS.md");
-    expect(text).toContain("@docs/AGENT-WORKFLOW.md");
-    expect(text).toContain("AGENTS.md");
-    expect(text).toContain("docs/AGENT-WORKFLOW.md");
     expect(text).not.toContain("# Make It Ezy — Agent Operating Guide");
   });
 
@@ -22,12 +19,11 @@ describe("host bootstrap adapters", () => {
     const text = readFileSync(p, "utf8");
     expect(text).toContain("alwaysApply: true");
     expect(text).toContain("AGENTS.md");
-    expect(text).toContain("docs/AGENT-WORKFLOW.md");
   });
 
-  it("AGENTS.md and workflow doc exist", () => {
+  it("AGENTS.md exists and carries the workflow (no separate workflow doc)", () => {
     expect(existsSync(join(root, "AGENTS.md"))).toBe(true);
-    expect(existsSync(join(root, "docs", "AGENT-WORKFLOW.md"))).toBe(true);
+    expect(existsSync(join(root, "docs", "AGENT-WORKFLOW.md"))).toBe(false);
   });
 
   it("native-discovery hosts are not duplicated into parallel masters", () => {
