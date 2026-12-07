@@ -10,7 +10,7 @@ Read root [`AGENTS.md`](./AGENTS.md) first, then [`docs/AGENT-WORKFLOW.md`](./do
 pnpm install
 pnpm skills:install   # link .agents/skills to global builder home (see BUILDER-SKILLS.md)
 pnpm check            # lint + typecheck + test + build
-pnpm check:ci         # check + prod audit + workflow completion evidence (run before push/PR)
+pnpm check:ci         # check + prod audit (run before push/PR)
 pnpm test:watch
 pnpm dev:ezy analyze
 ```

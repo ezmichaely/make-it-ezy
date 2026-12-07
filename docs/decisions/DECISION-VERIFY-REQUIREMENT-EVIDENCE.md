@@ -102,4 +102,4 @@ Current evidence files that used generic passing checks without `requirementIds`
 
 ## Approval gate
 
-**Approval required before code (R7).** This ADR is a design proposal only.
+Approved and implemented in R7 (the "proposed" headings above describe the shipped model). Since 2026-12-08 the CLI also validates the evidence file strictly: unknown fields, a non-boolean `passed`, a non-`string[]` `requirementIds` or a bad `execution` value are rejected with exit 2, and a test/build script that cannot start or times out is recorded as not run (`UNCERTAIN`), not as a failure.

@@ -15,7 +15,7 @@ Choose **Option 1** from Task 013: add a focused Windows CI verification path fo
 
 - Code inspection: install path used `spawnImpl("npx", args, { stdio: ["ignore","pipe","pipe"] })` with no Windows shell handling.
 - Minimal correction: `runSpawn` now sets `shell: true` only when `process.platform === "win32"`.
-- CI verification: `.github/workflows/ci.yml` adds `windows-install-spawn` on `windows-latest` that installs, builds, and verifies `spawnSync("npx", ["--version"], { shell: process.platform === "win32" })` succeeds.
+- CI verification: `.github/workflows/ci.yml` adds `windows-install-spawn` on `windows-latest` that installs, builds, and verifies `spawnSync("npx", ["--version"], { shell: process.platform === "win32" })` succeeds. Since 2026-12-08 the same job also runs the built CLI on Windows (`--help`, `doctor --skip-remote`, `plan "…" --local-only`); `doctor` and the curated-skill loader use Windows-safe spawning and path handling.
 
 ## Chosen direction
 

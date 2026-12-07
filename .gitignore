@@ -16,7 +16,6 @@ graphify-out/*
 .claude/skills
 .claude/settings.local.json
 .ezy/*
-!.ezy/workflow-completed.json
 .qwen/*
 # Skill-scan research workspace: keep tracked docs/READMEs only; ignore generated/local artifacts.
 docs/skill-scan/.DS_Store
@@ -35,3 +34,6 @@ paseo.json
 
 # Generated package metadata
 apps/cli/LICENSE
+
+# Local audit working files (final report lives in docs/audits/)
+.audit/

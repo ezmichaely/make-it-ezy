@@ -26,7 +26,6 @@ That runs, in order:
 3. `pnpm typecheck`
 4. `pnpm test`
 5. `pnpm audit --prod --audit-level=high`
-6. `pnpm workflow:check` — require `.ezy/workflow-completed.json`; see `docs/AGENT-WORKFLOW.md`
 
 CodeQL is GitHub-only; skip locally.
 

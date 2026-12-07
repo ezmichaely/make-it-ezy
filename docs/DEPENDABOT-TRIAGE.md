@@ -1,6 +1,6 @@
 # Dependabot Triage — 2026-11-28
 
-Task 020 (docs-only, dated 2026-11-28). Classifies the Dependabot alerts on `main` at that time. No upgrades were made in that task. **Subsequently dependabot PR #22 merged (vitest to 4.1.11); re-run `pnpm audit`/triage after any dependency change.** This file is a dated snapshot, not current vulnerability status.
+Task 020 (docs-only, dated 2026-11-28). Classifies the Dependabot alerts on `main` at that time. No upgrades were made in that task. **Subsequently dependabot PR #22 merged (vitest to 4.1.11); re-run `pnpm audit`/triage after any dependency change.** This file is a dated snapshot, not current vulnerability status. **Update 2026-12-08:** PR #139 bumps vitest (4.1.12), eslint (10.16.0) and typescript-eslint (8.75.0), which clears the 7 dev-dependency alerts once merged.
 
 ## Summary
 
