@@ -1,58 +1,48 @@
 # Contributing
 
-## AI assistants (Codex, Cursor, Claude Code)
-
-Read root [`AGENTS.md`](./AGENTS.md) first, then [`docs/AGENT-WORKFLOW.md`](./docs/AGENT-WORKFLOW.md). Use `docs/ROADMAP.md` for phase status and `docs/MVP-SPECIFICATION.md` for shipped behavior.
+AI assistants (Codex, Cursor, Claude Code): read [`AGENTS.md`](./AGENTS.md) first. It owns the workflow, branch/PR rules and the doc-sync table.
 
 ## Develop
 
 ```bash
 pnpm install
-pnpm skills:install   # link .agents/skills to global builder home (see BUILDER-SKILLS.md)
-pnpm check            # lint + typecheck + test + build
+pnpm skills:install   # link builder skills (see below)
+pnpm check            # build + lint + typecheck + test
 pnpm check:ci         # check + prod audit (run before push/PR)
 pnpm test:watch
 pnpm dev:ezy analyze
 ```
 
-Vendored builder skills: see [`docs/BUILDER-SKILLS.md`](./docs/BUILDER-SKILLS.md). Source of truth is [`skills-lock.json`](./skills-lock.json); repo-owned skills live under [`skills/`](./skills/).
-
 ## Pull requests
 
-1. One task per task-specific branch from latest `main`; do not push straight to `main` for feature work. See `AGENTS.md` + `docs/AGENT-WORKFLOW.md`.
-2. Run `pnpm check:ci`, verify/review diff, commit task changes, push task branch.
-3. Open a PR targeting `main` with actual changes/verification/known limitations; agents create this automatically for genuinely completed tasks, not just when separately asked.
-4. Wait for **CI** + **CodeQL** (CodeQL is skipped while the repo is private — see `docs/CI.md`).
-5. Stop and wait for user review/merge; agents do not merge unless explicitly authorized. Delete branch after merge (enable auto-delete in repo Settings if available).
+1. One task per branch from latest `main`; never push to `main`.
+2. Run `pnpm check:ci`, review the diff, commit, push the task branch.
+3. Open a PR to `main` using the template (Before/Now, verification, known limitations).
+4. Wait for **CI** and **CodeQL** ([`docs/CI.md`](./docs/CI.md)).
+5. A maintainer merges. Agents never merge unless explicitly told to.
 
-## Scope
-
-Prefer thin, tested slices. If you need a short design/spec for a behavior change, keep it clearly labeled as proposal/history and do not treat it as current product authority. There is no standing `docs/superpowers/` directory in the repository; historical Superpowers specs live under `docs/archive/specs/superpowers/`.
-
-## Shipping a roadmap phase (doc sync)
-
-When a phase moves from **in progress** to **shipped**, update code + tests and then synchronize the authoritative documentation that actually changed.
-
-- `docs/ROADMAP.md` — phase/status owner.
-- `docs/STATUS.md` — current-state dashboard when current state changes.
-- `docs/MVP-SPECIFICATION.md` — shipped behavior.
-- `docs/HOW-IT-WORKS.md` — current user/host workflow when it changes.
-- `docs/architecture/ARCHITECTURE.md` — technical architecture when it changes.
-- `README.md` — user-facing summary when behavior or setup changes.
-- `AGENTS.md` — only when repository operating rules or current navigation changes.
-- `skills/ezy/SKILL.md` — when the end-user adapter changes.
-- `docs/decisions/` — when a durable product/architecture decision changes.
-
-Do not update archived audits, historical conversations, or completed plans as part of normal phase shipping. Do not create competing documentation merely to mirror a change; update the document that owns the claim and only the dependent docs that need synchronization.
-
-Run `pnpm check:ci` before push (see [`skills/ci-before-push/SKILL.md`](./skills/ci-before-push/SKILL.md)).
 ## Principles
 
-1. Simplify before adding complexity.
+1. Prefer thin, tested slices; simplify before adding complexity.
 2. Evidence over speculation in detectors.
-3. External skills/tools are untrusted until inspected.
-4. Do not invent repository URLs in research docs — mark `UNRESOLVED`.
+3. External skills and tools are untrusted until inspected.
+4. Never invent repository URLs; mark unknowns `UNRESOLVED`.
+5. Add or update Vitest coverage when changing detection, install, handoff or CLI behavior.
 
-## Tests
+## Builder skills (development only)
 
-Add or update Vitest coverage when changing detection, install, handoff, or CLI behavior.
+Builder skills help develop Ezy; the product never requires them. Vendored payloads are **not** committed: [`skills-lock.json`](./skills-lock.json) pins each one (source, path, hash). Repo-owned skills live in [`skills/`](./skills/) (`ezy` is the shipped product adapter; `ci-before-push` and `builder-skill-router` are dev aids).
+
+Payloads install once per machine into `~/.local/share/make-it-ezy-builder-skills/.agents/skills/` (override with `BUILDER_SKILLS_HOME`). Each clone only links to it: `.agents/skills/` holds symlinks to the global skills plus the repo-owned ones, and `.cursor/skills` and `.claude/skills` point at `.agents/skills` (all gitignored).
+
+`pnpm skills:install` bootstraps the global home if needed, links this repo, then best-effort installs the `graphify` CLI (`uv tool`, `pipx` or `pip install graphifyy`, never `--break-system-packages`). The graphify step is non-fatal and not part of `check:ci`.
+
+| Task | Command |
+|---|---|
+| Force-refresh the global store | `pnpm skills:global` |
+| Link this repo only | `node scripts/link-builder-skills.mjs` |
+| Ensure the `graphify` CLI only | `pnpm skills:graphify` |
+| Drop local symlinks (keep global) | `pnpm skills:clean`, then `pnpm skills:install` |
+| Add or upgrade a vendored skill | `npx skills add <owner/repo>`, then `pnpm skills:global` and `pnpm skills:install` |
+
+The link and clean scripts only remove symlinks; a real folder at `.agents/skills`, `.claude/skills` or `.cursor/skills` is kept with a warning. `skills:global` compares the repo lock with the global lock, so lock changes trigger a reinstall. Never edit files in the global home or under `.agents/skills/` by hand.

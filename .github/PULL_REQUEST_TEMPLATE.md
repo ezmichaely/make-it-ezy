@@ -26,7 +26,7 @@
 
 ## Source of truth
 
-<!-- What current authority justifies this change? Prefer AGENTS.md, STATUS.md, PRODUCT-DIRECTION.md, ROADMAP.md, MVP-SPECIFICATION.md, accepted decisions, or current architecture/code. Do not cite archived audits/conversations as work orders. -->
+<!-- What current authority justifies this change? Prefer AGENTS.md, ROADMAP.md, MVP-SPECIFICATION.md, accepted decisions, or current architecture/code. Do not cite archived audits/conversations as work orders. -->
 
 - Relevant authority:
 - Decision / issue / requirement:

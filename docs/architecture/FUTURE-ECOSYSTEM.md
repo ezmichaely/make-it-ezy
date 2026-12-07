@@ -1,477 +1,143 @@
 # Make It Ezy — Future Ecosystem
 
-> **This document is a destination marker, not a build checklist.**
->
-> The ecosystem may take years. Its purpose is to prevent the long-term concept from being lost while the current product stays focused.
+> **A destination marker, not a build checklist.** Nothing here is shipped or approved work unless `docs/ROADMAP.md` says so. Shipped behavior lives in `docs/MVP-SPECIFICATION.md`.
 
 ## Destination
 
-Make It Ezy is intended to evolve from today's coding-focused decision, context, capability-discovery, and handoff tool into a **composable AI control and orchestration platform**, eventually running as a self-hosted **Home Ezy Node**.
+Ezy grows from today's coding-focused decision, context, capability-discovery and handoff tool into a **composable AI control and orchestration platform**, eventually running as a self-hosted **Home Ezy Node**. The timeline is open-ended.
 
-The final system should be able to combine capabilities that already exist instead of rebuilding the world from scratch.
-
-## Core idea: assemble the puzzle
-
-The ecosystem should treat existing technology as composable pieces:
+The user describes an outcome in plain language. Ezy recovers context, identifies the domain and capabilities, discovers and evaluates reusable skills and tools, plans, routes work to suitable agents and models, verifies, and preserves project state for the next session.
 
 ~~~text
-Skills
-ECC / context systems
-RAG / retrieval
-MCP tools
-External APIs
-Domain capabilities
-Agent harnesses
-Models
-Providers
-Routers
-Evaluation / verification
-Project knowledge
-        │
-        ▼
-   MAKE IT EZY
-        │
-   discover → evaluate → compose → route → execute → verify
+Outcome → context → intent + requirements → capability discovery → evaluation
+→ composition → plan → agent / model / provider selection → execution
+→ verification → project state update → next-session recovery
 ~~~
 
-A component does not need to be created by Make It Ezy to be valuable.
+## Composition principle
 
-The default question should be:
+**Do not rebuild a capability merely because Ezy needs to use it.** Ask first: *can Ezy safely and usefully compose this existing capability?*
 
-> **Can Ezy safely and usefully compose this existing capability?**
+For skills, context/ECC systems, RAG, MCP tools, evaluators, agent harnesses, providers and routers, prefer to discover → inspect (quality, interface, license, trust, compatibility, maintenance) → evaluate fit → integrate, wrap or reference → keep replaceable.
 
-Only build a new capability when an important gap remains after considering reuse, integration, adaptation, and wrapping.
+Classify every candidate:
+
+| Verdict | Meaning |
+|---|---|
+| USE | Adopt as is; interface, license, trust and fit are good |
+| ADAPT | Modify or wrap the concept for Ezy |
+| WRAP | Keep the external implementation behind an Ezy boundary |
+| REPLACE | Use another implementation |
+| DEFER | Study now, integrate when execution needs it |
+| BUILD | Only when a real gap remains after the above — never the default |
+
+Integration candidates are not dependencies. A catalog entry is not a trusted runtime dependency.
 
 ## Conceptual layers
 
-### 1. Domain capabilities
+1. **Domains** — coding first, never coding-only: research, data, design, docs, finance, legal, property. A domain defines the work and its constraints, not which agent runs it. Expand only when the core can support it cleanly.
+2. **Skills and capabilities** — Ezy's own, trusted external sources, project-local, organization, community. Discover, evaluate, version, select, compose.
+3. **Context, evidence, retrieval** — Project Brain, repository evidence, documents, indexed knowledge, RAG, context engineering, session history. Replaceable integrations, not hard-coded assumptions. Project Brain separates current objective, phase, decisions, constraints, active and completed work, gaps, and history; it must never turn stale notes into current instructions.
+4. **Agents** — execution workers: Claude Code, Codex, Cursor, OpenCode, Qwen Code, local agents. Ezy coordinates them without coupling to one host.
+5. **Models and providers** — execution resources, not the product: cloud, local, self-hosted, fallback.
+6. **Tools and MCP** — MCP servers, APIs, GitHub, filesystem, databases, browsers, home services. Tool needs become part of task composition.
+7. **Orchestration** — goal → intent → context → capability selection → composition → plan → agent selection → provider routing → execution → verification → state update. Multiple agents, parallel work, reviewers, retries and fallback are future capabilities.
 
-The system should eventually understand different kinds of work rather than being permanently restricted to software development.
+## Integrations
 
-Examples:
-- software engineering;
-- research;
-- data analysis;
-- design;
-- documentation;
-- finance;
-- legal;
-- property;
-- other user-defined domains.
+Rules for any integration:
 
-A domain defines the type of work and its constraints. It should not dictate which agent or model must execute the work.
+1. The core decision layer stays host-agnostic.
+2. Each integration has one defined responsibility and adapts to Ezy's contracts.
+3. A future integration is not approved work until it is on the roadmap.
+4. External skills and integrations are untrusted until evaluated ([SECURITY-MODEL](./SECURITY-MODEL.md)).
+5. Prefer a few integrations proven end-to-end over broad compatibility. Do not build adapters for every host at once: stabilize the core, prove one or two hosts, extract the adapter boundary, then add hosts on demand.
+6. Claim compatibility only after testing against a real install.
 
-### 2. Skills and reusable capabilities
+| Area | Targets |
+|---|---|
+| Host agents | Codex, Claude Code (high); Cursor, OpenCode, Qwen Code (medium) |
+| Project systems | Git and filesystem (current); GitHub (high); other Git hosts (later) |
+| Capability sources | local skill dirs, GitHub-hosted skills, compatible registries, project-local |
+| Verification | test runners, linters/typecheckers, builds, browser checks, CI status, host-agent summaries |
 
-Skills provide specialized procedures, knowledge, workflows, or instructions.
+Maturity path: candidate → accepted target → contract defined → adapter implemented → verified → maintained. Nothing is "supported" because a design or adapter type exists.
 
-Sources may include:
-- Make It Ezy's own skills;
-- trusted external skill repositories;
-- project-local skills;
-- organization-specific skills;
-- future community capabilities.
+Ezy sits **above** package managers: it decides what is needed; npm/pnpm, Git, MCP, runtime installers and OS tools install and run. Builder skills used to develop Ezy (Superpowers, Ponytail, Graphify) are never required by the product.
 
-Ezy should be able to discover, evaluate, version, select, and compose them.
+## Reference studies
 
-### 3. Context, evidence, and retrieval
+Study references, not dependencies or clone targets. The question for each is: what is already solved, what should Ezy reuse, and where must Ezy be better or deliberately different?
 
-Context systems such as ECC and retrieval systems such as RAG are potential building blocks for making tasks project-aware.
+- **Linger** (`simplexai-labs/linger`) — local personal-agent reference for the Home Ezy Node side: local inference, hardware-aware model selection, runtime adapters (Claude Code, Codex, Pi), persistent wiki/memory, computer and browser use, background jobs, agent teams, model scheduling, BYOK, self-hosted mode. Ezy stays a **composition/control layer first**, with explicit Domain / Capability / Skill / Agent / Runtime / Provider / Execution boundaries, evidence-backed evaluation, trust gates, and current-vs-historical state semantics. Open study items: architecture and runtime boundaries, PolyStrata, memory (Hindsight), computer use (Cua), scheduling, adapters, licensing/NOTICE obligations, and which parts are reusable.
+- **T3-style control** — reference for the unified cockpit: multi-agent session control, task and workspace organization, agent state and results in one place.
+- **OmniRoute-style routing** — reference for the Ezy Router: provider abstraction, routing, fallback, cloud/local/hybrid, task fit and availability, provider details behind a replaceable boundary.
 
-The eventual system may combine:
-- structured Project Brain;
-- repository evidence;
-- documents;
-- indexed project knowledge;
-- retrieval/RAG;
-- context engineering systems;
-- task/session history.
+## Unified UI and control plane
 
-These should remain replaceable integrations rather than hard-coded assumptions.
-
-### 4. Agents
-
-Agents are execution workers.
-
-Potential integrations include:
-- Claude Code;
-- Codex;
-- Cursor;
-- OpenCode;
-- Qwen Code;
-- local agents;
-- future compatible agents.
-
-Ezy should control and coordinate agents without becoming permanently coupled to one host.
-
-### 5. Models and providers
-
-Models are execution resources, not the product itself.
-
-Potential sources:
-- commercial cloud providers;
-- local models;
-- self-hosted inference;
-- free/fallback providers;
-- future providers.
-
-A future Ezy Router may choose providers based on task fit, availability, quality, cost, latency, and fallback policy.
-
-### 6. Tools and MCP
-
-Tools extend what agents can actually do.
-
-Potential sources:
-- MCP servers;
-- APIs;
-- GitHub;
-- filesystem;
-- databases;
-- browsers;
-- local services;
-- home-server services.
-
-Ezy should eventually understand tool requirements as part of task composition.
-
-### 7. Orchestration
-
-The long-term orchestrator connects the pieces.
-
-Conceptually:
+One Make It Ezy UI as the user's AI cockpit, instead of hand-stitching separate agent apps:
 
 ~~~text
-User goal
-   ↓
-Intent / domain
-   ↓
-Context + evidence
-   ↓
-Capability selection
-   ↓
-Skill composition
-   ↓
-Task planning
-   ↓
-Agent selection
-   ↓
-Provider routing
-   ↓
-Execution
-   ↓
-Verification
-   ↓
-Project state update
-~~~
-
-A task may eventually involve multiple agents, parallel work, reviewers, retries, and fallback providers.
-
-Those are future capabilities, not today's requirements.
-
-
-## Reference studies: Linger, T3-style control, and OmniRoute-style routing
-
-These projects are **study references and architectural evidence**, not dependencies or implementation mandates.
-
-The purpose of studying them is to answer a concrete question:
-
-> **What has already been solved elsewhere, what should Ezy reuse or adapt, and where must Ezy be better or deliberately different?**
-
-### Linger — local personal-agent reference
-
-The verified public Linger project is \`simplexai-labs/linger\`.
-
-Linger is especially relevant to the **local execution / Home Ezy Node** side of the Ezy destination. Its current public repository describes a local-first personal agent with local inference, hardware-aware model selection, persistent wiki/memory, proactive/background work, computer/browser use, agent teams, model scheduling, and adapters for runtimes such as Claude Code, Codex, and Pi. It also acknowledges existing components such as PolyStrata, Hindsight, Cua, LiveKit, and River rather than pretending every subsystem must be built from scratch.
-
-For Ezy, Linger should be treated as a **reference implementation to study**, not a product to clone.
-
-#### Linger → Ezy mapping
-
-\`\`\`text
-Linger capability                    Ezy implication
-────────────────────────────────────────────────────────────────
-Local inference                      Home Ezy Node / local execution
-Hardware-aware model selection       Ezy Router / local model fit
-Runtime adapters                     Agent/runtime boundary
-Persistent wiki + memory             Project Brain / context integration
-RAG-like memory search               Retrieval/context integration
-Computer + browser use               Tool/MCP/computer-use capability
-Agent teams                          Future multi-agent orchestration
-Background delegation                Future job/task execution
-Model scheduling                     Future local execution scheduler
-BYOK / runtime choices               Provider/runtime boundary
-Desktop control surface              Future unified Ezy UI
-Self-hosted/server mode              Home Ezy Node topology
-\`\`\`
-
-#### Where Ezy needs to improve or remain different
-
-Ezy should not become "Linger with a different name." The overlap is useful precisely because it exposes gaps and boundary decisions.
-
-**Ezy should improve in:**
-- explicit **Domain / Capability / Skill / Agent / Runtime / Provider / Execution** separation;
-- capability discovery and evidence-backed evaluation before use;
-- composable external skills and reusable ecosystem components;
-- provider-agnostic orchestration rather than a primarily personal-agent-centric runtime;
-- T3-style unified multi-agent control as a first-class control-plane goal;
-- OmniRoute-style provider routing/fallback across cloud, local, and hybrid execution;
-- stronger project-state and evidence semantics around what is current versus historical;
-- deliberate verification and trust gates before capabilities become execution dependencies;
-- a clean path from today's coding-focused decision/handoff layer to the future Home Ezy Node without prematurely implementing the full local-agent runtime.
-
-**Ezy should deliberately remain different where appropriate:**
-- Ezy is a **composition/control layer first**, not a single personal agent first.
-- Ezy should not require Linger's runtime, local inference stack, memory implementation, or desktop architecture.
-- Ezy should integrate mature subsystems when they are useful and replaceable rather than owning every subsystem.
-- Linger may eventually be an integration target, peer reference, or source of reusable ideas; it is not automatically an Ezy dependency.
-
-#### Reuse classification
-
-When evaluating Linger or any of its underlying projects, use:
-
-- **USE** — adopt an existing capability when the interface, license, trust, and fit are good;
-- **ADAPT** — modify or wrap the concept/interface for Ezy;
-- **WRAP** — keep the external implementation behind an Ezy boundary;
-- **REPLACE** — use another implementation when Linger's choice is not the right fit;
-- **DEFER** — study now but postpone integration until the execution path requires it;
-- **BUILD** — implement only when a meaningful gap remains after reuse options are exhausted.
-
-**BUILD is not the default.**
-
-#### Linger research backlog
-
-Future Linger study should verify:
-- repository architecture and runtime boundaries;
-- local inference and PolyStrata separately;
-- model/hardware planning and benchmark methodology;
-- memory/wiki implementation and Hindsight integration;
-- computer-use/Cua integration;
-- background jobs and scheduling;
-- agent-team coordination;
-- runtime adapters and BYOK behavior;
-- self-hosted/server topology;
-- licensing and third-party NOTICE obligations;
-- which components are suitable for direct reuse versus conceptual study only.
-
-### T3-style control reference
-
-T3 is an architectural inspiration for the **unified control cockpit**.
-
-Study it for:
-- multi-agent/session control;
-- task and workspace organization;
-- how multiple execution surfaces can coexist behind one UI;
-- interaction patterns that reduce tool switching;
-- how agent state, results, and user control can be presented together.
-
-Do not clone T3's implementation or product scope. Ezy's control plane should remain centered on **capability composition, routing, execution, verification, and project continuity**.
-
-### OmniRoute-style routing reference
-
-OmniRoute is an architectural inspiration for the **Ezy Router**.
-
-Study it for:
-- provider abstraction;
-- model/provider routing;
-- fallback behavior;
-- cloud/local/hybrid execution;
-- task-fit and availability decisions;
-- keeping provider-specific details behind a replaceable boundary.
-
-Do not assume provider quotas, subscription limits, or billing state are always observable. Ezy's routing layer must degrade safely when provider metadata is incomplete.
-
-### Combined lesson
-
-Linger, T3-style control, and OmniRoute-style routing should be studied together because they illuminate different parts of the same destination:
-
-\`\`\`text
-                         MAKE IT EZY
-                              │
-                     Unified Control UI
-                         (T3-style)
-                              │
-                       Ezy Control Plane
-                              │
-                     Capability / Agent
-                         Orchestration
-                              │
-                         Ezy Router
-                       (OmniRoute-style)
-                              │
-              ┌───────────────┼───────────────┐
-              │               │               │
-           Cloud           Local           Hybrid
-           Models          Models          Providers
-              │               │               │
-              └───────────────┼───────────────┘
-                              │
-                      Local execution
-                       (Linger study)
-                              │
-                        Home Ezy Node
-                              │
-                       Home AI ecosystem
-\`\`\`
-
-The key Ezy opportunity is **the composition layer between these ideas**:
-
-> **Discover the right capability → understand the domain → assemble context and skills → choose/control agents → route execution → verify the result → preserve project state.**
-
-The studies are valuable when they expose a capability Ezy can reuse or a boundary Ezy must improve. They are not reasons to expand the MVP prematurely.
-
-## Unified UI and control-plane vision
-
-A major part of the eventual product is a **single Make It Ezy UI that acts as the user's AI control cockpit**.
-
-The UI should take inspiration from the **T3-style multi-agent control concept**: one workspace where the user can see, start, coordinate, and eventually supervise multiple agent sessions rather than switching manually between unrelated tools.
-
-This is an architectural inspiration, not a requirement to clone T3 or its implementation.
-
-Conceptually:
-
-~~~text
-                    MAKE IT EZY UI
-                         │
-             ┌───────────┼───────────┐
-             │           │           │
-          Agents       Tasks      Workspace
-             │           │           │
-          Claude       Plans      Context
-          Codex        Runs       Project state
-          Cursor       Results    Skills
-          Local
-             └───────────┬───────────┘
-                         │
-                  Ezy Control Plane
-                         │
-                    Ezy Router
-~~~
-
-
-### Provider routing and fallback
-
-The eventual control plane should also include an **OmniRoute-style provider routing/fallback capability**.
-
-The goal is not to clone OmniRoute. The goal is to provide the routing behavior Make It Ezy needs:
-
-- choose a suitable provider/model for a task;
-- route execution between available providers;
-- support cloud, local, and hybrid execution;
-- apply explicit fallback policies when a provider is unavailable, unsuitable, or exhausted;
-- consider task fit, quality, availability, cost, latency, and other relevant constraints;
-- keep provider-specific details behind a replaceable routing boundary.
-
-Conceptually:
-
-~~~text
-Task
- ↓
-Agent / execution request
- ↓
+Make It Ezy UI (agents · tasks · workspace · context · skills · results)
+      ↓
+Ezy Control Plane (capability / agent orchestration)
+      ↓
 Ezy Router
- ├── Primary provider
- ├── Alternate provider
- ├── Local provider
- └── Fallback provider
- ↓
-Execution
- ↓
-Verification
+      ↓
+Cloud / Local / Hybrid providers
+      ↓
+Execution + verification
 ~~~
 
-The exact routing and quota behavior will depend on the capabilities and APIs exposed by each provider. Ezy should not assume that subscription limits or remaining quota are always directly observable.
+Agent control and provider routing are one control-plane vision, not separate applications.
 
-The long-term goal is a **single UI and control plane** where agent control and provider routing work together rather than existing as separate applications.
+## Provider and model routing (FUTURE)
+
+The Router picks a provider/model per task and applies explicit fallback when one is unavailable, unsuitable or exhausted, weighing task fit, quality, availability, cost and latency. Quotas, subscription limits and billing state are not always observable; routing must degrade safely when metadata is missing.
+
+First local shape, kept from the earlier local-routing design:
+
+- A **thin, client-agnostic local router** with an OpenAI-compatible endpoint (for example `127.0.0.1:11435/v1`) in front of Ollama (`127.0.0.1:11434/v1`). Any compatible client — Claude Code, Codex, Cursor, Qwen Code, OpenCode, Hermes, OpenClaw — points at it.
+- It changes only the requested `model`; messages, system prompts, tools, tool calls, streaming, context and response shape pass through unchanged.
+- Two configurable roles, never hard-coded: a **primary** model (currently `qwen3.8:27b`) for code generation, analysis, debugging, refactoring, review, architecture and tool use; a **small** model for read-only work (read, explain, summarize, search, simple facts).
+- **Deterministic V1 policy:** clearly read-only → small; development or reasoning → primary; **anything that may change the repository → always primary**; ambiguous → primary. No classifier LLM in V1 (latency, resources, another failure point).
+- Configuration by environment, for example `PRIMARY_MODEL`, `SMALL_MODEL`, `OLLAMA_BASE_URL`, `ROUTER_PORT`.
+- It must stay a router, not another agent runtime.
+
+## Shared evidence and self-improvement
+
+Lifecycle contracts and local helpers exist in `packages/core/src/lifecycle*.ts` (`aggregateEvidence`, improvement proposals), but they are boundary contracts, not a CLI pipeline; only `evaluateOutcome` is used, by `ezy verify`. A shared-learning service needs an explicit product decision and a privacy and consent model first.
+
+- **Share evidence about outcomes, never private context.** Project Brain, files, repositories, conversations, preferences and local agent config stay local. Only structured, privacy-safe outcome signals (task class, capability, agent/model, verification method, result) may be aggregated.
+- **Policy:** observe → aggregate → evaluate → propose → validate → approve → deploy. Never observe → rewrite Ezy. Improvements (ranking, routing, heuristics, verification, model choice) are evidence-backed and reversible.
+- Sample size is not causality; compare like with like.
+- Local Ezy holds Project Brain, skill cache, trust registry, history and preferences. Shared learning holds only approved aggregates and must never become a gateway into another user's Home AI.
+- Skill security stays separate from performance learning. Reuse a trust result while the content hash is unchanged; rescan on change; static scans are the cheap baseline; a scanner update does not trigger an LLM rescan of everything.
 
 ## Home Ezy Node
 
-The eventual self-hosted destination is a persistent Home Ezy Node.
-
-~~~text
-                    HOME EZY NODE
-                          │
-        ┌─────────────────┼─────────────────┐
-        │                 │                 │
-     Local AI           Cloud AI          Tools
-        │                 │                 │
-     Models            Providers           MCP
-     Embeddings        APIs                Home services
-     RAG               Agents              Data
-        │                 │                 │
-        └─────────────────┼─────────────────┘
-                          │
-                    Make It Ezy
-                          │
-                  Persistent state
-                  Memory / Projects
-                  Jobs / Workflows
-~~~
-
-The Home Ezy Node should eventually allow the user to retain control of the system while still using cloud intelligence when it is the best option.
+A persistent, self-hosted node combining local AI (models, embeddings, RAG), cloud AI (providers, APIs, agents) and tools (MCP, home services, data) behind Make It Ezy, with persistent state, memory, projects, jobs and workflows. The user keeps control while still using cloud intelligence when it is the best option.
 
 ## Evolution rule
 
-The project should evolve in this order of pressure, not by speculative schedule:
+Grow under real pressure, not a speculative schedule:
 
 ~~~text
-Useful coding workflow
-        ↓
-Better capability composition
-        ↓
-Agent control
-        ↓
-Multi-agent execution
-        ↓
-Provider routing / fallback
-        ↓
-Persistent retrieval and memory
-        ↓
-Cloud + local hybrid execution
-        ↓
-Home Ezy Node
-        ↓
-Home AI ecosystem
+Useful coding workflow → better capability composition → agent control
+→ multi-agent execution → provider routing / fallback → persistent retrieval and memory
+→ cloud + local hybrid → Home Ezy Node → home AI ecosystem
 ~~~
 
-The sequence is directional. A future architecture decision may change the order.
+The order is directional; an accepted decision can change it.
 
-## What we must not do
+## Must not / must protect
 
-Do not:
-- rebuild mature external capabilities without a reason;
-- make one agent host the permanent center of the architecture;
-- make one model provider the permanent center of the architecture;
-- turn every future idea into current infrastructure;
-- create a giant marketplace before composition is useful;
-- confuse a catalog entry with a trusted runtime dependency;
-- let historical research silently become implementation requirements;
-- sacrifice today's usable product to speculative future architecture.
+**Must not:** rebuild mature capabilities without reason; make one host or one provider the permanent center; turn every idea into current infrastructure; build a marketplace before composition is useful; let research or history silently become requirements; sacrifice today's product to speculative architecture.
 
-## What we must protect
-
-Do not accidentally remove the ability to:
-- integrate external skills;
-- integrate context/ECC systems;
-- integrate RAG/retrieval;
-- integrate MCP and external tools;
-- support multiple agent hosts;
-- support multiple model providers;
-- route between cloud and local execution;
-- support multiple domains;
-- compose capabilities into workflows;
-- run the eventual system locally/self-hosted.
+**Must protect the ability to:** integrate external skills, context/ECC, RAG, MCP and tools; support multiple hosts, providers and domains; route between cloud and local; compose capabilities into workflows; run self-hosted.
 
 ## Final principle
 
-**Make It Ezy does not need to build the entire AI ecosystem.**
+Ezy does not need to build the AI ecosystem. It needs to make the ecosystem **discoverable, composable, controllable and useful as a whole**. Build what is missing, reuse what exists, connect them.
 
-It needs to become the layer that makes the ecosystem **discoverable, composable, controllable, and useful as a whole**.
-
-Build the pieces that are genuinely missing.
-
-Reuse the pieces that already exist.
-
-Connect them.
-
-Then keep expanding the system as real needs appear.
-
-**The destination is the ecosystem. The current product is the first piece of it.**
+**Build today's useful product. Preserve tomorrow's architecture. The current product is the first piece.**

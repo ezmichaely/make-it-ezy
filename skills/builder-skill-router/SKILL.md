@@ -50,7 +50,7 @@ Pick the **smallest set** that covers the task:
 
 ## Ezy-dev specific checks
 
-- Read `docs/STATUS.md`, `docs/ROADMAP.md`, `docs/MVP-SPECIFICATION.md`, `docs/HOW-IT-WORKS.md` as required by AGENTS.
+- Read `docs/ROADMAP.md`, `docs/MVP-SPECIFICATION.md` and `docs/architecture/ARCHITECTURE.md` as required by AGENTS.
 - Keep `Ezy decides. The host agent executes.` intact.
 - One R#/task = one PR/branch as applicable; do not mix unrelated work.
 - After repo changes: `pnpm check:ci`, then push/create PR when task is complete.

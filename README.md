@@ -31,7 +31,7 @@ Ezy is not itself a coding agent, a generic multi-agent runtime, or a skills mar
 
 Required workflow:
 
-`AGENTS.md` → `docs/AGENT-WORKFLOW.md` → current product docs → accepted decisions → implementation/tests.
+`AGENTS.md` → `docs/ROADMAP.md` → current product docs → accepted decisions → implementation/tests.
 
 ## Current scope
 
@@ -90,7 +90,7 @@ pnpm build
 pnpm test
 ```
 
-For builder-skill setup, read [`docs/BUILDER-SKILLS.md`](./docs/BUILDER-SKILLS.md).
+For builder-skill setup, read [`CONTRIBUTING.md`](./CONTRIBUTING.md#builder-skills-development-only).
 
 For Ezy dogfooding:
 
@@ -104,21 +104,17 @@ pnpm ezy next "<outcome>" --local-only
 
 | Need | Read |
 |---|---|
-| Agent operating rules | [`AGENTS.md`](./AGENTS.md) |
-| Agent workflow / anti-hallucination | [`docs/AGENT-WORKFLOW.md`](./docs/AGENT-WORKFLOW.md) |
-| Human product overview | This README |
-| One-page current workflow | [`docs/HOW-IT-WORKS.md`](./docs/HOW-IT-WORKS.md) |
-| Current phase | [`docs/ROADMAP.md`](./docs/ROADMAP.md) |
-| Shipped behavior | [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md) |
-| Current work | Explicit user instruction, accepted decision, approved roadmap item, approved micro-task, or active/approved GitHub task/PR (no `docs/EXECUTION-PLAN.md`) |
+| Agent rules and workflow | [`AGENTS.md`](./AGENTS.md) |
+| Current phase, state and next work | [`docs/ROADMAP.md`](./docs/ROADMAP.md) |
+| Shipped CLI behavior | [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md) |
+| How it works | [`docs/architecture/ARCHITECTURE.md`](./docs/architecture/ARCHITECTURE.md) |
+| Security and trust | [`docs/architecture/SECURITY-MODEL.md`](./docs/architecture/SECURITY-MODEL.md) |
+| Long-term direction | [`docs/architecture/FUTURE-ECOSYSTEM.md`](./docs/architecture/FUTURE-ECOSYSTEM.md) |
 | Accepted decisions | [`docs/decisions/`](./docs/decisions/) |
-| Current architecture | [`docs/architecture/ARCHITECTURE.md`](./docs/architecture/ARCHITECTURE.md) |
-| Product intent/trust | [`docs/handoff/MAKE-IT-EZY-HANDOFF.md`](./docs/handoff/MAKE-IT-EZY-HANDOFF.md) (context, not current authority) |
-| Product direction | [`docs/PRODUCT-DIRECTION.md`](./docs/PRODUCT-DIRECTION.md) |
-| Current state | [`docs/STATUS.md`](./docs/STATUS.md) |
-| Builder skills | [`docs/BUILDER-SKILLS.md`](./docs/BUILDER-SKILLS.md) |
-| Current audit | [`docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`](./docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md) |
-| Audits/research | Read only when the current task specifically requires evidence; historical audits are in `docs/archive/audits/` |
+| CI and releases | [`docs/CI.md`](./docs/CI.md) |
+| Contributing and builder skills | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |
+| Current audit (evidence, not a work order) | [`docs/audits/`](./docs/audits/) |
+| Removed docs | [`docs/archive/README.md`](./docs/archive/README.md) |
 
 ## License
 
