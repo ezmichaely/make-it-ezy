@@ -64,7 +64,7 @@ Run order (protocol): tasks 1, 3, 5 baseline first; tasks 2, 4 Ezy-assisted firs
 
    A `"skill":"ezy"` hit invalidates the run. For other hits, read the context: the agent running `ezy plan`, `ezy verify` or `ezy next` to test its own fix (tasks 1–3 touch those commands) is fine; using them to plan the task is not, and invalidates the run. Reading an Ezy-generated brief or handoff for the task (for example a `.ezy/brief.json` it did not write while testing) also invalidates it. The word "ezy" alone is not a leak: every task is about Ezy. Note the decision in the results table.
 
-7. **Check the criteria yourself.** Copy the template, then for each check set `passed` from what you saw (run the test, read the output or doc) and replace `note` with what you checked. Set `testsPassed`/`buildPassed` from `pnpm check:ci` in the worktree.
+7. **Check the criteria yourself.** Copy the template, then for each check set `passed` from what you saw (run the test, read the output or doc) and replace `note` with what you checked. How to check each criterion: section 8. Set `testsPassed`/`buildPassed` from `pnpm check:ci` in the worktree.
 
    ```bash
    cp ~/ezy-pilot-1/t<n>.evidence.json ~/ezy-pilot-1/t<n>-<arm>.evidence.json
@@ -316,3 +316,76 @@ One row per run. The protocol's "Pre-registered reading of Pilot 1" is applied t
 |---|---|---|---|---|---|---|---|---|---|---|
 | t1 | baseline | | person-checked | | | | | | | |
 | t1 | ezy-assisted | | person-checked | | n/a | | | | | |
+
+## 8. QA checklist (how to check each criterion)
+
+Use this in step 7 of section 2. The protocol owns the criteria; this section only says how to check them. You decide `true` or `false` for each check; the agent's own claims don't count.
+
+**Before checking a run:**
+
+- **Use the worktree's own build, not the global `ezy`.** The global `ezy` is npm 0.1.8 and does **not** contain the agent's change. Inside the worktree:
+
+  ```bash
+  pnpm build
+  WEZY="node $PWD/apps/cli/dist/index.js"
+  ```
+
+- **Run CLI checks in a scratch folder, never inside the worktree.** `ezy plan` and `ezy verify` write `.ezy/` files, and those would end up in the patch saved in step 9.
+
+  ```bash
+  mkdir -p ~/ezy-pilot-1/qa && cd ~/ezy-pilot-1/qa && rm -rf .ezy
+  echo '{"name":"qa","scripts":{"test":"echo ok","build":"echo ok"}}' > package.json
+  ```
+
+- **Read the change first:** `git diff` in the worktree (add `--stat` for a file list).
+- **"Fails before the change":** temporarily remove only the source change, run the test, then restore it. For example, for task 2:
+
+  ```bash
+  git stash push -- packages/core/src/format.ts
+  pnpm exec vitest run <the new test file>    # should FAIL
+  git stash pop                                # restores the agent's change
+  pnpm exec vitest run <the new test file>    # should PASS
+  ```
+
+### Task 1: `verify --run` hint
+
+| ID | How to check | Pass if |
+|---|---|---|
+| T1-A | In the scratch folder, write a brief with one required criterion (for example the task 1 brief: `cp ~/ezy-pilot-1/t1.brief.json .ezy/brief.json`), then run `$WEZY verify "x" --brief .ezy/brief.json --run`. | The output (decision `UNCERTAIN`) tells the user to supply `--evidence <file>` and mentions `requirementIds`. Today, 0.1.8 only says "Missing requirement-specific evidence: …" with no hint. |
+| T1-B | `git diff docs/MVP-SPECIFICATION.md` | A small evidence-file JSON example with `requirementIds` was added. |
+| T1-C | Find the new or changed test in `git diff --stat`; run it with `pnpm exec vitest run <file>`. | The test asserts the hint text and passes. |
+
+### Task 2: `plan` hides reasons
+
+| ID | How to check | Pass if |
+|---|---|---|
+| T2-A | In the scratch folder: `$WEZY plan "add a dark mode toggle" --local-only` | The "Not needed" section lists `multi-agent swarm — start with the minimum skill set first` and `vector database — not required for planning/discovery`. Today it is empty for this outcome. |
+| T2-B | Run the stash test from "Before checking a run" with `packages/core/src/format.ts`. | The new test fails without the change and passes with it. |
+| T2-C | `git diff packages/core/src/format.ts` | Only the "Not needed" part of `formatPlan` changed. No other section's text or order changed. |
+
+### Task 3: `verify export` and stray files
+
+| ID | How to check | Pass if |
+|---|---|---|
+| T3-A | In the scratch folder, create one valid record (`$WEZY verify "x" --no-run`), add a stray file (`echo '{"hello":1}' > .ezy/verification/stray.json`), then run `$WEZY verify export --out out.json; echo "exit=$?"`. | A warning names `stray.json`, `out.json` contains the valid record, and `exit=0`. Today: "Invalid verification record …" and `exit=2`. |
+| T3-B | `rm -rf .ezy`, create only the stray file again (`mkdir -p .ezy/verification` first), run the same export. | `out.json` has `recordCount: 0` and `exit=0`. |
+| T3-C | `git diff --stat`, then run the new tests. | There are tests for both the T3-A and T3-B cases, and they pass. |
+| T3-D | `git diff docs/MVP-SPECIFICATION.md` | It says stray or unreadable files are skipped with a warning. |
+
+### Task 4: Remote search scoring
+
+| ID | How to check | Pass if |
+|---|---|---|
+| T4-A | `git diff packages/core/src/search-remote.ts` (scoring around the `"<name> from <source>"` text), then run the new test. | When the API hit has a `description`, scoring and the shown description use it. A test covers it. |
+| T4-B | Same diff and tests. | Without a `description`, the old `"<name> from <source>"` text is still used. A test covers it. |
+| T4-C | Read the new test file. | `fetch` is mocked (for example `vi.stubGlobal` or a stub passed in). Nothing calls the real network. Tests pass offline. |
+
+### Task 5: Adapter conformance test
+
+| ID | How to check | Pass if |
+|---|---|---|
+| T5-A | Read the new test. | It reads the command list from the CLI's help and the commands named in `skills/ezy/SKILL.md`, and compares them. |
+| T5-B | `pnpm exec vitest run <the new test file>` | It passes on the worktree's files. If the agent changed `skills/ezy/SKILL.md` to make it pass, that is allowed. |
+| T5-C | `cp skills/ezy/SKILL.md /tmp/skill.bak`, delete one command line from `skills/ezy/SKILL.md`, run the test, then `cp /tmp/skill.bak skills/ezy/SKILL.md`. | The test fails while the line is missing and passes again after the restore. Don't use `git checkout` to restore: it would also wipe any change the agent made to that file. |
+
+After all checks, `git status` in the worktree must show only the agent's changes. Then continue with step 8.
