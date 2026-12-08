@@ -312,7 +312,7 @@ console.log(`--token-input ${tokenInput} --token-output ${t.output} --total-toke
 
 One row per run. The protocol's "Pre-registered reading of Pilot 1" is applied to this table only after all 10 runs are recorded.
 
-**Pilot 1, run on 2026-12-09.** Base commit `c13e932`, `make-it-ezy@0.1.8` from npm, Claude Code 2.1.337 with `claude-opus-5-5` at default effort. Raw records, patches, transcripts and token counts are kept locally by the owner, not in the repository (protocol, "How to record").
+**Pilot 1, run on 2026-12-09.** Base commit `c13e932`, `make-it-ezy@0.1.8` from npm, Claude Code 2.1.339 with `claude-opus-5-5` at default effort. Raw records, patches, transcripts and token counts are kept locally by the owner, not in the repository (protocol, "How to record").
 
 **Deviations from this kit and the protocol.** Read these before the numbers.
 
