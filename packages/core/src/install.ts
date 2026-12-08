@@ -5,6 +5,7 @@ import { findProjectRoot } from "./find-project-root.js";
 import { searchSkills } from "./search.js";
 import { isExactRemoteSkillMatch } from "./search-remote.js";
 import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
+import { contractorUnitSkills, findBuiltinContractor, type Contractor } from "./contractors.js";
 import type { InstallPreview, InstallResult } from "./install-types.js";
 
 export type BuildInstallPreviewOptions = {
@@ -37,6 +38,25 @@ export function isSkillInstalledLocally(skillName: string, cwd = process.cwd()):
   const root = findProjectRoot(cwd) ?? cwd;
   const dir = join(skillsDir(root), skillName);
   return existsSync(join(dir, "SKILL.md"));
+}
+
+/** Unit skills of a contractor that are not under .agents/skills/. Empty means it is installed whole. */
+export function missingContractorSkills(contractor: Contractor, cwd = process.cwd()): string[] {
+  return contractorUnitSkills(contractor).filter((s) => !isSkillInstalledLocally(s, cwd));
+}
+
+/** True when every skill of the contractor's unit is under .agents/skills/. */
+export function isContractorInstalledLocally(contractor: Contractor, cwd = process.cwd()): boolean {
+  return missingContractorSkills(contractor, cwd).length === 0;
+}
+
+/**
+ * The built-in contractor an install of `name` from `source` refers to, when it can be installed
+ * from a repository. Such a contractor is installed whole: every skill in its source.
+ */
+function installableContractor(name: string, source?: string | null): Contractor | undefined {
+  const contractor = findBuiltinContractor(name, source);
+  return contractor && !validateInstallSource(contractor.source) ? contractor : undefined;
 }
 
 const INSTALLER_ENV_ALLOW = new Set([
@@ -100,12 +120,20 @@ export function validateInstallSource(source: string): string | null {
   return null;
 }
 
+/** `--skill '*'` selects every skill in the source (skills CLI 1.9.1). */
+const ALL_SKILLS = "*";
+
 function buildCommand(source: string, skillName: string): { command: string; args: string[] } {
-  // npx --yes skills@<pinned> add <source> --skill <name>
+  // npx --yes skills@<pinned> add <source> --skill <name | *>
   return {
     command: "npx",
     args: ["--yes", SKILLS_INSTALLER_PACKAGE, "add", source, "--skill", skillName],
   };
+}
+
+/** The command as a user would type it: `*` is quoted so a shell does not expand it. */
+function displayCommand(command: string, args: readonly string[]): string {
+  return [command, ...args.map((a) => (a === ALL_SKILLS ? `'${ALL_SKILLS}'` : a))].join(" ");
 }
 
 /**
@@ -144,6 +172,9 @@ export async function buildInstallPreview(
       url: null,
     };
   }
+
+  const contractor = installableContractor(name, options.source);
+  if (contractor) return buildContractorPreview(contractor, projectRoot, cwd, riskNotes, notes);
 
   const alreadyInstalled = isSkillInstalledLocally(name, cwd);
   let source = options.source?.trim() ?? "";
@@ -251,6 +282,39 @@ export async function buildInstallPreview(
     riskNotes,
     notes,
     url,
+  };
+}
+
+function buildContractorPreview(
+  contractor: Contractor,
+  projectRoot: string,
+  cwd: string,
+  riskNotes: string[],
+  notes: string[],
+): InstallPreview {
+  const unitSkills = contractorUnitSkills(contractor);
+  const missing = missingContractorSkills(contractor, cwd);
+  const { command, args } = buildCommand(contractor.source, ALL_SKILLS);
+  notes.push(
+    `Contractor ${contractor.name} is installed as one unit: every skill in ${contractor.source}.`,
+    `It counts as installed when all of these are present: ${unitSkills.join(", ")}.`,
+  );
+  if (missing.length > 0 && missing.length < unitSkills.length) {
+    notes.push(`Incomplete install; missing: ${missing.join(", ")}.`);
+  }
+  riskNotes.push(`Installs every skill in ${contractor.source}, not one skill.`);
+  return {
+    skillName: contractor.name,
+    source: contractor.source,
+    destination: skillsDir(projectRoot),
+    projectRoot,
+    alreadyInstalled: missing.length === 0,
+    command: displayCommand(command, args),
+    commandArgs: args,
+    riskNotes,
+    notes,
+    url: `https://github.com/${contractor.source}`,
+    unitSkills,
   };
 }
 
@@ -402,9 +466,11 @@ export async function runInstall(
     };
   }
 
+  // Re-derived from name and source, not taken from the preview, so a preview cannot widen an install.
+  const contractor = installableContractor(preview.skillName, preview.source);
   const cwd = options.cwd ?? preview.projectRoot;
   const spawnImpl = options.spawnImpl ?? defaultSpawn;
-  const { command, args } = buildCommand(preview.source, preview.skillName);
+  const { command, args } = buildCommand(preview.source, contractor ? ALL_SKILLS : preview.skillName);
   const timeoutMs = options.timeoutMs ?? INSTALL_TIMEOUT_MS;
   const result = await runSpawn(command, args, { cwd, env: installerEnv(process.env) }, spawnImpl, {
     timeoutMs,
@@ -437,8 +503,21 @@ export async function runInstall(
     };
   }
 
-  // Exit 0 is not proof: the skill must actually be on disk.
-  if (!existsSync(join(preview.destination, "SKILL.md"))) {
+  // Exit 0 is not proof: the skill, or every skill of a contractor's unit, must be on disk.
+  const missing = contractor ? missingContractorSkills(contractor, preview.projectRoot) : [];
+  if (missing.length > 0) {
+    return {
+      ok: false,
+      skillName: preview.skillName,
+      destination: preview.destination,
+      alreadyInstalled: false,
+      skipped: false,
+      stdout: result.stdout,
+      stderr: result.stderr,
+      error: `Installer exited 0 but contractor ${preview.skillName} is incomplete; missing: ${missing.join(", ")}`,
+    };
+  }
+  if (!contractor && !existsSync(join(preview.destination, "SKILL.md"))) {
     return {
       ok: false,
       skillName: preview.skillName,

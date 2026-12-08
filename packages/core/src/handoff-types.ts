@@ -21,7 +21,12 @@ export type WorkflowStage =
       reason: string;
       contractorName: string;
       contractorSource: string;
+      /** True only when every skill of the contractor's unit is installed. */
       installed: boolean;
+      /** The skill to load first to enter the contractor's process, when it declares one. */
+      entrySkill?: string;
+      /** Unit skills not installed, when some (but not all) of them are. */
+      missingSkills?: string[];
     }
   | {
       type: "skill";
