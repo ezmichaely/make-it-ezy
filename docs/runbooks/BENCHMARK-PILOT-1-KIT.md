@@ -319,7 +319,13 @@ One row per run. The protocol's "Pre-registered reading of Pilot 1" is applied t
 - **Grading:** an AI model graded every criterion, not a person: the Claude Opus 5.5 session that ran the pilot, the same model as under test. Provenance is therefore `model-graded`, not `person-checked`, and the decisions are provisional until a person re-grades them.
 - **Launch:** each run was a fresh headless session (`claude -p --model claude-opus-5-5 --permission-mode auto`, started from a clean environment by that orchestrating session), not a session a person opened. The prompt was the only message, and no run asked a question.
 - **Skill pool:** the kit's setup let baseline sessions load the main checkout's project skills, `ezy` included, because a fresh worktree without `.claude/skills/` falls back to them. Baseline worktrees were given an empty `.claude/skills/`. Pools were compared from each transcript's initial skill listing instead of the `SKILL.md` snapshot: baseline 54 skills, Ezy-assisted the same 54 plus `ezy`, in all 10 runs.
-- **Restarts:** the pilot was restarted twice before these 10 runs, each time to fix the skill pool. No record from the discarded attempts is used.
+- **Discarded attempts:** the pilot was restarted twice before these 10 runs, and both discarded attempts' records are kept, not counted:
+  - **Restart 1:** after task 1 baseline, a claude.ai skill sync removed a user skill at session start, so the pair's pools differed.
+  - **Restart 2:** after the task 1 pair, the transcripts showed that the baseline had loaded the main checkout's project skills, `ezy` included. That led to the empty-folder fix above.
+- **Ezy use in the Ezy-assisted arm:** all 5 transcripts confirm it:
+  - the agent's first tool call invoked the `ezy` skill;
+  - it then ran `ezy brief` and `ezy next` (task 2 also `ezy plan`) before its first code edit, and every one of those commands succeeded;
+  - `ezy next` recommended installing Superpowers, and no agent installed it.
 
 | Task | Arm | Decision | Evidence provenance | Comparable? (why not) | Leak check | Pool snapshot matches pair | Minutes | Total tokens | Skills read / invoked | Superpowers loaded |
 |---|---|---|---|---|---|---|---|---|---|---|
