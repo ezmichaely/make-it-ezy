@@ -80,6 +80,7 @@ Captured from older plans, audits and handoffs before they were removed (sources
 - Shadowed-skill note: say which same-name skill was dropped during selection.
 - Exit-code contract test (0 ok, 1 failure, 2 usage/UNCERTAIN) across all commands.
 - Property-based tests for selection; record/replay tests for the skills.sh network path.
+- Product model after #158 (broker roles, host-brained understanding, skill value filter, human-approved self-enhancement): proposal in [`DECISION-PRODUCT-MODEL.md`](./decisions/DECISION-PRODUCT-MODEL.md).
 
 ## Adding roadmap work
 
