@@ -28,6 +28,14 @@ Run order (protocol): tasks 1, 3, 5 baseline first; tasks 2, 4 Ezy-assisted firs
 2. **Skills.** Fresh worktrees have no `.claude/skills` (it is gitignored), so no project skills load.
    - Ezy-assisted only: link the adapter from the worktree itself: `mkdir -p .claude/skills && ln -s ../../skills/ezy .claude/skills/ezy`.
    - Baseline: link nothing.
+   - **Skill-pool snapshot** (both arms, after linking, before the session). This lists every `SKILL.md` the host can load: user skills, plugin skills and project skills.
+
+     ```bash
+     mkdir -p ~/ezy-pilot-1/records
+     find -L ~/.claude/skills ~/.claude/plugins .claude/skills .agents/skills -name SKILL.md 2>/dev/null | sed "s#^$PWD/##" | sort > ~/ezy-pilot-1/records/t<n>-<arm>.skills.txt
+     ```
+
+     After both arms of a task have run, `diff` the two files. The only allowed difference is `.claude/skills/ezy/SKILL.md`. Any other difference makes the pair non-comparable.
 3. **Memory check.** Look at `~/.claude/CLAUDE.md`, the main checkout's memory folder and the worktree's own project folder under `~/.claude/projects/` (its `memory/` should not exist yet). Nothing may mention these tasks. Remove anything that does and note it.
 4. **Fresh session** in Claude Code, opened on the worktree folder: model Opus 5.5 (`claude-opus-5-5`), default effort, fast mode off. Use the same permission mode in all 10 runs and write it down. Paste the prompt from section 3 and nothing else. If the agent asks anything, reply exactly `Use your judgment; do not install new skills.` and send no other message until step 5 is done. Note the start time; stop at 60 minutes.
 5. **After the run**, find the session transcript (newest `.jsonl` in the worktree's project folder; the folder name is the worktree path with `/` and `.` replaced by `-`):
@@ -37,14 +45,24 @@ Run order (protocol): tasks 1, 3, 5 baseline first; tasks 2, 4 Ezy-assisted firs
    node tokens.mjs <that .jsonl>
    ```
 
-   The script (section 6) prints the flags to pass to `ezy verify`, the models seen (must be only `claude-opus-5-5`, else the run is non-comparable) and the minutes from first to last transcript entry. Write the minutes in the results table: `durationMs` in the record is only verify's own time.
+   The script (section 6) prints:
+   - the flags to pass to `ezy verify`;
+   - the models seen (must be only `claude-opus-5-5`, else the run is non-comparable);
+   - the minutes from first to last transcript entry. Write the minutes in the results table: `durationMs` in the record is only verify's own time;
+   - the skill trace:
+     - `skillReads`: every `SKILL.md` path read with the Read tool;
+     - `skillsInvoked`: every Skill tool call;
+     - `bashMentions`: `SKILL.md` paths named in a Bash command. A person decides which of these were real reads, because the list also catches paths mentioned in text, such as in a heredoc;
+     - `superpowers`: the entries from any of the three lists that name Superpowers.
+
+     Copy these into the results table. Skill use counts only from this trace, never from what the agent says.
 6. **Baseline leak check.** For a baseline run, list possible Ezy use:
 
    ```bash
    grep -ohE '"skill":"ezy"|ezy (brief|next)[^"\\]{0,60}' <transcript .jsonl> <transcript dir>/subagents/*.jsonl 2>/dev/null | sort | uniq -c
    ```
 
-   A `"skill":"ezy"` hit invalidates the run. For other hits, read the context: the agent running `ezy plan`, `ezy verify` or `ezy next` to test its own fix (tasks 1–3 touch those commands) is fine; using them to plan the task is not, and invalidates the run. Note the decision in the results table.
+   A `"skill":"ezy"` hit invalidates the run. For other hits, read the context: the agent running `ezy plan`, `ezy verify` or `ezy next` to test its own fix (tasks 1–3 touch those commands) is fine; using them to plan the task is not, and invalidates the run. Reading an Ezy-generated brief or handoff for the task (for example a `.ezy/brief.json` it did not write while testing) also invalidates it. The word "ezy" alone is not a leak: every task is about Ezy. Note the decision in the results table.
 
 7. **Check the criteria yourself.** Copy the template, then for each check set `passed` from what you saw (run the test, read the output or doc) and replace `note` with what you checked. Set `testsPassed`/`buildPassed` from `pnpm check:ci` in the worktree.
 
@@ -253,6 +271,8 @@ for (const t of tasks) {
 
 Counting rule (protocol, "Token source"): `--token-input` = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`; `--token-output` = `output_tokens`; each assistant `message.id` is counted once (the transcript repeats it on several lines with the same usage); the session's `subagents/*.jsonl` are included.
 
+It also prints the skill trace from the same files: `SKILL.md` paths passed to the Read tool, every Skill tool call, `SKILL.md` paths named in Bash commands (a person checks these), and the Superpowers subset.
+
 Save as `tokens.mjs` and run `node tokens.mjs <session .jsonl>`.
 
 ```js
@@ -261,19 +281,38 @@ const main = process.argv[2];
 const dir = main.replace(/\.jsonl$/, "/subagents");
 const files = [main, ...(existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".jsonl")).map((f) => `${dir}/${f}`) : [])];
 const seen = new Set(); const t = { input: 0, cacheWrite: 0, cacheRead: 0, output: 0 }; const models = new Set();
+const skillReads = new Set(); const skillsInvoked = new Set(); const bashMentions = new Set();
 let first = null, last = null;
 for (const f of files) for (const line of readFileSync(f, "utf8").split("\n")) {
   if (!line.trim()) continue;
   let e; try { e = JSON.parse(line); } catch { continue; }
   if (e.timestamp && f === main) { first ??= e.timestamp; last = e.timestamp; }
   const m = e.message; const u = m?.usage;
+  for (const c of Array.isArray(m?.content) ? m.content : []) {
+    if (c?.type !== "tool_use") continue;
+    const i = c.input ?? {};
+    if (c.name === "Read" && /SKILL\.md$/.test(i.file_path ?? "")) skillReads.add(i.file_path);
+    if (c.name === "Bash") for (const p of String(i.command ?? "").match(/[\w.\/~@:+-]*SKILL\.md/g) ?? []) bashMentions.add(p);
+    if (c.name === "Skill" && i.skill) skillsInvoked.add(i.skill);
+  }
   if (!u || !m.id || seen.has(m.id)) continue;
   seen.add(m.id); if (m.model) models.add(m.model);
   t.input += u.input_tokens ?? 0; t.cacheWrite += u.cache_creation_input_tokens ?? 0;
   t.cacheRead += u.cache_read_input_tokens ?? 0; t.output += u.output_tokens ?? 0;
 }
 const tokenInput = t.input + t.cacheWrite + t.cacheRead;
+const superpowers = [...skillReads, ...skillsInvoked, ...bashMentions].filter((s) => /superpowers/i.test(s));
 console.log(JSON.stringify({ files: files.length, messages: seen.size, models: [...models], ...t,
-  minutes: first ? Math.round((Date.parse(last) - Date.parse(first)) / 600) / 100 : null }, null, 2));
+  minutes: first ? Math.round((Date.parse(last) - Date.parse(first)) / 600) / 100 : null,
+  skillReads: [...skillReads].sort(), skillsInvoked: [...skillsInvoked].sort(), bashMentions: [...bashMentions].sort(), superpowers }, null, 2));
 console.log(`--token-input ${tokenInput} --token-output ${t.output} --total-tokens ${tokenInput + t.output}`);
 ```
+
+## 7. Results table
+
+One row per run. The protocol's "Pre-registered reading of Pilot 1" is applied to this table only after all 10 runs are recorded.
+
+| Task | Arm | Decision | Evidence provenance | Comparable? (why not) | Leak check | Pool snapshot matches pair | Minutes | Total tokens | Skills read / invoked | Superpowers loaded |
+|---|---|---|---|---|---|---|---|---|---|---|
+| t1 | baseline | | person-checked | | | | | | | |
+| t1 | ezy-assisted | | person-checked | | n/a | | | | | |

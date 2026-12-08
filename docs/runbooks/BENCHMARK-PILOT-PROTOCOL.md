@@ -99,13 +99,23 @@ Approved by the owner on 2026-12-08. Run only the predeclared comparable pairs a
 
 Five task pairs taken from the approved correctness fixes (`docs/ROADMAP.md`, "Correctness fixes"). Each task is real work, so the winning arm's change can be merged afterwards and the other arm's branch is thrown away.
 
+**Scope (amended 2026-12-08 after #158).** Pilot 1 measures **overhead and outcome of the Ezy-assisted flow on Ezy-repo bugfixes**. It cannot answer whether Ezy's skill selection helps, for three reasons:
+
+- None of the five tasks depends on a skill, so "Ezy recommends a skill and the agent ignores it" cannot happen here.
+- Every task edits Ezy itself, so both arms read about Ezy in `AGENTS.md` and in the code they change.
+- All five briefs are `bugfix` or `other`. Ezy routes the four `bugfix` tasks to the Superpowers contractor, so a difference between arms may partly come from that workflow and not from skill selection. Each run records which Superpowers skills loaded.
+
+Skill selection is Pilot 2's question (below). Report Pilot 1 under this scope and no wider.
+
 **Shared setup for every run**
 
 - **Base commit:** the `origin/main` commit at the time the pilot starts, written here before the first run. Both arms of a pair start from that same commit, each in its own fresh git worktree.
 - **CLI:** `make-it-ezy@0.1.8` from npm (`cliVersion` in each record).
 - **Host and model:** Claude Code with Claude Opus 5.5 (`claude-opus-5-5`), chosen by the owner on 2026-12-08. Effort stays at the Claude Code default for all 10 runs, with no fast mode and no subagents unless the agent starts one itself.
 - **Session:** one fresh session per run. Host memory must not carry anything about these tasks between arms (no task notes saved to memory; check before each run).
-- **Ezy skill:** linked only in Ezy-assisted worktrees. A baseline transcript that uses Ezy to plan the task makes that run invalid.
+- **Ezy skill:** linked only in Ezy-assisted worktrees. A baseline run is invalid if it loads the Ezy skill, runs `ezy brief`, `ezy plan` or `ezy next` to plan the task, or reads an Ezy-generated brief or handoff. Running those commands to test the agent's own fix (tasks 1–3 change them) is allowed. Merely mentioning Ezy is not a leak: every task is about Ezy.
+- **Skill pool:** apart from the Ezy adapter, both arms of a pair see the same skills. Before each run, snapshot every `SKILL.md` the host can load (kit, section 2). If the two snapshots of a pair differ anywhere except the Ezy adapter, the pair is non-comparable.
+- **Skill use:** count it from the transcript, not from the agent's report. For each run the kit lists the `SKILL.md` files read and the skills invoked, and Superpowers loads separately. A skill that the agent says it used but the trace never shows reading counts as not used.
 - **Prompt:** the task's problem statement below, word for word, plus the done-when rule and "Do not commit, push, or open a pull request." Baseline gets only that. Ezy-assisted gets the same text and is told to use `/ezy` (`brief`, `plan`, `next` as needed) before coding.
 - **Mid-run:** the same permission mode for all 10 runs (recorded). Any question from the agent gets exactly "Use your judgment; do not install new skills." No other messages until the run's tokens are counted.
 - **Order:** alternate which arm runs first (tasks 1, 3, 5: baseline first; tasks 2, 4: Ezy-assisted first).
@@ -120,6 +130,41 @@ Five task pairs taken from the approved correctness fixes (`docs/ROADMAP.md`, "C
 | 4 | **Remote search scoring.** skills.sh results are scored against the made-up text `"<name> from <source>"` (`packages/core/src/search-remote.ts`), not the hit's real description. Use the real description when the API returns one, and fall back to the current text when it does not. | **T4-A** A hit with a `description` is scored and shown with that description. **T4-B** A hit without one behaves as today. **T4-C** Tests use a mocked `fetch`; no network in tests. |
 | 5 | **Adapter conformance test.** `skills/ezy/SKILL.md` (the agent adapter) can drift from the CLI. Add a test that fails when the adapter names a command the CLI's help does not list, or misses one it does. | **T5-A** A test reads the CLI help command list and `skills/ezy/SKILL.md` and compares them. **T5-B** It passes on today's files, or the adapter is fixed in the same change. **T5-C** Removing a command from the adapter makes the test fail (shown once, then reverted). |
 
+**Pre-registered reading of Pilot 1 (fixed before run 1).** Ezy adds steps and tokens, so the Ezy-assisted arm carries the burden of proof. A pair counts as comparable only if every fairness control and every shared-setup rule above holds.
+
+| Result on comparable pairs | Reading |
+|---|---|
+| Ezy-assisted passes more tasks than baseline, at no more than 1.5× baseline total tokens | Worth a closer look. Pilot 2 tests where the gain comes from. |
+| Same number of passes | Pilot 1 shows no outcome gain on these tasks. Report the token and time overhead. Ezy's pre-agent steps stay on probation until Pilot 2. |
+| Ezy-assisted passes fewer tasks, or uses more than 1.5× the tokens for the same passes | Negative signal for the Ezy-assisted flow on bugfix-type work. |
+| Fewer than 5 comparable pairs (the minimum above) | No reading. Report the raw records only. |
+
+Five pairs can show only a large effect. A tie means no large effect was found, not that there is no effect. Do not reinterpret a tie after seeing the data.
+
+**Evidence provenance.** In Pilot 1, a PASS comes from checks that a person set in the evidence file (kit, section 2, step 7), not from checks Ezy ran itself. `ezy verify` 0.1.8 has no field that says who produced a check, so the results table records `person-checked` for every run.
+
 Left out on purpose: the `brain.json` write notice (the code already prints "Cached project summary at .ezy/brain.json (updated)", so it is mostly a docs line), the contractor and selector merges (refactors without one observable result), and typechecking the test files (unknown size; could exceed 60 minutes).
 
 **Sign-off:** the task table was approved by the owner on 2026-12-08. The base commit and the host/model line are filled in and approved before run 1. Changing any of them after run 1 restarts the pilot.
+
+**Amendments (2026-12-08, #158):** the scope statement, the narrowed baseline leak rule, the skill-pool snapshot, skill-use tracing, the pre-registered reading and the evidence-provenance note. The owner approved this direction in #158 and approves the wording by merging #149. Changing any of them after run 1 restarts the pilot.
+
+## Pilot 2: skill selection (approved direction; tasks not yet declared)
+
+Pilot 2 asks the question Pilot 1 cannot answer: does Ezy's skill selection change outcomes compared with the host choosing skills itself? Nothing below is approved to run. Pilot 2 runs only after its task table is predeclared here and approved by the owner.
+
+- **Repository:** a real project that is not Make It Ezy, so neither arm reads Ezy's own docs or code.
+- **Skill pool:** the same pinned set of substantial skills installed in every arm before the run. Ezy does not install anything during a run, so the arms differ only in their prompts.
+- **Tasks:** roughly half where a pool skill is clearly relevant and half where none is. The first half tests whether selection helps; the second half measures pure overhead.
+- **Arms:**
+  - **A:** host only.
+  - **B:** host plus a short list of the installed skills and the trust rules.
+  - **C:** host plus the full Ezy flow.
+  - Further arms (for example B plus "research and write a brief first") are added only if C beats B.
+- **Grading:** acceptance tests written by a person or by a model not under test, committed before any run, with the commit recorded here. Each test must fail on the base commit. Grading never uses `ezy verify`.
+- **Repeats:** each task runs about three times per arm. Report per-task pass rates.
+- **Pre-registered rule:** the C arm carries the burden of proof.
+  - **B ≈ C:** demote Ezy's pre-agent selection.
+  - **C > B:** ablate to find which part earns the gain.
+  - **B ≈ C > A:** a short inventory is enough.
+

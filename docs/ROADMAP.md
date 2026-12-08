@@ -26,7 +26,7 @@ Each item still needs its own issue and branch; none is shipped.
 | Correctness fixes: `verify --run` PASS hint, remote search scoring on real descriptions, one contractor source, one selector, full "Not needed" list, `brain.json` write notice, typechecked tests, adapter conformance test | to open | |
 | Lifecycle integration decision, then `ezy plan --clarify` (via `buildIntentIntake`) | #88 | an accepted decision must change the lifecycle boundary first |
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
-| Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08) | #73 (+#74) | runs after 0.1.8 is published; before 0.1.9 |
+| Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) runs after 0.1.8 is published, before 0.1.9. Pilot 2 (skill selection, non-Ezy repo) is an approved direction; its tasks are not yet declared |
 | Contractor ↔ repo compatibility check | #80 | |
 
 ## Phases
