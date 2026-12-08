@@ -1,6 +1,6 @@
 {
   "name": "make-it-ezy",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Local-first AI capability discovery and planning CLI",
   "type": "module",
   "bin": {
