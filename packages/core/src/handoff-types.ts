@@ -21,7 +21,12 @@ export type WorkflowStage =
       reason: string;
       contractorName: string;
       contractorSource: string;
+      /** True when the contractor is usable: installed in the project or provided by the host. */
       installed: boolean;
+      /** local: project .agents/skills; host: provided by the host agent; missing: install first. */
+      availability: "local" | "host" | "missing";
+      /** Skills to invoke for this contractor (its member skills, or its own name). */
+      requiredSkills: string[];
     }
   | {
       type: "skill";

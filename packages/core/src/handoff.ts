@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { findProjectRoot } from "./find-project-root.js";
 import type { ContractorRecommendation } from "./contractors.js";
+import { contractorAvailability, contractorRequiredSkills, type HostSkillOptions } from "./host-skills.js";
 import { isSkillInstalledLocally, validateInstallSource } from "./install.js";
 import type { Brief, Exclusion, ResearchFinding } from "./brief-types.js";
 import { planOutcome, preferRecommendItem } from "./plan.js";
@@ -9,7 +10,7 @@ import type { RecommendItem } from "./recommend-types.js";
 import type { SearchOptions } from "./search.js";
 import type { HandoffReport, HandoffSkill, WorkflowStage } from "./handoff-types.js";
 
-export type BuildHandoffOptions = SearchOptions & { cwd?: string; brief?: Brief };
+export type BuildHandoffOptions = SearchOptions & HostSkillOptions & { cwd?: string; brief?: Brief };
 
 export type HandoffItemInput = {
   capabilities?: string[];
@@ -60,13 +61,14 @@ function buildWorkflow(
   uncovered: Requirement[],
   outcome: string,
   cwd: string,
+  hostOptions: HostSkillOptions,
 ): WorkflowStage[] {
   const stages: WorkflowStage[] = [];
   let order = 1;
 
   const primary = contractors[0];
   if (primary) {
-    const installed = isSkillInstalledLocally(primary.contractor.name, cwd);
+    const availability = contractorAvailability(primary.contractor, cwd, hostOptions);
     stages.push({
       type: "contractor",
       order: order++,
@@ -74,7 +76,9 @@ function buildWorkflow(
       reason: primary.reason,
       contractorName: primary.contractor.name,
       contractorSource: primary.contractor.source,
-      installed,
+      installed: availability !== "missing",
+      availability,
+      requiredSkills: contractorRequiredSkills(primary.contractor),
     });
   }
 
@@ -114,7 +118,12 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
       lines.push(
         `${stage.order}. Contractor ${stage.contractorName} (${stage.contractorSource}) — ${stage.reason}`,
       );
-      if (stage.installed) {
+      const skillList = stage.requiredSkills.join(", ");
+      if (stage.availability === "host") {
+        lines.push(
+          `   Provided by your host agent (skills: ${skillList}). Invoke them through your host's skill tool; do not install. Route to the contractor as one unit and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
+        );
+      } else if (stage.installed) {
         lines.push(
           `   Route to the contractor as one unit. Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
         );
@@ -128,7 +137,7 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
       } else {
         const installLine = `ezy install ${stage.contractorName} --source ${stage.contractorSource}`;
         lines.push(
-          `   This contractor must be installed first. Run \`${installLine}\` before using this workflow.`,
+          `   If your host already provides its skills (${skillList}), invoke them through your host's skill tool and do not install. Otherwise this contractor must be installed first: run \`${installLine}\` before using this workflow.`,
         );
         lines.push(
           `   After install, route to the contractor as one unit. Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
@@ -298,7 +307,7 @@ const BASE_NOTES = [
 export function composeHandoffFromItems(
   outcome: string,
   items: HandoffItemInput,
-  options: { cwd?: string } = {},
+  options: { cwd?: string } & HostSkillOptions = {},
 ): HandoffReport {
   const trimmed = outcome.trim();
   const contractors = items.contractors ?? [];
@@ -333,7 +342,11 @@ export function composeHandoffFromItems(
   ];
 
   const uncovered = items.uncovered ?? [];
-  const workflow = buildWorkflow(contractors, skills, uncovered, trimmed, cwd);
+  const hostOptions: HostSkillOptions = {
+    ...(options.homeDir !== undefined ? { homeDir: options.homeDir } : {}),
+    ...(options.hostSkills !== undefined ? { hostSkills: options.hostSkills } : {}),
+  };
+  const workflow = buildWorkflow(contractors, skills, uncovered, trimmed, cwd, hostOptions);
 
   const checklist: string[] = [];
   const seenInstall = new Set<string>();
@@ -391,11 +404,15 @@ export async function buildHandoff(
   options: BuildHandoffOptions = {},
 ): Promise<HandoffReport> {
   const cwd = options.cwd ?? process.cwd();
-  const { cwd: _ignored, ...searchOpts } = options;
+  const { cwd: _ignored, homeDir, hostSkills, ...searchOpts } = options;
+  const hostOptions: HostSkillOptions = {
+    ...(homeDir !== undefined ? { homeDir } : {}),
+    ...(hostSkills !== undefined ? { hostSkills } : {}),
+  };
   const plan = await planOutcome(outcome, { ...searchOpts, cwd });
 
   if (!plan.outcome) {
-    return composeHandoffFromItems("", { recommended: [], optional: [] }, { cwd });
+    return composeHandoffFromItems("", { recommended: [], optional: [] }, { cwd, ...hostOptions });
   }
 
   return composeHandoffFromItems(
@@ -416,6 +433,6 @@ export async function buildHandoff(
       ...(plan.stages?.length ? { stages: plan.stages } : {}),
       ...(plan.catalogMatches?.length ? { catalogMatches: plan.catalogMatches } : {}),
     },
-    { cwd },
+    { cwd, ...hostOptions },
   );
 }

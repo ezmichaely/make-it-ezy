@@ -10,6 +10,11 @@ export type Contractor = {
   taskTypes: string[];
   /** Description of the contractor and its role. */
   description: string;
+  /**
+   * Skills the contractor is made of. When set, the contractor is available only if all of
+   * them are (in the project, or provided by the host). Defaults to the contractor's name.
+   */
+  memberSkills?: string[];
   /** Does this contractor own its internal workflow? Ezy routes to it as a unit. */
   ownsWorkflow: boolean;
   /** R18/R19: trust/provenance tier used for routing decisions. */
@@ -31,6 +36,7 @@ export const SUPERPOWERS_CONTRACTOR: Contractor = {
   taskTypes: ["feature", "bugfix", "refactor", "greenfield", "ui-change"],
   description:
     "Superpowers is a structured development workflow for coding tasks. It guides design (Brainstorming), planning (Writing Plans), and implementation (Test-Driven Development, Subagent-Driven Development) with explicit verification at each stage.",
+  memberSkills: ["brainstorming", "writing-plans", "test-driven-development"],
   ownsWorkflow: true,
   trustTier: "approved-community",
   reviewState: "reviewed",

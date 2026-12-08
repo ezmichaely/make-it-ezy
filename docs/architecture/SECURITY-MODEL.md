@@ -32,7 +32,7 @@ External skills, MCP servers, install scripts, catalogs, briefs and repository c
 |---|---|
 | `analyze` | Local filesystem / PATH only |
 | `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default; `--skip-remote` disables network |
-| `search` / `recommend` / `plan` / `next` | Queries skills.sh + GitHub by default, plus repo-owned curated/local skills; **never installs or executes** skills; `--local-only` skips remote lookups (curated/local remain) |
+| `search` / `recommend` / `plan` / `next` | Queries skills.sh + GitHub by default, plus repo-owned curated/local skills; **never installs or executes** skills; `--local-only` skips remote lookups (curated/local remain). `next` checks only whether a contractor's skills exist (`~/.claude/skills/<name>/SKILL.md`, `~/.agents/skills/<name>/SKILL.md`, or names in `EZY_HOST_SKILLS`); it reads no skill contents there, and being found does not make a skill trusted |
 | `inspect` | Local skill read + risk notes; remote metadata fetched by default when available; `--local-only` skips remote metadata lookup |
 | `install` | Resolves missing source via discovery (skills.sh + GitHub + curated + local) by default; preview + explicit approval (`--yes` or TTY confirm) before pinned `npx --yes skills@1.9.1 add`; stops and asks for `--source` when a name matches several sources; installer child gets an env allowlist (no `NPM_TOKEN` or cloud keys); `--local-only` skips remote source lookup |
 | `capability plan` | Reads local capability manifest/catalog; emits a plan only; no install, no provider/tool execution, no network discovery |

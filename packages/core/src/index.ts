@@ -50,6 +50,13 @@ export {
   type RouteContractorsOptions,
 } from "./contractors.js";
 export {
+  contractorAvailability,
+  contractorRequiredSkills,
+  parseHostSkills,
+  type ContractorAvailability,
+  type HostSkillOptions,
+} from "./host-skills.js";
+export {
   buildInstallPreview,
   isSkillInstalledLocally,
   runInstall,

@@ -141,7 +141,8 @@ Shipped:
 - supported coding briefs may recommend a built-in contractor: Superpowers (coding workflow) or deep-research (research tasks); routing respects the contractor trust tier;
 - `ezy next` can print ordered Workflow stages;
 - individual skills can fill selected stages;
-- uncovered work remains explicit as custom host-agent work.
+- uncovered work remains explicit as custom host-agent work;
+- a contractor stage reports `availability`: `local` (in the project's `.agents/skills`), `host` (provided by the host agent) or `missing`. A contractor with member skills (Superpowers: `brainstorming`, `writing-plans`, `test-driven-development`) counts as available only when all of them are. `host` means every required skill is listed in `EZY_HOST_SKILLS` (comma-separated names the host agent declares) or has a `SKILL.md` in `~/.claude/skills/<name>/` or `~/.agents/skills/<name>/`. A `host` contractor gets no install line; the prompt tells the agent to invoke those skills through its own skill tool. Host plugin caches are not scanned. Availability never changes a contractor's trust tier or review state.
 
 Not shipped:
 
