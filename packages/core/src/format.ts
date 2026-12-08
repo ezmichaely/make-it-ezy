@@ -530,6 +530,9 @@ export function formatInstallPreview(preview: InstallPreview): string {
     `Source: ${preview.source}`,
     `Destination: ${preview.destination}`,
   ];
+  if (preview.memberSkills?.length) {
+    lines.push(`Installs skills: ${preview.memberSkills.join(", ")}`);
+  }
   if (preview.url) {
     lines.push(`URL: ${preview.url}`);
   }

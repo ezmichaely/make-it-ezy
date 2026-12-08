@@ -902,7 +902,8 @@ describe("ezy CLI", () => {
     expect(result.stdout).toContain("contractor:superpowers");
     expect(result.stdout).toContain("disposition: needs-approval");
     expect(result.stdout).toContain("autoRun=false");
-    expect(result.stdout).toContain("command (plan only): npx --yes skills@1.9.1 add obra/superpowers --skill superpowers");
+    expect(result.stdout).toContain("command (plan only): npx --yes skills@1.9.1 add obra/superpowers --skill brainstorming --skill writing-plans --skill test-driven-development");
+    expect(result.stdout).not.toContain("--skill superpowers");
     expect(result.stdout).toContain("skill:unknown");
     expect(result.stdout).toContain("disposition: blocked");
     // no execution happened - no installed skill dir created

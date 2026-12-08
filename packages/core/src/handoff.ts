@@ -1,7 +1,12 @@
 import { join } from "node:path";
 import { findProjectRoot } from "./find-project-root.js";
 import type { ContractorRecommendation } from "./contractors.js";
-import { isSkillInstalledLocally, validateInstallSource } from "./install.js";
+import {
+  isContractorInstalledLocally,
+  isSkillInstalledLocally,
+  resolveInstallSkills,
+  validateInstallSource,
+} from "./install.js";
 import type { Brief, Exclusion, ResearchFinding } from "./brief-types.js";
 import { planOutcome, preferRecommendItem } from "./plan.js";
 import type { Requirement } from "./plan-types.js";
@@ -66,7 +71,7 @@ function buildWorkflow(
 
   const primary = contractors[0];
   if (primary) {
-    const installed = isSkillInstalledLocally(primary.contractor.name, cwd);
+    const installed = isContractorInstalledLocally(primary.contractor, cwd);
     stages.push({
       type: "contractor",
       order: order++,
@@ -127,8 +132,11 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
         );
       } else {
         const installLine = `ezy install ${stage.contractorName} --source ${stage.contractorSource}`;
+        const members = resolveInstallSkills(stage.contractorName, stage.contractorSource);
+        const installs =
+          members.length === 1 && members[0] === stage.contractorName ? "" : ` (installs skills: ${members.join(", ")})`;
         lines.push(
-          `   This contractor must be installed first. Run \`${installLine}\` before using this workflow.`,
+          `   This contractor must be installed first. Run \`${installLine}\`${installs} before using this workflow.`,
         );
         lines.push(
           `   After install, route to the contractor as one unit. Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,

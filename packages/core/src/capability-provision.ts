@@ -1,8 +1,7 @@
 import type { CapabilityCatalogEntryV1 } from "./capability-catalog-types.js";
 import type { CapabilityManifestRef, CapabilityManifestV1 } from "./capability-manifest-types.js";
 import { evaluateCapabilityActionPolicy, type CapabilityActionKind, type CapabilityActionPolicy } from "./capability-policy.js";
-import { validateInstallSkillName, validateInstallSource } from "./install.js";
-import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
+import { resolveInstallSkills, skillsAddArgs, validateInstallSkillName, validateInstallSource } from "./install.js";
 
 export type ProvisionAction = {
   capabilityId: string;
@@ -89,7 +88,7 @@ function planForRef(ref: CapabilityManifestRef, entry: CapabilityCatalogEntryV1 
     const nameErr = validateInstallSkillName(skillName);
     const srcErr = validateInstallSource(src);
     if (!nameErr && !srcErr) {
-      commandArgs = ["--yes", SKILLS_INSTALLER_PACKAGE, "add", src, "--skill", skillName];
+      commandArgs = skillsAddArgs(src, resolveInstallSkills(skillName, src));
       command = `npx ${commandArgs.join(" ")}`;
       note = "Plan only: install via pinned skills CLI after explicit human approval. Not executed.";
     } else {

@@ -4,6 +4,8 @@ export type InstallPreview = {
   destination: string;
   projectRoot: string;
   alreadyInstalled: boolean;
+  /** Set when the name is a built-in contractor: the member skills that are installed instead. */
+  memberSkills?: string[];
   command: string;
   commandArgs: string[];
   riskNotes: string[];

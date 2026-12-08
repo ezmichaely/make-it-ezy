@@ -127,7 +127,10 @@ describe("capability provision plan (R20d)", () => {
 
     const superpowers = plan.actions.find((a) => a.capabilityId === "contractor:superpowers");
     expect(superpowers?.actionKind).toBe("install-skill");
-    expect(superpowers?.command).toContain("npx --yes skills@1.9.1 add obra/superpowers --skill superpowers");
+    expect(superpowers?.command).toContain(
+      "npx --yes skills@1.9.1 add obra/superpowers --skill brainstorming --skill writing-plans --skill test-driven-development",
+    );
+    expect(superpowers?.command).not.toContain("--skill superpowers");
     expect(superpowers?.policy.disposition).toBe("needs-approval");
     expect(superpowers?.policy.autoRunAllowed).toBe(false);
 

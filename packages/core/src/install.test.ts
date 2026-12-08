@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
-import { buildInstallPreview, isSkillInstalledLocally, runInstall } from "./install.js";
+import { SUPERPOWERS_CONTRACTOR } from "./contractors.js";
+import {
+  buildInstallPreview,
+  isContractorInstalledLocally,
+  isSkillInstalledLocally,
+  resolveInstallSkills,
+  runInstall,
+} from "./install.js";
 
 function fixtureWithSkill(): string {
   const root = mkdtempSync(join(tmpdir(), "ezy-install-"));
@@ -357,3 +364,98 @@ describe("installerEnv", () => {
 });
 
 type FakeChild = EventEmitter & { stdout: EventEmitter; stderr: EventEmitter; kill: ReturnType<typeof vi.fn> };
+
+describe("contractor install", () => {
+  const MEMBERS = ["brainstorming", "writing-plans", "test-driven-development"];
+
+  function writeSkill(root: string, name: string): void {
+    const dir = join(root, ".agents", "skills", name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "SKILL.md"), `---\nname: ${name}\n---\n`);
+  }
+
+  function spawnWriting(root: string, names: string[]) {
+    return vi.fn((_cmd: string, _args: string[]) => {
+      const ee = new EventEmitter() as EventEmitter & { stdout: EventEmitter; stderr: EventEmitter };
+      ee.stdout = new EventEmitter();
+      ee.stderr = new EventEmitter();
+      queueMicrotask(() => {
+        for (const n of names) writeSkill(root, n);
+        ee.emit("close", 0);
+      });
+      return ee;
+    });
+  }
+
+  it("expands the Superpowers contractor to its upstream member skills", () => {
+    // Upstream obra/superpowers has no skill named "superpowers".
+    expect(resolveInstallSkills("superpowers", "obra/superpowers")).toEqual(MEMBERS);
+    expect(resolveInstallSkills("superpowers", "obra/superpowers")).not.toContain("superpowers");
+  });
+
+  it("does not expand a same-named skill from another source, or other skills", () => {
+    expect(resolveInstallSkills("superpowers", "someone/superpowers")).toEqual(["superpowers"]);
+    expect(resolveInstallSkills("taste", "Leonxlnx/taste-skill")).toEqual(["taste"]);
+  });
+
+  it("previews one gated command with a --skill flag per member", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+    expect(preview.command).toBe(
+      "npx --yes skills@1.9.1 add obra/superpowers --skill brainstorming --skill writing-plans --skill test-driven-development",
+    );
+    expect(preview.command).not.toContain("--skill superpowers");
+    expect(preview.memberSkills).toEqual(MEMBERS);
+    expect(preview.alreadyInstalled).toBe(false);
+    expect(preview.destination).toBe(join(root, ".agents", "skills"));
+  });
+
+  it("is already installed only when every member is present", async () => {
+    const root = fixtureEmpty();
+    writeSkill(root, "brainstorming");
+    writeSkill(root, "writing-plans");
+    let preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+    expect(preview.alreadyInstalled).toBe(false);
+    expect(isContractorInstalledLocally(SUPERPOWERS_CONTRACTOR, root)).toBe(false);
+    writeSkill(root, "test-driven-development");
+    preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+    expect(preview.alreadyInstalled).toBe(true);
+    expect(isContractorInstalledLocally(SUPERPOWERS_CONTRACTOR, root)).toBe(true);
+  });
+
+  it("runs the member install and succeeds when every member lands", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+    const spawnImpl = spawnWriting(root, MEMBERS);
+    const result = await runInstall(preview, {
+      cwd: root,
+      spawnImpl: spawnImpl as unknown as typeof import("node:child_process").spawn,
+    });
+    expect(result.ok).toBe(true);
+    expect(spawnImpl.mock.calls[0]?.[1]).toEqual([
+      "--yes",
+      "skills@1.9.1",
+      "add",
+      "obra/superpowers",
+      "--skill",
+      "brainstorming",
+      "--skill",
+      "writing-plans",
+      "--skill",
+      "test-driven-development",
+    ]);
+  });
+
+  it("fails and names the members that did not land", async () => {
+    const root = fixtureEmpty();
+    const preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+    const result = await runInstall(preview, {
+      cwd: root,
+      spawnImpl: spawnWriting(root, ["brainstorming"]) as unknown as typeof import("node:child_process").spawn,
+    });
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain("writing-plans");
+    expect(result.error).toContain("test-driven-development");
+    expect(result.error).not.toContain("brainstorming");
+  });
+});

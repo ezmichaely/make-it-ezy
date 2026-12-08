@@ -436,6 +436,7 @@ describe("buildHandoff", () => {
     expect(report.prompt).toContain("Workflow (run in order)");
     expect(report.prompt).toMatch(/must be installed first/i);
     expect(report.prompt).toContain("ezy install superpowers --source obra/superpowers");
+    expect(report.prompt).toContain("installs skills: brainstorming, writing-plans, test-driven-development");
     const text = formatHandoff(report);
     expect(text).toContain("Workflow");
     expect(text).toMatch(/superpowers/);
@@ -446,12 +447,11 @@ describe("buildHandoff", () => {
   it("reports contractor normally when its required skill is installed locally", async () => {
     const root = mkdtempSync(join(tmpdir(), "ezy-handoff-contractor-present-"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ name: "contractor" }));
-    const skillDir = join(root, ".agents", "skills", "superpowers");
-    mkdirSync(skillDir, { recursive: true });
-    writeFileSync(
-      join(skillDir, "SKILL.md"),
-      "---\nname: superpowers\ndescription: Structured development workflow\n---\n",
-    );
+    for (const name of ["brainstorming", "writing-plans", "test-driven-development"]) {
+      const skillDir = join(root, ".agents", "skills", name);
+      mkdirSync(skillDir, { recursive: true });
+      writeFileSync(join(skillDir, "SKILL.md"), `---\nname: ${name}\ndescription: Superpowers member\n---\n`);
+    }
     const fakePlan: PlanReport = {
       outcome: "Add a settings button",
       capabilities: ["ui"],

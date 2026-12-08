@@ -5,6 +5,7 @@ import { findProjectRoot } from "./find-project-root.js";
 import { searchSkills } from "./search.js";
 import { isExactRemoteSkillMatch } from "./search-remote.js";
 import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
+import { BUILTIN_CONTRACTORS, type Contractor } from "./contractors.js";
 import type { InstallPreview, InstallResult } from "./install-types.js";
 
 export type BuildInstallPreviewOptions = {
@@ -37,6 +38,21 @@ export function isSkillInstalledLocally(skillName: string, cwd = process.cwd()):
   const root = findProjectRoot(cwd) ?? cwd;
   const dir = join(skillsDir(root), skillName);
   return existsSync(join(dir, "SKILL.md"));
+}
+
+/**
+ * The skills `ezy install <name> --source <source>` installs. A built-in contractor
+ * (name and source both match) installs its member skills, since the upstream repo has
+ * no skill named after the contractor; anything else installs the one named skill.
+ */
+export function resolveInstallSkills(name: string, source: string): string[] {
+  const contractor = BUILTIN_CONTRACTORS.find((c) => c.name === name && c.source === source);
+  return contractor?.memberSkills?.length ? [...contractor.memberSkills] : [name];
+}
+
+/** True when every skill the contractor installs is present under .agents/skills/. */
+export function isContractorInstalledLocally(contractor: Contractor, cwd = process.cwd()): boolean {
+  return resolveInstallSkills(contractor.name, contractor.source).every((s) => isSkillInstalledLocally(s, cwd));
 }
 
 const INSTALLER_ENV_ALLOW = new Set([
@@ -100,12 +116,13 @@ export function validateInstallSource(source: string): string | null {
   return null;
 }
 
-function buildCommand(source: string, skillName: string): { command: string; args: string[] } {
-  // npx --yes skills@<pinned> add <source> --skill <name>
-  return {
-    command: "npx",
-    args: ["--yes", SKILLS_INSTALLER_PACKAGE, "add", source, "--skill", skillName],
-  };
+/** `skills add <source> --skill <a> [--skill <b> ...]`: one repeated flag per skill. */
+export function skillsAddArgs(source: string, skillNames: readonly string[]): string[] {
+  return ["--yes", SKILLS_INSTALLER_PACKAGE, "add", source, ...skillNames.flatMap((s) => ["--skill", s])];
+}
+
+function buildCommand(source: string, skillNames: readonly string[]): { command: string; args: string[] } {
+  return { command: "npx", args: skillsAddArgs(source, skillNames) };
 }
 
 /**
@@ -236,16 +253,23 @@ export async function buildInstallPreview(
     );
   }
 
+  const installSkills = source ? resolveInstallSkills(name, source) : [name];
+  const isContractor = installSkills.length !== 1 || installSkills[0] !== name;
+  if (isContractor) {
+    notes.push(`Contractor ${name} installs its member skills: ${installSkills.join(", ")}.`);
+  }
+
   const { command, args } = source
-    ? buildCommand(source, name)
+    ? buildCommand(source, installSkills)
     : { command: "npx", args: ["--yes", SKILLS_INSTALLER_PACKAGE, "add", "<source>", "--skill", name] };
 
   return {
     skillName: name,
     source: source || "(unresolved)",
-    destination,
+    destination: isContractor ? skillsDir(projectRoot) : destination,
     projectRoot,
-    alreadyInstalled,
+    alreadyInstalled: isContractor ? installSkills.every((s) => isSkillInstalledLocally(s, cwd)) : alreadyInstalled,
+    ...(isContractor ? { memberSkills: installSkills } : {}),
     command: [command, ...args].join(" "),
     commandArgs: args,
     riskNotes,
@@ -402,9 +426,10 @@ export async function runInstall(
     };
   }
 
+  const installSkills = resolveInstallSkills(preview.skillName, preview.source);
   const cwd = options.cwd ?? preview.projectRoot;
   const spawnImpl = options.spawnImpl ?? defaultSpawn;
-  const { command, args } = buildCommand(preview.source, preview.skillName);
+  const { command, args } = buildCommand(preview.source, installSkills);
   const timeoutMs = options.timeoutMs ?? INSTALL_TIMEOUT_MS;
   const result = await runSpawn(command, args, { cwd, env: installerEnv(process.env) }, spawnImpl, {
     timeoutMs,
@@ -437,8 +462,13 @@ export async function runInstall(
     };
   }
 
-  // Exit 0 is not proof: the skill must actually be on disk.
-  if (!existsSync(join(preview.destination, "SKILL.md"))) {
+  // Exit 0 is not proof: every skill must actually be on disk.
+  const isContractor = installSkills.length !== 1 || installSkills[0] !== preview.skillName;
+  const skillDirs = isContractor
+    ? installSkills.map((s) => join(skillsDir(preview.projectRoot), s))
+    : [preview.destination];
+  const missing = skillDirs.filter((dir) => !existsSync(join(dir, "SKILL.md")));
+  if (missing.length > 0) {
     return {
       ok: false,
       skillName: preview.skillName,
@@ -447,7 +477,7 @@ export async function runInstall(
       skipped: false,
       stdout: result.stdout,
       stderr: result.stderr,
-      error: `Installer exited 0 but no SKILL.md was found at ${preview.destination}`,
+      error: `Installer exited 0 but no SKILL.md was found at ${missing.join(", ")}`,
     };
   }
 
