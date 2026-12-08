@@ -36,7 +36,7 @@ Deleted as history (completed work, superseded plans, evidence):
 | `docs/handoff/MAKE-IT-EZY-HANDOFF.md`, `docs/handoff/README.md` | Early product handoff (context, not authority) |
 | `docs/convo/README.md` | Conversation-export policy |
 | `docs/research/*` (`PROJECT-COMPARISON`, `REANALYSIS-2026-11-05`, `REFERENCE-DIRECTORY`, `RESEARCH-INVENTORY`, `SKILL-SCAN-CORPUS-PLAN`, `skills-to-verify.json`) | Research notes and reference lists |
-| `docs/skill-scan/*` (`ANALYSIS`, `REANALYSIS-2026-11-24`, `make-it-ezy-final.xlsx`, evaluator READMEs and `run-local.sh`) | Skill-scan research workspace; the curated result lives in `catalog/` |
+| `docs/skill-scan/*` (`ANALYSIS`, `REANALYSIS-2026-11-24`, evaluator READMEs and `run-local.sh`) | Skill-scan research workspace; the curated result lives in `catalog/`. `make-it-ezy-final.xlsx` was restored and is tracked again |
 | `docs/archive/ARCHITECTURE-EXPLAINED.md`, `docs/archive/EXECUTION-HISTORY.md` | Older architecture explainer and execution log |
 | `docs/archive/audits/FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md`, `docs/archive/audits/README.md` | Superseded audit and the consolidated record of older audits (OPUS 5.5 2026-11-26 and earlier) |
 | `docs/archive/conversations/README.md`, `docs/archive/handoff/README.md` | Summaries of removed chat exports and handoffs |
