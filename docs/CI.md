@@ -48,7 +48,7 @@ Release notes are built from **merged PR titles**, not commits (`"changelog-type
 2. release-please creates the version, tag and GitHub Release.
 3. In the same run, the `publish` job runs only if `release_created == true`: it checks out the tag, builds, packs, checks name and version against the tag, smoke-tests the tarball, publishes to npm (needs `NPM_TOKEN`), then to GitHub Packages as `@ezmichaely/make-it-ezy`.
 
-Publishing lives in the same workflow because a release created with `GITHUB_TOKEN` does not trigger a separate `release: published` workflow. Each publish step skips a version that is already published, so if a registry fails, **rerun the failed `publish` job**; never create a second release to retry. Do not publish manually unless the workflow is disabled.
+Publishing lives in the same workflow because a release created with `GITHUB_TOKEN` does not trigger a separate `release: published` workflow. Each publish step skips a version that is already published, so if a registry fails, **rerun the failed `publish` job**; never create a second release to retry. A rerun uses the workflow file from the release commit, so if the failure was a bug in the workflow itself, merge the fix and then run the workflow by hand (Actions → release-please → Run workflow) with the existing tag, e.g. `v0.1.8`: that skips release-please and the notes job and runs only `publish` for that tag. Do not publish from a local machine unless the workflow is disabled.
 
 Configuration:
 
