@@ -8,7 +8,7 @@ Durable product and architecture decisions. Not brainstorms, audits, research, p
 | [`DECISION-VERIFY-AND-BRIEF.md`](./DECISION-VERIFY-AND-BRIEF.md) | Requirement evidence, retry metadata, clarification and build profile, Git as shared memory | Accepted; `--clarify` not shipped |
 | [`DECISION-PLATFORM-AND-RELEASE.md`](./DECISION-PLATFORM-AND-RELEASE.md) | Agent bootstrap adapters, Windows, single-package distribution | Accepted, shipped |
 | [`DECISION-ORCHESTRATOR.md`](./DECISION-ORCHESTRATOR.md) | Capability routing design, improvement proposals | Design accepted; minimal slice is approved next work |
-| [`DECISION-PRODUCT-MODEL.md`](./DECISION-PRODUCT-MODEL.md) | Product model after #158: broker/master-builder roles, who owns each stage, the brain, skill value filter, verify → self-enhancement loop | **Proposal, not accepted** |
+| [`DECISION-PRODUCT-MODEL.md`](./DECISION-PRODUCT-MODEL.md) | Product model after #158: broker/master-builder roles, who owns each stage, the brain, skill value filter, catching missed needs, verify → self-enhancement loop | **Proposal, not accepted** |
 
 ## Writing a decision
 
