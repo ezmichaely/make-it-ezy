@@ -7,7 +7,7 @@ Everything here was checked against `make-it-ezy@0.1.8` from npm on 2026-12-08: 
 ## 1. Before the pilot (once)
 
 1. Write the base commit into the protocol (`git rev-parse origin/main` after `git fetch origin`). Changing it after run 1 restarts the pilot.
-2. Install the CLI: `npm i -g make-it-ezy@0.1.8`. In a new terminal, inside a pilot worktree, `ezy version` must print `make-it-ezy@0.1.8` and `mode: global`. If your shell has an `ezy` alias pointing at a source checkout, turn it off for the pilot; otherwise the agent runs that checkout's build, not 0.1.8.
+2. Install the CLI: `npm i -g make-it-ezy@0.1.8`. In a new terminal, inside a pilot worktree, `ezy version` must print `make-it-ezy@0.1.8`, and its `cli:` line must point into the global npm folder (`…/lib/node_modules/make-it-ezy/dist/index.js`), not into a source checkout. Expect `mode: workspace` there: 0.1.8 reports `workspace` whenever the project is the make-it-ezy source repo, whichever CLI runs. If your shell has an `ezy` alias pointing at a source checkout, turn it off for the pilot; otherwise the agent runs that checkout's build, not 0.1.8.
 3. Make the kit folder outside every worktree and write the briefs and evidence templates into it with the script in section 5:
 
    ```bash
