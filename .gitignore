@@ -17,8 +17,10 @@ graphify-out/*
 .claude/settings.local.json
 .ezy/*
 .qwen/*
-# Local skill-scan research workspace (not tracked; history in docs/archive/README.md)
-docs/skill-scan/
+# Local skill-scan research workspace (not tracked; history in docs/archive/README.md),
+# except the final spreadsheet, which is kept in the repo.
+docs/skill-scan/*
+!docs/skill-scan/make-it-ezy-final.xlsx
 /.qwen
 .qwen/settings.json
 paseo.json
