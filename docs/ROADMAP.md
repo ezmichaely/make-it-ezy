@@ -15,7 +15,7 @@
 
 ### Release coordination
 
-- PR #70 (release 0.1.8) merges after PR #139 (merged) and the follow-up security PR are on `main`, so 0.1.8 ships those fixes. It does not wait for every open issue.
+- PR #70 (release 0.1.8) is ready to merge: the security fixes in PR #139 and PR #142 are on `main`, so 0.1.8 ships them. It does not wait for every open issue.
 
 ### Approved next work (owner decisions, 2026-12-08)
 
@@ -23,7 +23,6 @@ Each item still needs its own issue and branch; none is shipped.
 
 | Item | Issue | Note |
 |---|---|---|
-| Follow-up security PR: sanitize `brain.json`/manifest text before prompts, installer timeout and post-install check, `reviewState` gate, network notice, flag/error fixes | to open | before 0.1.8 |
 | Correctness fixes: `verify --run` PASS hint, remote search scoring on real descriptions, one contractor source, one selector, full "Not needed" list, `brain.json` write notice, typechecked tests, adapter conformance test | to open | |
 | Lifecycle integration decision, then `ezy plan --clarify` (via `buildIntentIntake`) | #88 | an accepted decision must change the lifecycle boundary first |
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
