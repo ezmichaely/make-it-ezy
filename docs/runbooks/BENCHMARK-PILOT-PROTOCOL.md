@@ -109,7 +109,7 @@ Skill selection is Pilot 2's question (below). Report Pilot 1 under this scope a
 
 **Shared setup for every run**
 
-- **Base commit:** the `origin/main` commit at the time the pilot starts, written here before the first run. Both arms of a pair start from that same commit, each in its own fresh git worktree.
+- **Base commit:** `c13e932db155cc922581545ca771aa35f1112029` (`c13e932`, the merge of #149), the `origin/main` commit when the pilot starts, fixed here before the first run. Both arms of a pair start from that same commit, each in its own fresh git worktree.
 - **CLI:** `make-it-ezy@0.1.8` from npm (`cliVersion` in each record).
 - **Host and model:** Claude Code with Claude Opus 5.5 (`claude-opus-5-5`), chosen by the owner on 2026-12-08. Effort stays at the Claude Code default for all 10 runs, with no fast mode and no subagents unless the agent starts one itself.
 - **Session:** one fresh session per run. Host memory must not carry anything about these tasks between arms (no task notes saved to memory; check before each run).
