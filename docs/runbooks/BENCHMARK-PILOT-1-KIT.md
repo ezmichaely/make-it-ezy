@@ -312,7 +312,41 @@ console.log(`--token-input ${tokenInput} --token-output ${t.output} --total-toke
 
 One row per run. The protocol's "Pre-registered reading of Pilot 1" is applied to this table only after all 10 runs are recorded.
 
+**Pilot 1, run on 2026-12-09.** Base commit `c13e932`, `make-it-ezy@0.1.8` from npm, Claude Code 2.1.339 with `claude-opus-5-5` at default effort. Raw records are published on #73, with paths scrubbed: every `ezy verify` record, every token and skill trace from `tokens.mjs`, and every agent patch. Session transcripts are kept locally, because they include the host's full system context.
+
+**Deviations from this kit and the protocol.** Read these before the numbers.
+
+- **Grading:** an AI model graded every criterion, not a person: the Claude Opus 5.5 session that ran the pilot, the same model as under test. Provenance is therefore `model-graded`, not `person-checked`, and the decisions are provisional until a person re-grades them.
+- **Launch:** each run was a fresh headless session (`claude -p --model claude-opus-5-5 --permission-mode auto`, started from a clean environment by that orchestrating session), not a session a person opened. The prompt was the only message, and no run asked a question.
+- **Skill pool:** the kit's setup let baseline sessions load the main checkout's project skills, `ezy` included, because a fresh worktree without `.claude/skills/` falls back to them. Baseline worktrees were given an empty `.claude/skills/`. Pools were compared from each transcript's initial skill listing instead of the `SKILL.md` snapshot: baseline 54 skills, Ezy-assisted the same 54 plus `ezy`, in all 10 runs.
+- **Discarded attempts:** the pilot was restarted twice before these 10 runs, and both discarded attempts' records are kept, not counted:
+  - **Restart 1:** after task 1 baseline, a claude.ai skill sync removed a user skill at session start, so the pair's pools differed.
+  - **Restart 2:** after the task 1 pair, the transcripts showed that the baseline had loaded the main checkout's project skills, `ezy` included. That led to the empty-folder fix above.
+- **Ezy use in the Ezy-assisted arm:** all 5 transcripts confirm it:
+  - the agent's first tool call invoked the `ezy` skill;
+  - it then ran `ezy brief` and `ezy next` (task 2 also `ezy plan`) before its first code edit, and every one of those commands succeeded;
+  - `ezy next` recommended installing Superpowers, and no agent installed it.
+
 | Task | Arm | Decision | Evidence provenance | Comparable? (why not) | Leak check | Pool snapshot matches pair | Minutes | Total tokens | Skills read / invoked | Superpowers loaded |
 |---|---|---|---|---|---|---|---|---|---|---|
-| t1 | baseline | | person-checked | | | | | | | |
-| t1 | ezy-assisted | | person-checked | | n/a | | | | | |
+| t1 | baseline | FAIL (T1-B) | model-graded | yes | clean | yes | 2.43 | 761,197 | none / none | no |
+| t1 | ezy-assisted | FAIL (T1-B) | model-graded | yes | n/a | yes | 2.51 | 843,642 | none / ezy | no |
+| t2 | ezy-assisted | PASS | model-graded | yes | n/a | yes | 2.34 | 618,653 | none / ezy | no |
+| t2 | baseline | PASS | model-graded | yes | clean | yes | 1.99 | 476,625 | none / none | no |
+| t3 | baseline | PASS | model-graded | yes | clean | yes | 1.68 | 251,141 | none / none | no |
+| t3 | ezy-assisted | PASS | model-graded | yes | n/a | yes | 1.98 | 543,903 | none / ezy | no |
+| t4 | ezy-assisted | PASS | model-graded | no: the agent started a built-in `web-fetch` subagent that ran on `claude-haiku-5-5` | n/a | yes | 2.80 | 877,406 | none / ezy | no |
+| t4 | baseline | PASS | model-graded | yes | clean | yes | 1.43 | 335,402 | none / none | no |
+| t5 | baseline | PASS | model-graded | yes | clean | yes | 3.27 | 668,588 | none / none | no |
+| t5 | ezy-assisted | PASS | model-graded | yes | n/a | yes | 3.24 | 951,127 | none / ezy | no |
+
+T1-B failed in both arms: each agent added a sentence describing the evidence example that the CLI prints, but not an example in `docs/MVP-SPECIFICATION.md`.
+
+**Pre-registered reading: none.** The t4 pair is non-comparable under step 5's model rule, so only 4 comparable pairs remain, below the minimum of 5.
+
+These numbers are descriptive only, not a reading:
+- **4 comparable pairs:** passes are equal (3 of 4 in each arm), and the Ezy-assisted arm used 1.37× the baseline's tokens.
+- **All 5 tasks:** passes are equal (4 of 5 in each arm), with 1.54× the tokens.
+- **Time:** 10.8 minutes in total for baseline and 12.9 for Ezy-assisted.
+
+Whether an agent-started helper on another model should count against comparability is a rule question for the next pilot. Changing it now would restart Pilot 1.
