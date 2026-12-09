@@ -188,6 +188,7 @@ export type {
   ProvisionAction,
 } from "./capability-provision.js";
 export type {
+  CheckOrigin,
   ClarificationQuestion,
   EvidenceAggregate,
   ImprovementProposal,
