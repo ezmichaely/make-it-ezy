@@ -16,8 +16,8 @@ function repoWithPaymentSkills(): string {
   return root;
 }
 
-describe("Step 16 selection audit evidence", () => {
-  it("documents recommend shortlist vs plan minimum disagreement without rewriting selection", async () => {
+describe("selection paths (#155)", () => {
+  it("recommend lists every strong match; plan keeps the minimum set (intended difference)", async () => {
     const root = repoWithPaymentSkills();
     const rec = await recommendSkills("payments", { cwd: root, localOnly: true });
     const plan = await planOutcome("payments", { cwd: root, localOnly: true });
@@ -31,7 +31,7 @@ describe("Step 16 selection audit evidence", () => {
     expect(planNames).toEqual(["payments"]);
     expect(planNames).not.toContain("payments2");
     expect(planNames).not.toContain("payments3");
-    // Reasons remain present on both sides; no consolidation attempted.
+    // Both paths explain every pick.
     expect(rec.recommended.every((i) => i.reason.length > 0)).toBe(true);
     expect(plan.recommended.every((i) => i.reason.length > 0)).toBe(true);
   });
