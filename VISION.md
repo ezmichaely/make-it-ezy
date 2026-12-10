@@ -79,6 +79,10 @@ The order is directional; the owner can change it.
 
 **Must protect the ability to:** work with any host agent; route between cloud and local models; add domains; run self-hosted; keep everything private and local-first.
 
-## Reference projects
+## Reference studies
 
-Studied for ideas, not dependencies: T3 Code and Paseo (agent control UI, sub-agent handoff), OmniRoute and FreeLLMAPI (provider routing and fallback), Linger (local personal agent, Home Node), ArtCraft launcher (signed, checksummed installs), Ponytail (skills that ship their own benchmark).
+Study references, not dependencies or clone targets. The question for each is: what is already solved, what should Ezy reuse, and where must Ezy be better or deliberately different?
+
+- **Linger** (`simplexai-labs/linger`) — local personal-agent reference for the Home Ezy Node side: local inference, hardware-aware model selection, runtime adapters (Claude Code, Codex, Pi), persistent wiki/memory, computer and browser use, background jobs, agent teams, model scheduling, BYOK, self-hosted mode. Ezy stays a **composition/control layer first**, with explicit Domain / Capability / Skill / Agent / Runtime / Provider / Execution boundaries, evidence-backed evaluation, trust gates, and current-vs-historical state semantics. Open study items: architecture and runtime boundaries, PolyStrata, memory (Hindsight), computer use (Cua), scheduling, adapters, licensing/NOTICE obligations, and which parts are reusable.
+- **T3-style control** — reference for the unified cockpit: multi-agent session control, task and workspace organization, agent state and results in one place.
+- **OmniRoute-style routing** — reference for the Ezy Router: provider abstraction, routing, fallback, cloud/local/hybrid, task fit and availability, provider details behind a replaceable boundary.
