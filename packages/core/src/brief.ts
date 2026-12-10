@@ -128,12 +128,61 @@ function parseRequirement(
   const searchTerms = readList(v.searchTerms, `${path}.searchTerms`, 1, errors).map((t, i) =>
     readString(t, `${path}.searchTerms[${String(i)}]`, errors),
   );
+  let checkResult: BriefRequirement["check"] | undefined;
+  if (v.check !== undefined) {
+    if (!isRecord(v.check)) {
+      errors.push(`${path}.check: must be an object`);
+    } else {
+      const cmdPath = `${path}.check.command`;
+      if (!Array.isArray(v.check.command)) {
+        errors.push(`${cmdPath}: must be an array`);
+      } else {
+        const cmds = v.check.command as unknown[];
+        if (cmds.length < 1 || cmds.length > 20) {
+          errors.push(`${cmdPath}: must have 1 to 20 items`);
+        } else {
+          const cmdStrings: string[] = [];
+          let cmdOk = true;
+          for (let i = 0; i < cmds.length; i++) {
+            const c = cmds[i];
+            if (typeof c !== "string") {
+              errors.push(`${cmdPath}[${i}]: must be a string`);
+              cmdOk = false;
+            } else {
+              const sc = sanitizeText(c);
+              if (sc.length === 0) {
+                errors.push(`${cmdPath}[${i}]: must not be empty`);
+                cmdOk = false;
+              } else if (sc.length > 200) {
+                errors.push(`${cmdPath}[${i}]: at most 200 characters`);
+                cmdOk = false;
+              } else {
+                cmdStrings.push(sc);
+              }
+            }
+          }
+          if (cmdOk) {
+            let timeoutSec = 300;
+            if (v.check.timeoutSec !== undefined) {
+              if (typeof v.check.timeoutSec !== "number" || !Number.isInteger(v.check.timeoutSec) || v.check.timeoutSec < 1 || v.check.timeoutSec > 1800) {
+                errors.push(`${path}.check.timeoutSec: must be an integer between 1 and 1800`);
+              } else {
+                timeoutSec = v.check.timeoutSec;
+              }
+            }
+            checkResult = { command: cmdStrings, timeoutSec };
+          }
+        }
+      }
+    }
+  }
   return {
     id,
     label,
     priority: v.priority === "optional" ? "optional" : "required",
     why,
     searchTerms,
+    ...(checkResult ? { check: checkResult } : {}),
   };
 }
 
@@ -290,7 +339,8 @@ const SCHEMA_EXAMPLE = `{
       "label": "Stripe payments",   // what capability is needed
       "priority": "required",       // required | optional
       "why": "Users must pay by card",
-      "searchTerms": ["stripe", "payments"]   // used to search for skills
+      "searchTerms": ["stripe", "payments"],   // used to search for skills
+      "check": { "command": ["pnpm", "vitest", "run", "tests/login.test.ts"] }  // optional: command Ezy runs to prove this requirement
     }
   ],
   "exclusions": [
