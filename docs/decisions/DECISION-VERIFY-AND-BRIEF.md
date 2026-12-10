@@ -6,15 +6,15 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 |---|---|
 | A. Requirement evidence | Accepted, shipped (R7); strict evidence parsing since 2026-12-08 |
 | A1. Check origin | Accepted (Ez, 2026-12-10), shipped in #168 (slice 1); slice 2 is A3 |
-| A2. Golden gates | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
-| A3. Done-when checks | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
+| A2. Golden gates | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| A3. Done-when checks | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
 | B. Retry metadata | Accepted, shipped (R14) |
 | C. Clarification and build profile | Profile shipped in briefs (R13); the clarification step (`--clarify`, #88) is approved next work, not shipped |
-| C1. Prompt Master + Grill Me in intake | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
+| C1. Prompt Master + Grill Me in intake | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
 | D. Git as shared memory | Accepted direction |
-| E. Strict handoff | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
-| F. Opt-in hooks | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
-| G. Rules for every agent | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
+| E. Strict handoff | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| F. Opt-in hooks | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| G. Rules for every agent | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
 
 ## A. Requirement evidence for `ezy verify`
 
