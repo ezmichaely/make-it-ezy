@@ -54,6 +54,8 @@ Also shipped: if the skill name matches more than one source, install stops and 
 
 Review gate: a source counts as reviewed only if the catalog **bundled with Make It Ezy** lists it as `reviewed` or `approved` with a known trust tier; review fields in a project's own catalog are ignored, because a cloned repo could forge them. An unreviewed source is labelled **Not reviewed**, and `--yes` alone is refused for it (`--allow-unreviewed` is required). The installer is stopped after 5 minutes, its output is capped at 1 MiB per stream, and install succeeds only if `SKILL.md` lands. Text from capability catalog files, `.ezy/capabilities.json`, and `.ezy/brain.json` is sanitized on load (control, bidirectional formatting, and zero-width/invisible characters removed); text/JSON outputs and handoff prompts use these cleaned values. Handoff prompts label repository-sourced content (catalog/brain/research from repo files) as data, not instructions.
 
+Golden gates (`.ezy/gates.json`): `ezy verify --run --base <ref>` runs anchored gates from the merge-base; without `--run`, anchored gates make verification `UNCERTAIN` (Gates not run). Gate test commands run with `shell: false`, a 300s timeout, and a 1 MiB output cap. Only `ezy approve` writes gate entries; do not hand-edit gates to bypass review.
+
 **Not shipped yet (deep verify):** full license/deps/scripts static analysis, Verified vs Unverified badges, trusted-auto allowlist. Bounded `ezy verify` outcome evidence exists, but it is not deep security verification.
 
 ## Risk levels

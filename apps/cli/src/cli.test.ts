@@ -48,6 +48,28 @@ function runEzy(args: string[], cwd = repoRoot) {
   });
 }
 
+function gitRepoWithApprovedFile(): string {
+  const dir = mkdtempSync(join(tmpdir(), "ezy-gate-verify-"));
+  const git = (...args: string[]) => {
+    const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  };
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "t@example.com");
+  git("config", "user.name", "Tester");
+  writeFileSync(join(dir, "approved.txt"), "approved content\n");
+  const approve = runEzy(["approve", "file", "approved.txt"], dir);
+  if (approve.status !== 0) throw new Error(`approve failed: ${approve.stderr}`);
+  git("add", ".");
+  git("commit", "-q", "-m", "approve");
+  git("checkout", "-q", "-b", "feature");
+  return dir;
+}
+
+function verifyRecord(stdout: string): { decision: string; reasons: string[] } {
+  return JSON.parse(stdout) as { decision: string; reasons: string[] };
+}
+
 describe("ezy CLI", () => {
   it("prints help", () => {
     const result = runEzy(["--help"]);
@@ -995,5 +1017,72 @@ describe("ezy CLI", () => {
     const invalid = runEzy(["capability", "plan"], cwd);
     expect(invalid.status).toBe(2);
     expect(invalid.stderr).toMatch(/Invalid capability manifest/);
+  });
+
+  it("ezy approve test rejects shell metacharacters", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    const result = runEzy(["approve", "test", "t.test.ts", "--command", "pnpm test | cat"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/metachar/i);
+  });
+
+  it("ezy approve file sets approvedBy from git user.name", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    writeFileSync(join(cwd, "x.txt"), "hello", "utf8");
+    const result = runEzy(["approve", "file", "x.txt"], cwd);
+    expect(result.status).toBe(0);
+    const gates = JSON.parse(readFileSync(join(cwd, ".ezy", "gates.json"), "utf8"));
+    expect(gates.gates[0].approvedBy).toBe("Tester");
+  });
+
+  it("verify --run fails when an approved file gate is broken", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "an agent changed this\n");
+    const result = runEzy(["verify", "gate check", "--run"], dir);
+    expect(result.status).toBe(1);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).toBe("FAIL");
+    expect(record.reasons.join("\n")).toContain("Approved gate broken: file:approved.txt");
+  });
+
+  it("verify --run does not fail the gate when the approved file is unchanged", () => {
+    const dir = gitRepoWithApprovedFile();
+    const result = runEzy(["verify", "gate check", "--run"], dir);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).not.toBe("FAIL");
+    expect(record.reasons.join("\n")).not.toContain("Approved gate broken");
+  });
+
+  it("verify without --run is UNCERTAIN when anchored gates exist", () => {
+    const dir = gitRepoWithApprovedFile();
+    const result = runEzy(["verify", "gate check", "--no-run"], dir);
+    expect(result.status).toBe(2);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).toBe("UNCERTAIN");
+    expect(record.reasons).toContain("Gates not run");
+  });
+
+  it("ezy approve file list remove roundtrip", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    writeFileSync(join(cwd, "x.txt"), "hello", "utf8");
+    const approveRes = runEzy(["approve", "file", "x.txt"], cwd);
+    expect(approveRes.status).toBe(0);
+    const listRes1 = runEzy(["approve", "list"], cwd);
+    expect(listRes1.status).toBe(0);
+    expect(listRes1.stdout).toContain("file:x.txt");
+    const rmRes = runEzy(["approve", "remove", "file:x.txt"], cwd);
+    expect(rmRes.status).toBe(0);
+    const listRes2 = runEzy(["approve", "list"], cwd);
+    expect(listRes2.status).toBe(0);
+    expect(listRes2.stdout).toMatch(/\(no gates\)/i);
   });
 });

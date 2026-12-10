@@ -214,3 +214,5 @@ export type {
   SkillReviewState,
   SkillSpec,
 } from "./lifecycle-types.js";
+export { parseGates, readAnchoredGates, runGate, sha256File } from "./gates.js";
+export type { Gate, GatesFile, GateKind, GateRunResult } from "./gates.js";
