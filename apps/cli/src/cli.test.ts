@@ -1410,3 +1410,46 @@ it("Step14 recovery: verify export T3-A valid + stray files; T3-B no valid recor
   expect(report2.recordCount).toBe(0);
   expect(report2.records).toEqual([]);
 });
+
+describe("ezy adapter (CLI)", () => {
+  it("refuses without confirmation when not interactive, then installs with --yes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-adapter-cli-"));
+    writeFileSync(join(dir, "package.json"), "{}");
+    const refused = runEzyWithInput(["adapter", "install"], dir, "");
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain("--yes");
+    const ok = runEzy(["adapter", "install", "--yes"], dir);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain(".claude/skills/ezy");
+    const status = runEzy(["adapter", "status"], dir);
+    expect(status.stdout).toContain("claude: current");
+    expect(status.stdout).toContain("agents: missing");
+    const bad = runEzy(["adapter", "install", "--target", "cursor", "--yes"], dir);
+    expect(bad.status).toBe(2);
+  });
+});
+
+describe("ezy verify human summary", () => {
+  it("ends stderr with a one-line decision, its reasons and the record path; stdout stays the JSON record", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "changed\n");
+    const result = runEzy(["verify", "x", "--run"], dir);
+    expect(result.status).toBe(1);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).toBe("FAIL");
+    const tail = result.stderr.trimEnd().split("\n");
+    const at = tail.findIndex((l) => l === "ezy verify: FAIL");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(tail.slice(at).join("\n")).toContain("- Approved gate broken: file:approved.txt (approved.txt)");
+    expect(tail[tail.length - 1]).toMatch(/^Record: \.ezy\/verification\/[0-9a-f-]+\.json$/);
+  });
+
+  it("hook mode keeps its own message and prints no summary", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "changed\n");
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, "{}");
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).not.toContain("Record: ");
+  });
+});

@@ -1,50 +1,50 @@
 # Graph Report - make-it-ezy  (2026-12-11)
 
 ## Corpus Check
-- 218 files · ~158,679 words
+- 218 files · ~135,611 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 5, .mdc 1)
 
 ## Summary
-- 1608 nodes · 3273 edges · 130 communities (89 shown, 41 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 83 edges (avg confidence: 0.93)
+- 1523 nodes · 3174 edges · 131 communities (87 shown, 44 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 38 edges (avg confidence: 0.91)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a830b4ea`
+- Built from commit: `65e162b3`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- capability-catalog.ts
 - capability-manifest.ts
+- capability-catalog.ts
 - title
 - package.json
-- loadBundledCapabilityCatalog
-- Benchmark Pilot Protocol (R23)
+- plan.ts
+- Pilot 2: does Ezy stop rework? (declared 2026-12-10; kit in `benchmarks/pilot-2/`)
 - cli.test.ts
 - brain.ts
 - README.md
 - cli/src/index.ts
 - requirements.ts
 - analyze
-- ref_node_fs
-- 4. Stage 2: docs, issues, reconciliation
-- Roadmap
+- recommend.ts
+- tokens.mjs
+- core/src/index.ts
 - hooks.ts
 - cli/package.json
-- update.ts
-- missingContractorSkills
+- adapter.ts
+- handoff.test.ts
 - check
 - updates
-- search.ts
+- inspect-skill.ts
 - steps
-- lifecycle.ts
+- lifecycle-types.ts
 - core/package.json
 - Make It Ezy — Agent Operating Guide
 - Changelog
-- core/src/index.ts
-- sanitizeText
+- brief.ts
+- evaluateOutcome
 - handoff.ts
 - ref_node_url
 - Builder Skill Router (Make It Ezy dev)
@@ -52,13 +52,13 @@
 - release-please
 - changelog
 - with
-- evaluateOutcome
+- make-it-ezy-final_e397e695.md
 - Contributing
-- inspect-skill.ts
+- ref_node_fs
 - compilerOptions
 - permissions
 - What's Changed
-- CI before push
+- lifecycle.ts
 - Decision: Verify, brief and project memory
 - golden.test.ts
 - Archive index
@@ -67,15 +67,15 @@
 - documentation-writing/SKILL.md
 - git-workflow/SKILL.md
 - testing-with-vitest/SKILL.md
-- handoff.test.ts
+- contractors.ts
 - typescript-best-practices/SKILL.md
 - tag
 - polish-notes
-- host-skills.ts
+- runSpawn
 - findProjectRoot
-- make-it-ezy-final_e397e695.md
+- host-skills.ts
 - MVP Specification
-- install.test.ts
+- always-on.ts
 - Long-term architecture
 - prepare.mjs
 - steps
@@ -87,19 +87,20 @@
 - install.ts
 - release-please-config.json
 - ensure-graphify.mjs
-- Runbook: golden gates, strict handoff and verify
-- plan.ts
+- update.ts
+- cli/src/select.ts
 - Releases
-- Full repository audit: Claude Opus 5.5, 2026-12-08
-- lifecycle.test.ts
+- install.test.ts
+- search.ts
+- verify.ts
 - analyze.ts
-- 2. Plan
-- find-project-root.ts
-- Decision: Capability system
+- Roadmap
+- CI before push
+- vitest
+- Bounded `ezy verify` outcome evidence slice
 - link-builder-skills.mjs
 - prepare-package.mjs
 - shop.ts
-- core/src/select.ts
 - compilerOptions
 - PULL_REQUEST_TEMPLATE.md
 - stripe-subscriptions/project/package.json
@@ -148,41 +149,41 @@
 - CLAUDE.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `vitest` - 55 edges
-2. `main()` - 36 edges
-3. `sanitizeText()` - 34 edges
-4. `findProjectRoot()` - 33 edges
-5. `Runbook: golden gates, strict handoff and verify` - 29 edges
-6. `handleVerify()` - 26 edges
-7. `planOutcome()` - 25 edges
-8. `MVP Specification` - 23 edges
-9. `searchSkills()` - 22 edges
-10. `tokenizeQuery()` - 20 edges
+1. `vitest` - 56 edges
+2. `main()` - 37 edges
+3. `sanitizeText()` - 32 edges
+4. `findProjectRoot()` - 32 edges
+5. `handleVerify()` - 26 edges
+6. `planOutcome()` - 25 edges
+7. `MVP Specification` - 24 edges
+8. `searchSkills()` - 22 edges
+9. `tokenizeQuery()` - 20 edges
+10. `analyzeProject()` - 18 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Archive text that can mislead an agent` --references--> `TrustTier`  [INFERRED]
-  docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md → packages/core/src/capability-catalog-types.ts
-- `Missing` --references--> `saveCapabilityManifest()`  [INFERRED]
-  docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md → packages/core/src/capability-manifest.ts
-- `Broken` --references--> `findProjectRoot()`  [INFERRED]
-  docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md → packages/core/src/find-project-root.ts
-- `Weak tests` --references--> `findProjectRoot()`  [INFERRED]
-  docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md → packages/core/src/find-project-root.ts
-- `Pilot 1: predeclared tasks (approved by the owner on 2026-12-08)` --references--> `formatPlan()`  [INFERRED]
-  docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md → packages/core/src/format.ts
+- `A. Skill sources (provider-agnostic, optional)` --references--> `SkillSource`  [INFERRED]
+  docs/decisions/DECISION-CAPABILITY-SYSTEM.md → packages/core/src/skill-source.ts
+- `D. Project manifest and provisioning` --references--> `buildCapabilityProvisionPlan()`  [INFERRED]
+  docs/decisions/DECISION-CAPABILITY-SYSTEM.md → packages/core/src/capability-provision.ts
+- `C. Trust and provenance` --references--> `isContractorTrustRoutable()`  [INFERRED]
+  docs/decisions/DECISION-CAPABILITY-SYSTEM.md → packages/core/src/contractors.ts
+- `Strict handoff (`ezy next --prompt-only`)` --references--> `readAnchoredGates()`  [INFERRED]
+  docs/MVP-SPECIFICATION.md → packages/core/src/gates.ts
+- `B. Windows` --references--> `runSpawn()`  [INFERRED]
+  docs/decisions/DECISION-PLATFORM-AND-RELEASE.md → packages/core/src/install.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (130 total, 41 thin omitted)
+## Communities (131 total, 44 thin omitted)
 
-### Community 0 - "capability-catalog.ts"
-Cohesion: 0.13
-Nodes (27): asEnum(), asOptBool(), asOptEnum(), asOptNumber(), asOptString(), asOptStringArray(), asString(), asStringArray() (+19 more)
+### Community 0 - "capability-manifest.ts"
+Cohesion: 0.21
+Nodes (21): D. Project manifest and provisioning, asEnum(), asOptEnum(), asOptString(), asOptStringArray(), asString(), EXEC_KINDS, isRecord() (+13 more)
 
-### Community 1 - "capability-manifest.ts"
-Cohesion: 0.08
-Nodes (46): 2. Code vs docs (origin/main), CUT (has not earned its place), Docs that go stale when #139 merges, D. Project manifest and provisioning, asEnum(), asOptEnum(), asOptString(), asOptStringArray() (+38 more)
+### Community 1 - "capability-catalog.ts"
+Cohesion: 0.09
+Nodes (38): 1) Curated skill content (`catalog/skills/`), 2) Capability metadata index (`catalog/capabilities.v1.json`), Catalog, asEnum(), asOptBool(), asOptEnum(), asOptNumber(), asOptString() (+30 more)
 
 ### Community 2 - "title"
 Cohesion: 0.09
@@ -192,49 +193,49 @@ Nodes (21): GH_REPO, GH_TOKEN, PR, TITLE, jobs, title, name, on (+13 more)
 Cohesion: 0.06
 Nodes (39): description, devDependencies, eslint@^10.16.0, @eslint/js@^10.0.1, globals@^17.14.0, tsx@^4.19.3, @types/node@^22.13.10, typescript@^5.8.2 (+31 more)
 
-### Community 4 - "loadBundledCapabilityCatalog"
-Cohesion: 0.43
-Nodes (7): handleCapability(), isReviewedInstallSource(), Step 3: Review state everywhere (issue #152), loadBundledCapabilityCatalog(), loadCapabilityCatalog(), loadDefaultCapabilityCatalog(), buildCapabilityProvisionPlan()
+### Community 4 - "plan.ts"
+Cohesion: 0.12
+Nodes (23): handleCapability(), Brief, loadDefaultCapabilityCatalog(), buildProjectSummary(), emptyReport(), PlanOptions, planOutcome(), decide() (+15 more)
 
-### Community 5 - "Benchmark Pilot Protocol (R23)"
-Cohesion: 0.06
-Nodes (34): 1. Before the pilot (once), 2. Per-run checklist, 3. Prompts, 4. Criterion IDs, 5. Briefs and evidence templates (`kit-files.mjs`), 6. Token totals (`tokens.mjs`), 7. Results table, Benchmark Pilot 1: Run Kit (+26 more)
+### Community 5 - "Pilot 2: does Ezy stop rework? (declared 2026-12-10; kit in `benchmarks/pilot-2/`)"
+Cohesion: 0.18
+Nodes (11): Arms, Benchmark pilot protocol, Fairness and leaks, Fix loop (counts rework), Pilot 1 result (2026-12-09, closed), Pilot 2: does Ezy stop rework? (declared 2026-12-10; kit in `benchmarks/pilot-2/`), Pre-registered reading (fixed before run 1), Repeats and order (+3 more)
 
 ### Community 6 - "cli.test.ts"
 Cohesion: 0.15
 Nodes (5): cliEntry, gitRepoWithApprovedFile(), repoRoot, runEzy(), tsx
 
 ### Community 7 - "brain.ts"
-Cohesion: 0.16
-Nodes (27): assertSize(), brainPath(), buildLastPlanDigest(), cleanLastPlan(), cleanNullable(), cleanProject(), cleanText(), cleanTextList() (+19 more)
+Cohesion: 0.14
+Nodes (30): assertSize(), brainPath(), buildLastPlanDigest(), cleanLastPlan(), cleanNullable(), cleanProject(), cleanText(), cleanTextList() (+22 more)
 
 ### Community 8 - "README.md"
-Cohesion: 0.18
-Nodes (8): Current scope, Current status, Development, Distribution, Documentation map, For AI agents working in this repository, How it works, License
+Cohesion: 0.20
+Nodes (8): Current scope, Current status, Development, Documentation map, For AI agents working in this repository, How it works, License, Quick start
 
 ### Community 9 - "cli/src/index.ts"
 Cohesion: 0.12
-Nodes (33): appendInstallHandoff(), EvidenceFileCheck, extractBriefPath(), GitAttribution, handleInstall(), handleUpdate(), InstallArgs, main() (+25 more)
+Nodes (27): appendInstallHandoff(), EvidenceFileCheck, extractBriefPath(), GitAttribution, handleInstall(), InstallArgs, isReviewedInstallSource(), loadBriefOrFail() (+19 more)
 
 ### Community 10 - "requirements.ts"
-Cohesion: 0.11
-Nodes (20): CapabilityMatch, extractCapabilities(), extractCapabilityMatches(), LEXICON, LexiconEntry, baseSkipHints(), DOMAIN_LABELS, extractRequirements() (+12 more)
+Cohesion: 0.08
+Nodes (34): CapabilityMatch, extractCapabilities(), extractCapabilityMatches(), LEXICON, LexiconEntry, baseSkipHints(), DOMAIN_LABELS, extractRequirements() (+26 more)
 
 ### Community 11 - "analyze"
 Cohesion: 0.08
 Nodes (24): if, name, permissions, runs-on, steps, timeout-minutes, jobs, analyze (+16 more)
 
-### Community 12 - "ref_node_fs"
-Cohesion: 0.11
-Nodes (6): sample, sample, detectPackageManager(), PackageManagerId, vitest, root
+### Community 12 - "recommend.ts"
+Cohesion: 0.39
+Nodes (3): notNeededForQuery(), reasonFor(), recommendSkills()
 
-### Community 13 - "4. Stage 2: docs, issues, reconciliation"
-Cohesion: 0.12
-Nodes (17): 0. Start state, 1. Summary, 3. Docs vs docs, 4. Stage 2: docs, issues, reconciliation, 6. The old questionnaire (`.audit/salvage/pr135/QUESTIONS.md`) and today's decisions, 6a. Is "63/63 resolved" true?, 6b. Old answers that conflict, 6c. Old MASTER-AUDIT findings (RT-01..30) (+9 more)
+### Community 13 - "tokens.mjs"
+Cohesion: 0.20
+Nodes (9): bashMentions, dir, files, models, seen, skillReads, skillsInvoked, superpowers (+1 more)
 
-### Community 14 - "Roadmap"
-Cohesion: 0.25
-Nodes (8): Adding roadmap work, Current state (2026-12-11), Deliberately not current, Future horizon (directional, not a queue), Ideas (not approved), Phases, Release coordination, Roadmap
+### Community 14 - "core/src/index.ts"
+Cohesion: 0.16
+Nodes (25): CapabilityCatalogEntryV1, CapabilityManifestBindings, CapabilityManifestExecutionProfile, CapabilityManifestProject, CapabilityManifestRef, CapabilityManifestStatus, CapabilityManifestTrustTier, CapabilityManifestV1 (+17 more)
 
 ### Community 15 - "hooks.ts"
 Cohesion: 0.16
@@ -244,13 +245,9 @@ Nodes (28): addEzyClaudeHooks(), addEzyPrePush(), backup(), claudeHooksInstalled
 Cohesion: 0.10
 Nodes (20): bin, ezy, description, devDependencies, @make-it-ezy/core@workspace:*, engines, node, files (+12 more)
 
-### Community 17 - "update.ts"
-Cohesion: 0.18
-Nodes (19): handleVersion(), buildEzyUpdatePlan(), compareIdentifiers(), compareVersions(), detectEzyUpdateMode(), EzyUpdateCommand, EzyUpdateMode, EzyUpdatePlan (+11 more)
-
-### Community 18 - "missingContractorSkills"
-Cohesion: 0.36
-Nodes (8): contractorUnitSkills(), buildWorkflow(), ContractorAvailability, contractorAvailability(), contractorRequiredSkills(), isGlobalSkill(), isContractorInstalledLocally(), missingContractorSkills()
+### Community 17 - "adapter.ts"
+Cohesion: 0.27
+Nodes (12): ADAPTER_TARGETS, AdapterInstallResult, AdapterState, adapterStatus(), state(), AdapterTarget, adapterTargetDir(), installAdapter() (+4 more)
 
 ### Community 19 - "check"
 Cohesion: 0.07
@@ -260,45 +257,45 @@ Nodes (33): name, runs-on, steps, strategy, timeout-minutes, concurrency, cancel
 Cohesion: 0.20
 Nodes (9): patterns, actions, interval, updates, directory, groups, package-ecosystem, schedule (+1 more)
 
-### Community 21 - "search.ts"
-Cohesion: 0.06
-Nodes (58): defaultDoctorSources(), DoctorOptions, runDoctor(), sourceStatusToDoctorStatus(), makeSource(), tryVersion(), errText(), failureResult() (+50 more)
+### Community 21 - "inspect-skill.ts"
+Cohesion: 0.14
+Nodes (19): InspectOptions, inspectSkill(), empty(), listSkillFiles(), walk(), LockEntry, resolveLocalSkillDir(), scanFindings() (+11 more)
 
 ### Community 22 - "steps"
 Cohesion: 0.19
 Nodes (14): GH_REPO, GH_TOKEN, NODE_AUTH_TOKEN, TAG, TARBALL, steps, steps, steps (+6 more)
 
-### Community 23 - "lifecycle.ts"
+### Community 23 - "lifecycle-types.ts"
 Cohesion: 0.17
-Nodes (17): Bounded `ezy verify` outcome evidence slice, ClarificationQuestion, EvidenceAggregate, ImprovementProposal, IntentIntake, LifecycleDecision, OutcomeEvaluation, OutcomeEvaluationInput (+9 more)
+Nodes (11): CheckOrigin, ClarificationQuestion, EvidenceAggregate, IntentIntake, LifecycleDecision, OutcomeVerification, SkillEvaluation, SkillEvaluationInput (+3 more)
 
 ### Community 24 - "core/package.json"
 Cohesion: 0.10
 Nodes (19): description, engines, node, exports, files, keywords, license, main (+11 more)
 
 ### Community 25 - "Make It Ezy — Agent Operating Guide"
-Cohesion: 0.20
-Nodes (10): 1. Start sequence, 2. Source-of-truth hierarchy, 3. Long-term direction, 4. Product truth, 5. Work protocol, 6. Branches, commits, and PRs, 7. Audits, 8. Builder skills and tools (+2 more)
+Cohesion: 0.22
+Nodes (9): 1. Start sequence, 2. Source-of-truth hierarchy, 3. Long-term direction, 5. Work protocol, 6. Branches, commits, and PRs, 7. Audits, 8. Builder skills and tools, 9. Commands (+1 more)
 
 ### Community 26 - "Changelog"
 Cohesion: 0.07
 Nodes (29): [0.1.0](https://github.com/ezmichaely/make-it-ezy/releases/tag/v0.1.0) (2026-11-05), [0.1.1](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.0...v0.1.1) (2026-11-05), [0.1.2](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.1...v0.1.2) (2026-11-05), [0.1.3](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.2...v0.1.3) (2026-11-05), [0.1.4](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.3...v0.1.4) (2026-11-06), [0.1.5](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.4...v0.1.5) (2026-11-18), [0.1.6](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.5...v0.1.6) (2026-11-28), [0.1.7](https://github.com/ezmichaely/make-it-ezy/compare/v0.1.6...v0.1.7) (2026-11-29) (+21 more)
 
-### Community 27 - "core/src/index.ts"
-Cohesion: 0.18
-Nodes (23): DECISION_STATES, KNOWN_KEYS, RESEARCH_KINDS, TASK_TYPES, Brief, BriefRequirement, BriefResult, BriefTaskType (+15 more)
+### Community 27 - "brief.ts"
+Cohesion: 0.11
+Nodes (38): A3. Done-when checks (implements A1 slice 2), compact(), DECISION_STATES, formatBriefInstructions(), isInvisible(), isRecord(), KNOWN_KEYS, loadBrief() (+30 more)
 
-### Community 28 - "sanitizeText"
-Cohesion: 0.25
-Nodes (18): Step 2: Untrusted text boundary (issue #151), compact(), isInvisible(), isRecord(), loadBrief(), parseBrief(), parseExclusion(), parseFinding() (+10 more)
+### Community 28 - "evaluateOutcome"
+Cohesion: 0.22
+Nodes (8): 4. Product truth, Runtime layout, Lifecycle contracts, Approved next work (owner decisions, 2026-12-08), Current state (2026-12-11), Next up, Release coordination, evaluateOutcome()
 
 ### Community 29 - "handoff.ts"
 Cohesion: 0.11
 Nodes (26): appendWorkflowToPrompt(), BASE_NOTES, BuildHandoffOptions, buildPrompt(), dedupeItems(), escapeShellishDoubleQuoted(), HandoffItemInput, isAvailableLocalHit() (+18 more)
 
 ### Community 30 - "ref_node_url"
-Cohesion: 0.17
-Nodes (8): repoRoot, agents, repoRoot, compareUrlFor(), formatBullet(), formatReleaseNotes(), main(), fixture
+Cohesion: 0.24
+Nodes (7): agents, repoRoot, compareUrlFor(), formatBullet(), formatReleaseNotes(), main(), fixture
 
 ### Community 31 - "Builder Skill Router (Make It Ezy dev)"
 Cohesion: 0.25
@@ -320,17 +317,13 @@ Nodes (6): labels, title, changelog, categories, exclude, labels
 Cohesion: 0.22
 Nodes (9): with, cache, config-file, manifest-file, node-version, persist-credentials, ref, registry-url (+1 more)
 
-### Community 36 - "evaluateOutcome"
-Cohesion: 0.40
-Nodes (4): Lifecycle contracts, Step 4: `ezy approve` and golden gates (decision A2), evaluateOutcome(), CheckOrigin
+### Community 36 - "make-it-ezy-final_e397e695.md"
+Cohesion: 0.29
+Nodes (6): Sheet: Master TODO, Sheet: Meta-Skills, Sheet: Progress, Sheet: Research Notes, Sheet: RESEARCH PROMPT, Sheet: Skill Inventory
 
 ### Community 37 - "Contributing"
 Cohesion: 0.40
 Nodes (5): Builder skills (development only), Contributing, Develop, Principles, Pull requests
-
-### Community 38 - "inspect-skill.ts"
-Cohesion: 0.11
-Nodes (22): resolveDefaultCapabilityCatalogPath(), InspectOptions, inspectSkill(), empty(), listSkillFiles(), walk(), LockEntry, resolveLocalSkillDir() (+14 more)
 
 ### Community 39 - "compilerOptions"
 Cohesion: 0.05
@@ -344,29 +337,29 @@ Nodes (7): permissions, contents, issues, packages, pull-requests, permissions, 
 Cohesion: 0.29
 Nodes (6): 0.1.8 (2026-12-07), ⚠️ Breaking changes, Dependencies, Features, Fixes, What's Changed
 
-### Community 42 - "CI before push"
-Cohesion: 0.40
-Nodes (4): CI before push, Do not, Gate (must match `.github/workflows/ci.yml`), Procedure
+### Community 42 - "lifecycle.ts"
+Cohesion: 0.39
+Nodes (7): B. Improvement proposals and golden validation, aggregateEvidence(), buildIntentIntake(), composeSkillSpec(), evaluateSkillCandidate(), proposeImprovement(), Shared evidence and self-improvement
 
 ### Community 43 - "Decision: Verify, brief and project memory"
-Cohesion: 0.15
-Nodes (13): A1. Check origin (amends A), A2. Golden gates (amends A), A3. Done-when checks (implements A1 slice 2), A. Requirement evidence for `ezy verify`, B. Retry and resume, C1. Prompt Master + Grill Me in intake (implements C for #88), C. Clarification and build profile, D. Git as shared memory (+5 more)
+Cohesion: 0.17
+Nodes (12): A1. Check origin (amends A), A2. Golden gates (amends A), A. Requirement evidence for `ezy verify`, B. Retry and resume, C1. Prompt Master + Grill Me in intake (implements C for #88), C. Clarification and build profile, D. Git as shared memory, Decision: Verify, brief and project memory (+4 more)
 
 ### Community 44 - "golden.test.ts"
 Cohesion: 0.25
 Nodes (4): cases, Expectation, goldenDir, tempDirs
 
 ### Community 45 - "Archive index"
-Cohesion: 0.40
-Nodes (5): 2026-12-08 docs consolidation (recover from `c9610be`), 2026-12-10 vision consolidation (recover from this branch's parent), Archive index, Earlier removals, Superseded audits
+Cohesion: 0.33
+Nodes (6): 2026-12-08 docs consolidation (recover from `c9610be`), 2026-12-10 vision consolidation (recover from this branch's parent), 2026-12-11 runbook close-out (recover from `a830b4e`), Archive index, Earlier removals, Superseded audits
 
 ### Community 46 - "release-please.yml"
 Cohesion: 0.33
 Nodes (5): jobs, name, on, push, branches
 
-### Community 51 - "handoff.test.ts"
-Cohesion: 0.11
-Nodes (14): Needs work, C. Trust and provenance, BUILTIN_CONTRACTORS, Contractor, DEEP_RESEARCH_CONTRACTOR, DEEP_RESEARCH_SIGNALS, findBuiltinContractor(), isContractorTrustRoutable() (+6 more)
+### Community 51 - "contractors.ts"
+Cohesion: 0.15
+Nodes (16): A. Skill sources (provider-agnostic, optional), B. Catalog V1 schema, C. Trust and provenance, Decision: Capability system, E. External security-reviewer skills, BUILTIN_CONTRACTORS, Contractor, DEEP_RESEARCH_CONTRACTOR (+8 more)
 
 ### Community 53 - "tag"
 Cohesion: 0.33
@@ -376,21 +369,25 @@ Nodes (6): tag, workflow_dispatch, description, required, type, inputs
 Cohesion: 0.33
 Nodes (6): polish-notes, if, name, needs, runs-on, timeout-minutes
 
-### Community 55 - "host-skills.ts"
-Cohesion: 0.25
-Nodes (6): ALWAYS_ON_FILE, AlwaysOn, skillAvailability(), noHost, HostSkillOptions, parseHostSkills()
+### Community 55 - "runSpawn"
+Cohesion: 0.28
+Nodes (6): A. Agent bootstrap, B. Windows, C. Single public package, Decision: Platform, bootstrap and distribution, CappedOutput, runSpawn()
 
 ### Community 56 - "findProjectRoot"
 Cohesion: 0.12
-Nodes (19): asRecord(), captureGitAttribution(), gitText(), handleApprove(), readGatesFileSafe(), handleCompare(), pick(), handleRules() (+11 more)
+Nodes (18): asRecord(), handleCompare(), pick(), handleRules(), handleVerify(), handleVerifyExport(), hasPackageScript(), readHookInput() (+10 more)
 
-### Community 57 - "make-it-ezy-final_e397e695.md"
-Cohesion: 0.29
-Nodes (6): Sheet: Master TODO, Sheet: Meta-Skills, Sheet: Progress, Sheet: Research Notes, Sheet: RESEARCH PROMPT, Sheet: Skill Inventory
+### Community 57 - "host-skills.ts"
+Cohesion: 0.44
+Nodes (8): contractorUnitSkills(), buildWorkflow(), ContractorAvailability, contractorAvailability(), contractorRequiredSkills(), isGlobalSkill(), parseHostSkills(), missingContractorSkills()
 
 ### Community 58 - "MVP Specification"
 Cohesion: 0.09
-Nodes (22): Brief clarification and decomposition (R12/R13 minimal slice), Broker workflow — first slice, Current CLI behavior, Distribution, `ezy approve`, `ezy capability plan`, `ezy compare`, `ezy hooks` (opt-in) (+14 more)
+Nodes (23): Brief clarification and decomposition (R12/R13 minimal slice), Broker workflow — first slice, Current CLI behavior, Distribution, `ezy adapter`, `ezy approve`, `ezy capability plan`, `ezy compare` (+15 more)
+
+### Community 59 - "always-on.ts"
+Cohesion: 0.29
+Nodes (4): ALWAYS_ON_FILE, AlwaysOn, skillAvailability(), noHost
 
 ### Community 60 - "Long-term architecture"
 Cohesion: 0.10
@@ -413,12 +410,12 @@ Cohesion: 0.17
 Nodes (11): buildHandoffSpy, buildInstallPreviewSpy, composeHandoffFromItemsSpy, formatHandoffSpy, formatInstallPreviewSpy, formatInstallResultSpy, minimalHandoff, minimalPlan (+3 more)
 
 ### Community 65 - "rules-sync.ts"
-Cohesion: 0.16
+Cohesion: 0.23
 Nodes (14): BEGIN_MARKER, END_MARKER, isErrnoException(), renderDoNotChange(), renderRulesList(), renderRulesSyncBlock(), replaceMarkedBlock(), RulesSyncError (+6 more)
 
 ### Community 66 - "gates.ts"
-Cohesion: 0.13
-Nodes (19): Strict handoff (`ezy next --prompt-only`), branchChangeNote(), CappedOutput, detectRanNoTests(), Gate, GATE_KINDS, GateKind, GateRunResult (+11 more)
+Cohesion: 0.10
+Nodes (21): captureGitAttribution(), gitText(), handleApprove(), readGatesFileSafe(), Strict handoff (`ezy next --prompt-only`), branchChangeNote(), CappedOutput, Gate (+13 more)
 
 ### Community 67 - "release-please-config.test.ts"
 Cohesion: 0.20
@@ -426,7 +423,7 @@ Nodes (8): cliPackage, config, corePackage, manifest, PackageJson, ReleasePlease
 
 ### Community 68 - "install.ts"
 Cohesion: 0.15
-Nodes (22): planForRef(), buildCommand(), buildContractorPreview(), buildInstallPreview(), BuildInstallPreviewOptions, CappedOutput, displayCommand(), INSTALL_MAX_OUTPUT_BYTES (+14 more)
+Nodes (22): findBuiltinContractor(), isInstallableSource(), buildCommand(), buildContractorPreview(), buildInstallPreview(), BuildInstallPreviewOptions, displayCommand(), INSTALL_MAX_OUTPUT_BYTES (+14 more)
 
 ### Community 69 - "release-please-config.json"
 Cohesion: 0.40
@@ -436,57 +433,53 @@ Nodes (4): include-component-in-tag, packages, release-type, $schema
 Cohesion: 0.73
 Nodes (4): commandSucceeds(), ensureGraphify(), hasGraphify(), main()
 
-### Community 71 - "Runbook: golden gates, strict handoff and verify"
-Cohesion: 0.05
-Nodes (41): 1. Features, 2. Security, 3. Bugs, 3. Stage 1: code, 4. Dead code and test gaps, 5. CI workflows (read in main session) ✔, 6. Token overhead (code reading only, no benchmarks) ✔, Broken (+33 more)
+### Community 71 - "update.ts"
+Cohesion: 0.17
+Nodes (20): handleUpdate(), handleVersion(), buildEzyUpdatePlan(), compareIdentifiers(), compareVersions(), detectEzyUpdateMode(), EzyUpdateCommand, EzyUpdateMode (+12 more)
 
-### Community 72 - "plan.ts"
-Cohesion: 0.13
-Nodes (16): 1) Curated skill content (`catalog/skills/`), 2) Capability metadata index (`catalog/capabilities.v1.json`), Catalog, normTokens(), queryCapabilityCatalog(), emptyReport(), PlanOptions, planOutcome() (+8 more)
+### Community 72 - "cli/src/select.ts"
+Cohesion: 0.29
+Nodes (3): resolveInstallTarget(), SelectChoice, selectWithArrows()
 
 ### Community 73 - "Releases"
 Cohesion: 0.33
 Nodes (6): Changelog, CI and releases, Gates on every PR and push to `main`, Maintainer checklist, Publishing, Releases
 
-### Community 74 - "Full repository audit: Claude Opus 5.5, 2026-12-08"
-Cohesion: 0.29
-Nodes (6): 1. Owner decisions (Stage 3 answers), 5. Stage 0: branch actions taken, 6. Features in plain words, Actions taken 2026-12-08 (on user decision), CodeQL failure (item 6), Full repository audit: Claude Opus 5.5, 2026-12-08
+### Community 75 - "search.ts"
+Cohesion: 0.07
+Nodes (50): defaultDoctorSources(), DoctorOptions, runDoctor(), sourceStatusToDoctorStatus(), makeSource(), tryVersion(), errText(), failureResult() (+42 more)
 
-### Community 76 - "lifecycle.test.ts"
-Cohesion: 0.20
-Nodes (13): 4. Decisions vs implementation, 5. Issues and PRs vs code, Unclear, A. Orchestrator: a thin, deterministic router, B. Improvement proposals and golden validation, Decision: Engineering orchestrator and improvement proposals, Approved next work (owner decisions, 2026-12-08), aggregateEvidence() (+5 more)
+### Community 76 - "verify.ts"
+Cohesion: 0.40
+Nodes (4): OutcomeEvaluation, OutcomeEvaluationInput, evaluateVerification(), requirements
 
 ### Community 77 - "analyze.ts"
-Cohesion: 0.24
-Nodes (8): AnalyzeOptions, allDeps(), detectFrameworks(), hasDep(), PackageJsonLike, readPackageJson(), isGitRepository(), DetectedItem
+Cohesion: 0.17
+Nodes (15): AnalyzeOptions, analyzeProject(), allDeps(), detectFrameworks(), hasDep(), PackageJsonLike, readPackageJson(), detectPackageManager() (+7 more)
 
-### Community 78 - "2. Plan"
-Cohesion: 0.13
-Nodes (15): 2. Plan, 9a. Branch rule: declined [Q25], 9b. Doc cap of 30, enforced by CI [Q20], 9c. Agent rule block, 9d. Dependabot, 9e. Required checks [Q22], Step 1: Branch cleanup (S), Step 2: Finish, sync docs and merge PR #139 (M) [Q2–Q6] (+7 more)
-
-### Community 79 - "find-project-root.ts"
+### Community 78 - "Roadmap"
 Cohesion: 0.40
-Nodes (4): FindProjectRootOptions, hasProjectMarker(), hasWorkspaceSkillsRoot(), MARKERS
+Nodes (5): Adding roadmap work, Deliberately not current, Ideas (not approved), Phases, Roadmap
 
-### Community 81 - "Decision: Capability system"
-Cohesion: 0.50
-Nodes (4): A. Skill sources (provider-agnostic, optional), B. Catalog V1 schema, Decision: Capability system, E. External security-reviewer skills
+### Community 79 - "CI before push"
+Cohesion: 0.40
+Nodes (4): CI before push, Do not, Gate (must match `.github/workflows/ci.yml`), Procedure
+
+### Community 81 - "Bounded `ezy verify` outcome evidence slice"
+Cohesion: 0.67
+Nodes (3): Bounded `ezy verify` outcome evidence slice, ImprovementProposal, SharedEvidenceEvent
 
 ### Community 82 - "link-builder-skills.mjs"
 Cohesion: 0.32
 Nodes (7): ensureAgentSymlink(), globalSkills, isLink(), linkDir(), localSkills, lock, repoRoot
 
 ### Community 83 - "prepare-package.mjs"
-Cohesion: 0.12
-Nodes (15): bundledCore, catalogDst, catalogSrc, coreDist, distDir, entry, here, licenseDst (+7 more)
+Cohesion: 0.11
+Nodes (17): adapterDst, adapterSrc, bundledCore, catalogDst, catalogSrc, coreDist, distDir, entry (+9 more)
 
 ### Community 84 - "shop.ts"
 Cohesion: 0.22
 Nodes (5): CheckoutOptions, CheckoutResult, Product, SHIPPING_FEE, Shop
-
-### Community 85 - "core/src/select.ts"
-Cohesion: 0.15
-Nodes (19): notNeededForQuery(), descriptionWords(), nameTokens(), requirementRelevance(), scoreSkillText(), scoreTokens(), significantTokens(), stemToken() (+11 more)
 
 ### Community 86 - "compilerOptions"
 Cohesion: 0.25
@@ -505,7 +498,7 @@ Cohesion: 0.29
 Nodes (6): name, private, scripts, test, type, version
 
 ### Community 93 - "ref_node_child_process"
-Cohesion: 0.20
+Cohesion: 0.18
 Nodes (7): here, main(), repoRoot, runTest(), scoreResults(), repoRoot, score
 
 ### Community 108 - "Make It Ezy (agent adapter)"
@@ -513,8 +506,8 @@ Cohesion: 0.25
 Nodes (7): Empty / new folders, Examples, Grill me (intake), Make It Ezy (agent adapter), Procedure, Resolve the CLI, Trust
 
 ### Community 112 - "archive/README.md"
-Cohesion: 0.24
-Nodes (6): A. Agent bootstrap, B. Windows, C. Single public package, Decision: Platform, bootstrap and distribution, Decisions, Writing a decision
+Cohesion: 0.29
+Nodes (4): A. Orchestrator: a thin, deterministic router, Decision: Engineering orchestrator and improvement proposals, Decisions, Writing a decision
 
 ### Community 116 - "repo-research/project/package.json"
 Cohesion: 0.50
@@ -525,30 +518,30 @@ Cohesion: 0.50
 Nodes (4): dependencies, react@19.0.0, react, name
 
 ### Community 169 - "Architecture: how Make It Ezy works"
-Cohesion: 0.17
-Nodes (12): Architecture: how Make It Ezy works, Capability model, Contractors and workflow, Discovery sources, Division of responsibility, Flow, One sentence, Principles (+4 more)
+Cohesion: 0.18
+Nodes (11): Architecture: how Make It Ezy works, Capability model, Contractors and workflow, Discovery sources, Division of responsibility, Flow, One sentence, Principles (+3 more)
 
 ### Community 177 - "Security Model"
 Cohesion: 0.22
 Nodes (9): Install gate (Phase 4 — partial), License caution (snapshot 2026-11-05), Risk levels, Safety review pass (skills, catalog entries, manifests), Security Model, Threats, Trust posture, Trust principles (+1 more)
 
 ## Knowledge Gaps
-- **41 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **44 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `ref_node_fs` to `capability-manifest.ts`, `package.json`, `cli.test.ts`, `requirements.ts`, `hooks.ts`, `search.ts`, `lifecycle.ts`, `core/src/index.ts`, `ref_node_url`, `inspect-skill.ts`, `golden.test.ts`, `handoff.test.ts`, `host-skills.ts`, `install.test.ts`, `install-plan-once.test.ts`, `rules-sync.ts`, `gates.ts`, `release-please-config.test.ts`, `ensure-graphify.mjs`, `plan.ts`, `lifecycle.test.ts`, `analyze.ts`, `shop.ts`, `core/src/select.ts`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+- **Why does `vitest` connect `vitest` to `capability-manifest.ts`, `capability-catalog.ts`, `package.json`, `plan.ts`, `cli.test.ts`, `brain.ts`, `cli/src/index.ts`, `requirements.ts`, `recommend.ts`, `core/src/index.ts`, `hooks.ts`, `handoff.test.ts`, `inspect-skill.ts`, `brief.ts`, `ref_node_url`, `ref_node_fs`, `lifecycle.ts`, `golden.test.ts`, `contractors.ts`, `always-on.ts`, `install-plan-once.test.ts`, `rules-sync.ts`, `release-please-config.test.ts`, `ensure-graphify.mjs`, `install.test.ts`, `search.ts`, `verify.ts`, `shop.ts`, `ref_node_child_process`?**
+  _High betweenness centrality (0.086) - this node is a cross-community bridge._
 - **Should `capability-catalog.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.1330049261083744 - nodes in this community are weakly interconnected._
-- **Why does `evaluateOutcome()` connect `evaluateOutcome` to `Architecture: how Make It Ezy works`, `lifecycle.test.ts`, `Roadmap`, `lifecycle.ts`, `Make It Ezy — Agent Operating Guide`, `core/src/index.ts`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **Should `capability-manifest.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07616892911010557 - nodes in this community are weakly interconnected._
-- **Why does `jobs` connect `release-please.yml` to `publish`, `release-please`, `polish-notes`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+  _Cohesion score 0.08668076109936575 - nodes in this community are weakly interconnected._
+- **Why does `evaluateOutcome()` connect `evaluateOutcome` to `Bounded `ezy verify` outcome evidence slice`, `lifecycle.ts`, `verify.ts`, `core/src/index.ts`?**
+  _High betweenness centrality (0.076) - this node is a cross-community bridge._
 - **Should `title` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
+- **Why does `jobs` connect `release-please.yml` to `publish`, `release-please`, `polish-notes`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.05975609756097561 - nodes in this community are weakly interconnected._
+- **Should `plan.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.1164021164021164 - nodes in this community are weakly interconnected._
