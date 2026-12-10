@@ -181,7 +181,6 @@ function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string 
     if (result.stderr) stderr.append(result.stderr);
     if (result.error) {
       const errMsg = result.error.message || String(result.error);
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (errMsg.includes("ETIMEDOUT") || result.signal === "SIGTERM") {
         return { ok: false, reason: `timed out after ${GATE_TIMEOUT_MS / 1000}s` };
       }

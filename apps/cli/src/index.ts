@@ -48,6 +48,7 @@ import {
   runGate,
   sha256File,
   type Gate,
+  type CheckOrigin,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
@@ -773,7 +774,7 @@ function captureGitAttribution(cwd: string): GitAttribution | null {
   };
 }
 
-async function handleApprove(argv: string[]): Promise<number> {
+function handleApprove(argv: string[]): number {
   const sub = argv[0];
   if (!sub || sub === "--help" || sub === "-h") {
     process.stderr.write("Usage: ezy approve test <path> --command \"<cmd>\" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>\n");
@@ -831,7 +832,7 @@ async function handleApprove(argv: string[]): Promise<number> {
     if (!id || argv.length > 2) { process.stderr.write("Usage: ezy approve remove <id>\n"); return 2; }
     const { gates } = readGatesFileSafe();
     if (process.exitCode === 2) return 2;
-    const next = gates.filter((g: any) => g.id !== id);
+    const next = gates.filter((g) => g.id !== id);
     if (next.length === gates.length) { process.stderr.write(`No gate with id: ${id}\n`); return 2; }
     return writeGatesFile(next);
   }
@@ -847,7 +848,7 @@ async function handleApprove(argv: string[]): Promise<number> {
     const { gates } = readGatesFileSafe();
     if (process.exitCode === 2) return 2;
     const now = new Date().toISOString();
-    const idx = gates.findIndex((g: any) => g.id === id);
+    const idx = gates.findIndex((g) => g.id === id);
     const gate = { id, kind: "file" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy: "cli" };
     if (idx >= 0) gates[idx] = gate;
     else gates.push(gate);
@@ -870,7 +871,7 @@ async function handleApprove(argv: string[]): Promise<number> {
     const { gates } = readGatesFileSafe();
     if (process.exitCode === 2) return 2;
     const now = new Date().toISOString();
-    const idx = gates.findIndex((g: any) => g.id === id);
+    const idx = gates.findIndex((g) => g.id === id);
     const gate = { id, kind: "brief" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy: "cli" };
     if (idx >= 0) gates[idx] = gate;
     else gates.push(gate);
@@ -905,14 +906,14 @@ async function handleApprove(argv: string[]): Promise<number> {
     const { gates } = readGatesFileSafe();
     if (process.exitCode === 2) return 2;
     const now = new Date().toISOString();
-    const idx = gates.findIndex((g: any) => g.id === id);
+    const idx = gates.findIndex((g) => g.id === id);
     const gate = { id, kind: "test" as const, path: relPath, command: cmdParts, approvedAt: now, approvedBy: "cli" };
     if (idx >= 0) gates[idx] = gate;
     else gates.push(gate);
     return writeGatesFile(gates);
   }
 
-  process.stderr.write(`Unknown approve subcommand: ${sub}\nUsage: ezy approve test <path> --command \"<cmd>\" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>\n`);
+  process.stderr.write(`Unknown approve subcommand: ${sub}\nUsage: ezy approve test <path> --command "<cmd>" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>\n`);
   return 2;
 }
 
@@ -1178,10 +1179,10 @@ async function handleVerify(argv: string[]): Promise<number> {
   let testsPassed = evidence.testsPassed ?? verificationInput.testsPassed ?? null;
   let buildPassed = evidence.buildPassed ?? verificationInput.buildPassed ?? null;
   // Record every check's origin explicitly; a check without one is agent-claimed.
-  const checks = (evidence.checks ?? verificationInput.checks ?? []).map((c) => ({ ...c, origin: c.origin ?? ("agent-claimed" as const) }));
-  for (const gc of gateFailedChecks) {
-    checks.push(gc as any);
-  }
+  const checks: { id: string; passed: boolean; requirementIds?: string[]; note?: string; origin: CheckOrigin }[] = (
+    evidence.checks ?? verificationInput.checks ?? []
+  ).map((c) => ({ ...c, origin: c.origin ?? ("agent-claimed" as const) }));
+  checks.push(...gateFailedChecks);
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
@@ -1248,13 +1249,13 @@ async function handleVerify(argv: string[]): Promise<number> {
       artifactProduced,
     },
   });
-  let finalResult = result as any;
-  if (typeof forceGateFail !== 'undefined' && forceGateFail) {
-    const failedGate = gateResults.find((g: any) => !g.passed);
+  let finalResult = result;
+  if (forceGateFail) {
+    const failedGate = gateResults.find((g) => !g.passed);
     const msg = failedGate ? `Approved gate broken: ${failedGate.id} (${failedGate.path})` : "Approved gate broken";
-    finalResult = { ...result, decision: "FAIL", reasons: [...((result as any).reasons || []), msg] };
-  } else if (typeof forceGatesNotRun !== 'undefined' && forceGatesNotRun) {
-    finalResult = { ...result, decision: "UNCERTAIN", reasons: [...((result as any).reasons || []), "Gates not run"] };
+    finalResult = { ...result, decision: "FAIL", reasons: [...result.reasons, msg] };
+  } else if (forceGatesNotRun) {
+    finalResult = { ...result, decision: "UNCERTAIN", reasons: [...result.reasons, "Gates not run"] };
   }
 
   const endedAt = new Date();
@@ -1309,10 +1310,10 @@ async function handleVerify(argv: string[]): Promise<number> {
     scriptRuns,
     packageManager: packageManagerUsed,
     scriptRunRoot,
-    gates: typeof gateResults !== 'undefined' ? gateResults : [],
-    gateNotes: typeof gateNotes !== 'undefined' ? gateNotes : [],
+    gates: gateResults,
+    gateNotes,
     ...finalResult,
-    manual: (finalResult).manual === true,
+    manual: finalResult.manual === true,
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
     durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -1333,7 +1334,7 @@ async function handleVerify(argv: string[]): Promise<number> {
   writeFileSync(join(recordsDir, `${runId}.json`), JSON.stringify(record, null, 2) + "\n", "utf8");
 
   process.stdout.write(JSON.stringify(record, null, 2) + "\n");
-  const d = (finalResult).decision;
+  const d = finalResult.decision;
   return d === "PASS" ? 0 : d === "FAIL" ? 1 : 2;
 }
 
