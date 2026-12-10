@@ -55,6 +55,7 @@ import {
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import { RulesSyncError, syncRulesProject } from "./rules-sync.js";
 import { hookPaths, hooksStatus, installHooks, uninstallHooks } from "./hooks.js";
+import { ADAPTER_TARGETS, adapterStatus, adapterTargetDir, installAdapter, resolveAdapterSource, type AdapterTarget } from "./adapter.js";
 import {
   buildEzyUpdatePlan,
   detectEzyUpdateMode,
@@ -96,6 +97,7 @@ Usage:
   ezy approve list
   ezy approve remove <id>
   ezy hooks install|uninstall|status [--yes]
+  ezy adapter install|status [--target claude|agents] [--yes]
   ezy verify --hook [--gates-only] --run
 
 Commands:
@@ -108,6 +110,7 @@ Commands:
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   verify export  Export local verification records to a deterministic JSON file (no network)
   hooks       Opt-in: Claude Code Stop/SubagentStop hooks and a git pre-push hook that run ezy verify (asks first)
+  adapter     Add the /ezy skill to this project (.claude/skills/ezy or .agents/skills/ezy; asks first)
   compare     Compare two local verification run records (concise delta; no network)
   capability  Plan/inspect capability manifest actions (plan-only; no execution)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
@@ -1507,6 +1510,64 @@ function runGatesOnlyHook(baseRef: string | undefined, run: boolean): number {
   return 2;
 }
 
+async function handleAdapter(argv: string[]): Promise<number> {
+  const usage = "Usage: ezy adapter install|status [--target claude|agents] [--yes]\n";
+  const sub = argv[0];
+  let yes = false;
+  let target: AdapterTarget = "claude";
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--yes" || a === "-y") { yes = true; continue; }
+    if (a === "--target") {
+      const v = argv[++i];
+      if (v !== "claude" && v !== "agents") { process.stderr.write(usage); return 2; }
+      target = v;
+      continue;
+    }
+    process.stderr.write(usage);
+    return 2;
+  }
+  if (sub !== "install" && sub !== "status") { process.stderr.write(usage); return 2; }
+  const sourceDir = resolveAdapterSource();
+  if (!sourceDir) {
+    process.stderr.write("ezy adapter: the /ezy skill was not found next to this CLI. Reinstall make-it-ezy.\n");
+    return 1;
+  }
+  const projectRoot = findProjectRoot(process.cwd()) ?? process.cwd();
+  if (sub === "status") {
+    const st = adapterStatus(projectRoot, sourceDir);
+    for (const t of ADAPTER_TARGETS) process.stdout.write(`${t}: ${st[t]} (${adapterTargetDir(projectRoot, t)})\n`);
+    return 0;
+  }
+  const dir = adapterTargetDir(projectRoot, target);
+  process.stdout.write(`This will write the /ezy skill to:\n- ${dir}/SKILL.md\nAn existing different copy is backed up to .ezy/backups/ first.\n`);
+  if (!yes) {
+    if (!process.stdin.isTTY) {
+      process.stderr.write("Refusing without confirmation. Re-run with --yes.\n");
+      return 2;
+    }
+    if (!(await confirmYesNo("Continue?"))) {
+      process.stdout.write("Cancelled. Nothing changed.\n");
+      return 0;
+    }
+  }
+  try {
+    const r = installAdapter(projectRoot, target, sourceDir);
+    const said: Record<typeof r.action, string> = {
+      installed: "installed",
+      updated: "updated",
+      unchanged: "already current; nothing changed",
+      "skipped-symlink": "skipped: that folder is a link to somewhere else; nothing was written",
+    };
+    process.stdout.write(`- ${r.file}: ${said[r.action]}${r.backup ? ` (backup: ${r.backup})` : ""}\n`);
+    if (r.action === "installed" || r.action === "updated") process.stdout.write("Start a new agent session, then type /ezy <what you want>.\n");
+    return 0;
+  } catch (e) {
+    process.stderr.write(`ezy adapter install failed: ${e instanceof Error ? e.message : String(e)}\n`);
+    return 1;
+  }
+}
+
 async function handleHooks(argv: string[]): Promise<number> {
   const sub = argv[0];
   const yes = argv.includes("--yes") || argv.includes("-y");
@@ -2064,6 +2125,9 @@ export async function main(argv: string[]): Promise<number> {
     return handleVerify(args.slice(1));
   }
 
+  if (command === "adapter") {
+    return handleAdapter(args.slice(1));
+  }
   if (command === "hooks") {
     return handleHooks(args.slice(1));
   }

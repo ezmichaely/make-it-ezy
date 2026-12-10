@@ -1411,6 +1411,24 @@ it("Step14 recovery: verify export T3-A valid + stray files; T3-B no valid recor
   expect(report2.records).toEqual([]);
 });
 
+describe("ezy adapter (CLI)", () => {
+  it("refuses without confirmation when not interactive, then installs with --yes", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-adapter-cli-"));
+    writeFileSync(join(dir, "package.json"), "{}");
+    const refused = runEzyWithInput(["adapter", "install"], dir, "");
+    expect(refused.status).toBe(2);
+    expect(refused.stderr).toContain("--yes");
+    const ok = runEzy(["adapter", "install", "--yes"], dir);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain(".claude/skills/ezy");
+    const status = runEzy(["adapter", "status"], dir);
+    expect(status.stdout).toContain("claude: current");
+    expect(status.stdout).toContain("agents: missing");
+    const bad = runEzy(["adapter", "install", "--target", "cursor", "--yes"], dir);
+    expect(bad.status).toBe(2);
+  });
+});
+
 describe("ezy verify human summary", () => {
   it("ends stderr with a one-line decision, its reasons and the record path; stdout stays the JSON record", () => {
     const dir = gitRepoWithApprovedFile();
