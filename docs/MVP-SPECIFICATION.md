@@ -213,6 +213,17 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
 
+## `ezy hooks` (opt-in)
+
+`ezy hooks install|uninstall|status [--yes]`
+
+- `install` adds two Claude Code hooks to the project's `.claude/settings.json` and a block to the git `pre-push` hook. It lists the files first and asks; without a terminal it refuses unless `--yes` is given (exit 2). Existing files are copied to `.ezy/backups/` before any change; other settings and hooks are kept; a `settings.json` that is not valid JSON is left untouched (exit 2).
+  - `Stop`: `cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --run`.
+  - `SubagentStop`: `cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --gates-only --run` (gates only).
+  - `pre-push`: runs `ezy verify "pre-push check" --run` and blocks the push when it is FAIL (exit 1).
+- `uninstall` removes only Ezy's entries (a pre-push file that held only Ezy's block is deleted); `status` reports each hook. Installing twice changes nothing. The hooks call `ezy`, so it must be on `PATH`.
+- `ezy verify --hook`: reads the hook JSON on stdin; if `stop_hook_active` is true it exits 0. With no brief and no anchored gates it exits 0. Otherwise PASS exits 0 and FAIL or UNCERTAIN exit 2 with the reasons on stderr; nothing is printed on stdout. The run record is still written. `--gates-only` (with `--hook` only) runs just the anchored gates.
+
 ## `ezy approve`
 
 `ezy approve test <path> --command "<cmd>" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>`
