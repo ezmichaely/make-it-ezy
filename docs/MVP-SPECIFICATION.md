@@ -233,6 +233,15 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - `uninstall` removes only Ezy's entries (a pre-push file that held only Ezy's block is deleted); `status` reports each hook. Installing twice changes nothing. The hooks call `ezy`, so it must be on `PATH`.
 - `ezy verify --hook`: reads the hook JSON on stdin; if `stop_hook_active` is true it exits 0. With no brief and no anchored gates it exits 0. Otherwise PASS exits 0 and FAIL or UNCERTAIN exit 2 with the reasons on stderr; nothing is printed on stdout. The run record is still written. `--gates-only` (with `--hook` only) runs just the anchored gates.
 
+## `ezy rules sync`
+
+`ezy rules sync [--yes]`
+
+- Writes/updates a block between `<!-- ezy:begin -->` / `<!-- ezy:end -->` in `AGENTS.md`, and in `CLAUDE.md` only if it already exists. Content outside markers is byte-identical; re-running is idempotent.
+- Block contents: six RULES from strict handoff (decision E; imported, not duplicated in rendering logic) + anchored gates (kind + path).
+- Creating `AGENTS.md` requires person's yes: `--yes`; on a terminal ask; non-TTY without `--yes` refuses (exit 2). Never creates `CLAUDE.md`.
+- `CLAUDE.md` updated only if present. No network; local only.
+
 ## `ezy approve`
 
 `ezy approve test <path> --command "<cmd>" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>`
