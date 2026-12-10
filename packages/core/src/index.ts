@@ -52,6 +52,13 @@ export {
   type RouteContractorsOptions,
 } from "./contractors.js";
 export {
+  contractorAvailability,
+  contractorRequiredSkills,
+  parseHostSkills,
+  type ContractorAvailability,
+  type HostSkillOptions,
+} from "./host-skills.js";
+export {
   buildInstallPreview,
   isContractorInstalledLocally,
   isSkillInstalledLocally,
@@ -192,6 +199,7 @@ export type {
   ProvisionAction,
 } from "./capability-provision.js";
 export type {
+  CheckOrigin,
   ClarificationQuestion,
   EvidenceAggregate,
   ImprovementProposal,

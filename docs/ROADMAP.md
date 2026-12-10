@@ -28,6 +28,7 @@ Each item still needs its own issue and branch; none is shipped.
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
 | Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); results in the kit, section 7. Pilot 2 (skill selection, non-Ezy repo) is an approved direction; its tasks are not yet declared |
 | Contractor ↔ repo compatibility check | #80 | |
+| Golden gates, done-when checks, strict handoff, verify hooks, rules sync (steps 0–6 in [`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`](./runbooks/RUNBOOK-GATES-AND-HANDOFF.md), owner instruction 2026-12-10) | to open | Code steps wait for decision rows A2, A3, E, F, G to be Accepted (added by step 1) |
 
 ## Phases
 

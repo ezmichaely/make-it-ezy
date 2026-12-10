@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEEP_RESEARCH_CONTRACTOR, SUPERPOWERS_CONTRACTOR } from "./contractors.js";
+import { DEEP_RESEARCH_CONTRACTOR, SUPERPOWERS_CONTRACTOR, contractorUnitSkills } from "./contractors.js";
 import { buildHandoff, composeHandoffFromItems } from "./handoff.js";
 import { formatHandoff, formatHandoffPromptOnly } from "./format.js";
 import * as planMod from "./plan.js";
@@ -459,15 +459,22 @@ describe("buildHandoff", () => {
       ],
     };
     vi.spyOn(planMod, "planOutcome").mockResolvedValue(fakePlan);
-    const report = await buildHandoff("Add a settings button", { cwd: root, localOnly: true });
+    const report = await buildHandoff("Add a settings button", {
+      cwd: root,
+      localOnly: true,
+      homeDir: root,
+      hostSkills: [],
+    });
     expect(report.workflow[0]).toMatchObject({
       type: "contractor",
       contractorName: "superpowers",
       installed: false,
+      availability: "missing",
     });
     expect(report.checklist).toContain("ezy install superpowers --source obra/superpowers");
     expect(report.prompt).toContain("Workflow (run in order)");
     expect(report.prompt).toMatch(/must be installed first/i);
+    expect(report.prompt).toMatch(/if your host already provides/i);
     expect(report.prompt).toContain("ezy install superpowers --source obra/superpowers");
     const text = formatHandoff(report);
     expect(text).toContain("Workflow");
@@ -596,5 +603,159 @@ describe("buildHandoff", () => {
     const text = formatHandoff(report);
     expect(text).toContain("Clarification");
     expect(text).toContain("Stages");
+  });
+});
+
+describe("contractor availability from the host", () => {
+  function superpowersItems() {
+    return {
+      recommended: [],
+      optional: [],
+      contractors: [
+        {
+          contractor: SUPERPOWERS_CONTRACTOR,
+          reason: 'Task type "feature" matches superpowers workflow scope',
+        },
+      ],
+    };
+  }
+
+  function emptyProject(prefix: string): string {
+    const root = mkdtempSync(join(tmpdir(), prefix));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "host" }));
+    return root;
+  }
+
+  function writeSkill(dir: string, name: string): void {
+    mkdirSync(join(dir, name), { recursive: true });
+    writeFileSync(join(dir, name, "SKILL.md"), `---\nname: ${name}\ndescription: x\n---\n`);
+  }
+
+  const members = SUPERPOWERS_CONTRACTOR.memberSkills ?? [];
+
+  it("declares the superpowers member skills", () => {
+    expect(members).toEqual(["brainstorming", "writing-plans", "test-driven-development"]);
+  });
+
+  it("treats a contractor as host-provided when its member skills are declared by the host", () => {
+    const root = emptyProject("ezy-host-declared-");
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: root,
+      hostSkills: [...members, "unrelated-skill"],
+    });
+    expect(report.workflow[0]).toMatchObject({
+      type: "contractor",
+      installed: true,
+      availability: "host",
+    });
+    expect(report.checklist.join("\n")).not.toContain("ezy install superpowers");
+    expect(report.prompt).toMatch(/provided by your host agent/i);
+    expect(report.prompt).toContain("brainstorming, writing-plans, test-driven-development");
+    expect(report.prompt).not.toContain("ezy install superpowers");
+    expect(formatHandoff(report)).toMatch(/host-provided/);
+  });
+
+  it("treats a contractor as host-provided when its member skills are in ~/.claude/skills", () => {
+    const root = emptyProject("ezy-host-claude-");
+    const home = mkdtempSync(join(tmpdir(), "ezy-home-"));
+    for (const m of members) writeSkill(join(home, ".claude", "skills"), m);
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: home,
+      hostSkills: [],
+    });
+    expect(report.workflow[0]).toMatchObject({ availability: "host", installed: true });
+    expect(report.checklist.join("\n")).not.toContain("ezy install superpowers");
+  });
+
+  it("treats a contractor as host-provided when its member skills are in ~/.agents/skills", () => {
+    const root = emptyProject("ezy-host-agents-");
+    const home = mkdtempSync(join(tmpdir(), "ezy-home-"));
+    for (const m of members) writeSkill(join(home, ".agents", "skills"), m);
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: home,
+      hostSkills: [],
+    });
+    expect(report.workflow[0]).toMatchObject({ availability: "host" });
+  });
+
+  it("treats a contractor installed whole in the project as local", () => {
+    const root = emptyProject("ezy-host-local-unit-");
+    for (const m of contractorUnitSkills(SUPERPOWERS_CONTRACTOR)) writeSkill(join(root, ".agents", "skills"), m);
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: root,
+      hostSkills: [],
+    });
+    expect(report.workflow[0]).toMatchObject({ availability: "local", installed: true });
+    expect(report.checklist.join("\n")).not.toContain("ezy install superpowers");
+  });
+
+  it("does not count only the member skills in the project as a local install", () => {
+    const root = emptyProject("ezy-host-local-members-");
+    const home = mkdtempSync(join(tmpdir(), "ezy-home-empty-"));
+    for (const m of members) writeSkill(join(root, ".agents", "skills"), m);
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: home,
+      hostSkills: [],
+    });
+    const stage = report.workflow[0];
+    expect(stage).toMatchObject({ availability: "missing", installed: false });
+    expect(stage?.type === "contractor" ? stage.missingSkills : undefined).toContain("using-superpowers");
+    expect(report.checklist).toContain("ezy install superpowers --source obra/superpowers");
+  });
+
+  it("stays missing when only some member skills are available", () => {
+    const root = emptyProject("ezy-host-partial-");
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: root,
+      hostSkills: ["brainstorming"],
+    });
+    expect(report.workflow[0]).toMatchObject({ availability: "missing", installed: false });
+    expect(report.checklist).toContain("ezy install superpowers --source obra/superpowers");
+  });
+
+  it("reads host skills from EZY_HOST_SKILLS when none are passed", () => {
+    const root = emptyProject("ezy-host-env-");
+    vi.stubEnv("EZY_HOST_SKILLS", ` ${members.join(" , ")} `);
+    try {
+      const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+        cwd: root,
+        homeDir: root,
+      });
+      expect(report.workflow[0]).toMatchObject({ availability: "host" });
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("does not change the contractor's trust metadata when host-provided", () => {
+    const root = emptyProject("ezy-host-trust-");
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: root,
+      hostSkills: members,
+    });
+    expect(report.contractors[0]?.contractor.trustTier).toBe("approved-community");
+    expect(report.contractors[0]?.contractor.reviewState).toBe("reviewed");
+  });
+
+  it("treats a host-declared deep-research skill as host-provided", () => {
+    const root = emptyProject("ezy-host-research-");
+    const report = composeHandoffFromItems(
+      "Compare vector databases",
+      {
+        recommended: [],
+        optional: [],
+        contractors: [{ contractor: DEEP_RESEARCH_CONTRACTOR, reason: "research" }],
+      },
+      { cwd: root, homeDir: root, hostSkills: ["deep-research"] },
+    );
+    expect(report.workflow[0]).toMatchObject({ availability: "host" });
+    expect(report.checklist.join("\n")).not.toContain("Requires host skill");
   });
 });
