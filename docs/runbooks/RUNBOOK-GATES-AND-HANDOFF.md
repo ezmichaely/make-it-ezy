@@ -3,7 +3,7 @@
 **From:** Ez (owner). **To:** the agent running this session (Iceman).
 **Repo:** `ezmichaely/make-it-ezy`. **Prepared:** 2026-12-10, against `origin/main` at `2691177`.
 
-This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it is the **AUTHORITY** for every task below (approved in `docs/ROADMAP.md`, "Approved next work"). It lives at `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` on `main`; always read it from `origin/main`, never from a task branch. Step 17's PR deletes this file, so it can never become a stale work order. It does not replace `AGENTS.md`: follow `AGENTS.md` for everything this file does not say. If the two conflict, stop and report.
+This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it is the **AUTHORITY** for every task below (approved in `docs/ROADMAP.md`, "Approved next work"). It lives at `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` on `main`; always read it from `origin/main`, never from a task branch. Step 18's PR deletes this file, so it can never become a stale work order. It does not replace `AGENTS.md`: follow `AGENTS.md` for everything this file does not say. If the two conflict, stop and report.
 
 ---
 
@@ -48,7 +48,8 @@ This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it
 | 14 | `task/export-stray-files` | `fix(verify): skip stray files in verify export instead of failing` | Iceman |
 | 15 | `task/adapter-conformance` | `test(adapter): fail when the ezy skill and the CLI list different commands` | Iceman |
 | 16 | `task/one-selection-path` | `refactor(select): one source of truth for skill and contractor selection` | Iceman |
-| 17 | `task/runbook-close-out` | `docs: close out the gates and handoff runbook` | Iceman |
+| 17 | `task/pilot-2-kit` | `test(bench): add the Pilot 2 kit: fixture app, hidden tests, scorer` | Iceman builds; **Ez** runs the pilot afterwards |
+| 18 | `task/runbook-close-out` | `docs: close out the gates and handoff runbook` | Iceman |
 
 Each step depends on the previous one being merged.
 
@@ -243,7 +244,24 @@ Merged on 2026-12-10. Its decision row A1 still says Proposed on `main`; Step 1 
 
 **Stop and report** if consolidation would change what `ezy next` recommends for any golden fixture. **PR title:** `refactor(select): one source of truth for skill and contractor selection`. Body: `Closes #155`.
 
-## Step 17: Close-out (docs)
+## Step 17: Pilot 2 kit (issues #73, #74, #156)
+
+**Read first:** `docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, section "Pilot 2". It owns the design; build exactly that. **Do not run the pilot**: Ez runs it.
+
+**Build:**
+1. `benchmarks/pilot-2/app/`: the fixture app the protocol describes, with its own unit tests passing and `AGENTS.md` for arm A. Plain TypeScript, the repo's existing test runner, no new dependencies, no network.
+2. `benchmarks/pilot-2/hidden/T1.test.ts` … `T5.test.ts`: one per task, each **failing on the base app** (show this in the PR body), each testing only what its task text and the T3 answer sheet say.
+3. `benchmarks/pilot-2/score.mjs <run-folder> <task>`: copies the hidden tests into the run folder, runs them, writes `score-T<n>.json` with this task's result and every earlier task's result (the broken-approvals count). Exit 0 always; the JSON is the result.
+4. `benchmarks/pilot-2/prepare.mjs <arm> <repeat>`: makes the temp run folder (copy, `git init`, one commit), and for arm B prints the exact `ezy` setup commands. It runs nothing in a host agent.
+5. `benchmarks/pilot-2/README.md`: the per-run checklist (prepare, session per task, answer sheet, fix loop, score, token count), short.
+6. Fill in the hidden-test commit line in the protocol.
+7. The fixture and hidden tests must not run in the repo's own `pnpm test`. Today `vitest.config.ts` only includes `packages/`, `apps/` and `tests/`, so `benchmarks/` is already outside; keep it that way and say so in the PR.
+
+**Tests:** a small test for `score.mjs` on a fake run folder (one passing, one failing hidden test, one earlier-task regression counted).
+
+**PR title:** `test(bench): add the Pilot 2 kit: fixture app, hidden tests, scorer`. Body: `Refs #73, #74, #156` (they close only after the pilot runs).
+
+## Step 18: Close-out (docs)
 
 Delete `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` and its ROADMAP row; record it in `docs/archive/README.md`; update `docs/ROADMAP.md` "Current state" to list what shipped. **PR title:** `docs: close out the gates and handoff runbook`.
 
@@ -260,7 +278,7 @@ Delete `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` and its ROADMAP row; record 
 
 ## 4. Not in this session
 
-Do not start, design or stub any of these, even if they look related: the curated skill kit and its catalog fields, the skill fence (`.agents/skills` linking), ECC, the router, the UI, Home Node, Pilot 2 and receipts (#73), the token-reduction work in #74 beyond what Step 7 reports, repo compatibility checks (#80), and the release gate (#156) beyond what Steps 7 and 8 do. They need their own decisions.
+Do not start, design or stub any of these, even if they look related: the curated skill kit and its catalog fields, the skill fence (`.agents/skills` linking), ECC, the router, the UI, Home Node, running Pilot 2 (Step 17 only builds its kit), the token-reduction work in #74 beyond what Step 7 reports, repo compatibility checks (#80), and the release gate (#156) beyond what Steps 7 and 8 do. They need their own decisions.
 
 ## 5. After Step 9 (Ez, by hand)
 

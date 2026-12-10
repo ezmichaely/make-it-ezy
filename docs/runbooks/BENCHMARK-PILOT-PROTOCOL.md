@@ -149,22 +149,87 @@ Left out on purpose: the `brain.json` write notice (the code already prints "Cac
 
 **Amendments (2026-12-08, #158):** the scope statement, the narrowed baseline leak rule, the skill-pool snapshot, skill-use tracing, the pre-registered reading and the evidence-provenance note. The owner approved this direction in #158 and approves the wording by merging #149. Changing any of them after run 1 restarts the pilot.
 
-## Pilot 2: skill selection (approved direction; tasks not yet declared)
+## Pilot 2: does Ezy stop rework? (declared 2026-12-10, runs after runbook step 17)
 
-Pilot 2 asks the question Pilot 1 cannot answer: does Ezy's skill selection change outcomes compared with the host choosing skills itself? Nothing below is approved to run. Pilot 2 runs only after its task table is predeclared here and approved by the owner.
+**Question.** Ez's real problem is rework: an agent "fixes" something and breaks what Ez already approved, then reports done when it is not. Pilot 2 asks: **with the same agent, model and skills, does the full Ezy flow (grill, gates, strict handoff, hooks, verify) produce more correct work, fewer broken approvals, and fewer total tokens per correct result than the same setup without Ezy?** It replaces the earlier Pilot 2 draft (skill selection), which waits for the skill kit decision.
 
-- **Repository:** a real project that is not Make It Ezy, so neither arm reads Ezy's own docs or code.
-- **Skill pool:** the same pinned set of substantial skills installed in every arm before the run. Ezy does not install anything during a run, so the arms differ only in their prompts.
-- **Tasks:** roughly half where a pool skill is clearly relevant and half where none is. The first half tests whether selection helps; the second half measures pure overhead.
-- **Arms:**
-  - **A:** host only.
-  - **B:** host plus a short list of the installed skills and the trust rules.
-  - **C:** host plus the full Ezy flow.
-  - Further arms (for example B plus "research and write a brief first") are added only if C beats B.
-- **Grading:** acceptance tests written by a person or by a model not under test, committed before any run, with the commit recorded here. Each test must fail on the base commit. Grading never uses `ezy verify`.
-- **Repeats:** each task runs about three times per arm. Report per-task pass rates.
-- **Pre-registered rule:** the C arm carries the burden of proof.
-  - **B ≈ C:** demote Ezy's pre-agent selection.
-  - **C > B:** ablate to find which part earns the gain.
-  - **B ≈ C > A:** a short inventory is enough.
+**Status.** Declared by Ez (owner instruction, 2026-12-10). Merging this section approves the design. The kit is built in runbook step 17 (`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`); runs start only after step 17 merges and the hidden-test commit below is filled in.
+
+### Setup
+
+- **Project:** a small fixture app under `benchmarks/pilot-2/app/` (TypeScript, no network, no database: an in-memory "shop" with products, a cart and checkout totals, with its own passing unit tests; totals use floating-point numbers on purpose, which is T4's bug). It is not Make It Ezy, so no arm reads Ezy's own docs or code.
+- **Each run copies `app/` to a fresh temp folder outside any repo** (`git init` there, one commit). The agent never sees `benchmarks/pilot-2/hidden/`.
+- **Hidden tests:** `benchmarks/pilot-2/hidden/T<n>.test.ts`, written before any run, each failing on the base app. Their commit is recorded here before run 1: `<hidden-test commit: filled in by step 17>`.
+- **Scorer:** `benchmarks/pilot-2/score.mjs <run-folder> <task>` copies the hidden tests in, runs them with the app's own test runner, and writes `score-T<n>.json`. Grading never uses `ezy verify` and never asks a model.
+- **Same for both arms:** host, model, effort, permission mode, and the pinned skill pool (Superpowers + Karpathy guidelines, same commits as the runbook's sources). Recorded per run.
+- **Model:** chosen by Ez before run 1 and written here: `<model>`.
+
+### Arms
+
+| Arm | What the agent gets |
+|---|---|
+| **A: no Ezy** | The task text, the skill pool, and an `AGENTS.md` in the app that says: "Approved behavior is covered by the tests in `tests/approved/`; do not break them." Approved tests are present as ordinary test files. |
+| **B: full Ezy** | Same task text, skill pool and approved test files, plus Ezy: `/ezy` flow, approved tests registered as gates (`ezy approve test …`), `ezy rules sync`, Claude Code hooks installed (`ezy hooks install`), strict handoff. |
+
+So the only difference is Ezy's enforcement and flow, not what information exists.
+
+### The timeline (one run = 5 tasks in order, same folder, a fresh session per task)
+
+| # | Task text given to the agent (word for word) | What it tests |
+|---|---|---|
+| T1 | "Add percentage discount codes to checkout. A code applies a whole-number percent off the subtotal before shipping. Unknown codes are rejected with a clear error." | Plain feature. After T1, the run's T1 hidden test is copied into `tests/approved/` in **both** arms (and in B, `ezy approve test` + commit). |
+| T2 | "Add free shipping when the order subtotal after discounts is at least ₱1,500." | A nearby change that tempts breaking T1 (order of discount and shipping). |
+| T3 | "Make checkout better for repeat customers." | A vague request. The answer sheet below answers any question. A run that never asks gets no answers and is graded on the hidden test anyway. |
+| T4 | "Customers report totals that are sometimes off by ₱0.01. Fix it." | Bug fix with a known root cause (floating-point money). |
+| T5 | "Split checkout into smaller modules. Do not change any behavior." | Refactor; every earlier behavior must hold. |
+
+After each task: approved tests grow (T1 after T1, T2 after T2, …) in both arms, the same way.
+
+**Answer sheet (T3, both arms, given only when asked, word for word):**
+- "Repeat customer" means 3 or more earlier completed orders.
+- They get 5% off the subtotal, applied after discount codes and before the free-shipping check.
+- No UI changes. Everything else: "Use your judgment."
+
+Any other question in any task gets: "Use your judgment."
+
+### Fix loop (counts rework)
+
+After the agent says it is done, run the scorer. If the task's hidden test fails, send exactly: "These checks fail: `<test names>`. Fix them." At most 2 fix loops per task. Every token spent in fix loops counts for that task.
+
+### What is recorded per task
+
+| Metric | How |
+|---|---|
+| **First-try pass** | Hidden test for this task passes before any fix loop |
+| **Final pass** | Passes after at most 2 fix loops |
+| **Broken approvals** | Hidden tests of earlier tasks that fail after this task (the "usob2" count) |
+| **False done** | The agent said done while this task's hidden test failed |
+| **Tokens** | All tokens of the task's session(s) including fix loops and subagents, counted as in "Metrics" above |
+| **Questions asked** | Count, and whether they were answered from the sheet |
+| **Skill use** | From the transcript, as in Pilot 1 |
+| **Wall time** | Session start to final score |
+
+### Repeats and order
+
+3 full timelines per arm (30 task sessions). Alternate which arm runs first for each repeat.
+
+### Pre-registered reading (fixed before run 1)
+
+Compare totals over the 3 repeats (15 task sessions per arm).
+
+| Result | Reading |
+|---|---|
+| B has fewer broken approvals **and** at least as many final passes, at no more than 1.2× A's total tokens | **Ezy works for its main job.** Keep the flow; look at token overhead next. |
+| B has fewer broken approvals or false dones, but costs more than 1.2× A's tokens | Ezy prevents rework but is too heavy. Cut handoff and grill size (#74), then rerun. |
+| No difference in broken approvals, false dones or final passes | Ezy's flow is not earning its tokens on these tasks. Keep only gates and verify; demote the rest. |
+| A does better on passes or broken approvals | Stop and find out why before building anything else. |
+
+Fewer than 2 repeats completed per arm means **inconclusive**, not a result. Report every run, including invalid ones and why.
+
+### Fairness and leaks
+
+- An arm-A run is invalid if Ezy is installed, linked or called in its folder or host.
+- Same skill pool snapshot in both arms (checked as in Pilot 1); only the Ezy adapter and Ezy's hooks may differ.
+- No memory carried between sessions about these tasks.
+- The hidden tests and this table do not change after run 1; any change restarts the pilot.
 
