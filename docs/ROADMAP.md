@@ -2,7 +2,7 @@
 
 **This file owns phase order, current status, and what is deliberately not current.** Other docs link here instead of repeating it. Audits and plans never set the phase; only this file does.
 
-## Current state (2026-12-08)
+## Current state (2026-12-11)
 
 **Phase 8 — Launch and Distribution is complete. Phase 9 — Outcome Verification is current. Phase 10 — Web UI is later.**
 
@@ -15,7 +15,7 @@
 
 ### Release coordination
 
-- PR #70 (release 0.1.8) is ready to merge: the security fixes in PR #139 and PR #142 are on `main`, so 0.1.8 ships them. It does not wait for every open issue.
+- 0.1.8 is released. PR #148 (release 0.1.9) merges after the staging PR #195 reaches `main`, so 0.1.9 ships the runbook work below.
 
 ### Approved next work (owner decisions, 2026-12-08)
 
@@ -23,8 +23,8 @@ Each item still needs its own issue and branch; none is shipped.
 
 | Item | Issue | Note |
 |---|---|---|
-| Correctness fixes: `verify --run` PASS hint, remote search scoring on real descriptions, one contractor source, one selector, full "Not needed" list, `brain.json` write notice, typechecked tests, adapter conformance test | to open | Runbook steps 11–16 cover all of these except the `brain.json` write notice and typechecked tests |
-| Lifecycle integration decision, then `ezy plan --clarify` (via `buildIntentIntake`) | #88 | an accepted decision must change the lifecycle boundary first |
+| Correctness fixes still open: `brain.json` write notice, typechecked tests | to open | The rest of this list (PASS hint, remote scoring, one contractor source, selection paths, full "Not needed" list, adapter conformance test) is done in runbook steps 11–16 |
+| Rest of #88: build targets beyond one framework, profile consumed by capability resolution | #88 | Clarify-first (Prompt Master + Grill Me, `specified`/`delegated` decisions, blocking questions stop `ezy next`/`ezy plan`) shipped with decision C1 (runbook step 6). The `--clarify` flag via `buildIntentIntake` still needs a lifecycle decision first |
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
 | Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); results in the kit, section 7. Pilot 2 (does Ezy stop rework: broken approvals, false dones, tokens per correct result) is declared in the protocol; runbook step 17 builds its kit, then Ez runs it |
 | Contractor ↔ repo compatibility check | #80 | |
