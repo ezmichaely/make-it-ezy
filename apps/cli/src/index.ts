@@ -53,6 +53,7 @@ import {
   type CheckOrigin,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
+import { RulesSyncError, syncRulesProject } from "./rules-sync.js";
 import { hookPaths, hooksStatus, installHooks, uninstallHooks } from "./hooks.js";
 import {
   buildEzyUpdatePlan,
@@ -78,6 +79,7 @@ Usage:
   ezy compare <runA.json> <runB.json> [--json]
   ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
+  ezy rules sync [--yes]
   ezy version
   ezy --v
   ezy brain
@@ -596,6 +598,35 @@ function handleCapability(argv: string[]): number {
   }
   process.stdout.write(lines.join("\n") + "\n");
   return 0;
+}
+
+async function handleRules(argv: string[]): Promise<number> {
+  if (argv[0] !== "sync") {
+    process.stderr.write("Usage: ezy rules sync [--yes]\n");
+    return argv.length ? 2 : 1;
+  }
+  let yes = false;
+  for (const a of argv.slice(1)) {
+    if (a === "--yes" || a === "-y") yes = true;
+    else {
+      process.stderr.write(`Unknown rules flag: ${a}\nUsage: ezy rules sync [--yes]\n`);
+      return 2;
+    }
+  }
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+  try {
+    const result = await syncRulesProject(projectRoot, { yes, isTTY: process.stdin.isTTY });
+    for (const p of result.updatedFiles) process.stdout.write(`Updated ${p}\n`);
+    process.stdout.write("commit this file to make rules/gates count\n");
+    return 0;
+  } catch (err) {
+    if (err instanceof RulesSyncError) {
+      process.stderr.write(`${err.message}\n`);
+      return err.exitCode;
+    }
+    throw err;
+  }
 }
 
 async function handleUpdate(argv: string[]): Promise<number> {
@@ -1814,7 +1845,7 @@ function handleCompare(argv: string[]): number {
   return 0;
 }
 
-async function main(argv: string[]): Promise<number> {
+export async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
   const command = args[0];
 
@@ -2034,6 +2065,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "capability") {
     return handleCapability(args.slice(1));
+  }
+
+  if (command === "rules") {
+    return handleRules(args.slice(1));
   }
 
   if (command === "update") {
