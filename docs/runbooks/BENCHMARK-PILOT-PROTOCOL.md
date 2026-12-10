@@ -149,7 +149,7 @@ Left out on purpose: the `brain.json` write notice (the code already prints "Cac
 
 **Amendments (2026-12-08, #158):** the scope statement, the narrowed baseline leak rule, the skill-pool snapshot, skill-use tracing, the pre-registered reading and the evidence-provenance note. The owner approved this direction in #158 and approves the wording by merging #149. Changing any of them after run 1 restarts the pilot.
 
-## Pilot 2: does Ezy stop rework? (declared 2026-12-10, runs after runbook step 17)
+## Pilot 2: does Ezy stop rework? (declared 2026-12-10; kit in `benchmarks/pilot-2/`)
 
 **Question.** Ez's real problem is rework: an agent "fixes" something and breaks what Ez already approved, then reports done when it is not. Pilot 2 asks: **with the same agent, model and skills, does the full Ezy flow (grill, gates, strict handoff, hooks, verify) produce more correct work, fewer broken approvals, and fewer total tokens per correct result than the same setup without Ezy?** It replaces the earlier Pilot 2 draft (skill selection), which waits for the skill kit decision.
 
@@ -161,7 +161,8 @@ Left out on purpose: the `brain.json` write notice (the code already prints "Cac
 - **Each run copies `app/` to a fresh temp folder outside any repo** (`git init` there, one commit). The agent never sees `benchmarks/pilot-2/hidden/`.
 - **Hidden tests:** `benchmarks/pilot-2/hidden/T<n>.test.ts`, written before any run, each failing on the base app. Their commit is recorded here before run 1: `6287fccb71a0a180295477b58e77b13be8190757`.
 - **Scorer:** `benchmarks/pilot-2/score.mjs <run-folder> <task>` copies the hidden tests in, runs them with the app's own test runner, and writes `score-T<n>.json`. Grading never uses `ezy verify` and never asks a model.
-- **Same for both arms:** host, model, effort, permission mode, and the pinned skill pool (Superpowers + Karpathy guidelines, same commits as the runbook's sources). Recorded per run.
+- **CLI (arm B):** `make-it-ezy@0.2.0` from npm, the first release with gates, hooks, rules sync and the strict handoff (`cliVersion` recorded per run).
+- **Same for both arms:** host, model, effort, permission mode, and the pinned skill pool (Superpowers + Karpathy guidelines; each skill's source commit is written into the run record before run 1 and stays the same for every run). Recorded per run.
 - **Model:** chosen by Ez before run 1 and written here: `<model>`.
 
 ### Arms

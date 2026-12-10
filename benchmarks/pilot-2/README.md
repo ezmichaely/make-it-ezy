@@ -4,7 +4,7 @@ Short per-run checklist. Ez runs the pilot after this kit merges.
 
 1. **Prepare:** `node benchmarks/pilot-2/prepare.mjs A 1` (or `B 1`; repeat 1..3). Run folder is copied from `app/`, `git init`, one commit. Nothing runs in a host agent.
 2. **Fresh session per task:** T1→T5 in order, same run folder. Arm B setup printed by `prepare` (`ezy rules sync`, `ezy hooks install`, approved `ezy approve test`, `ezy rules sync`, strict handoff); arm A uses `AGENTS.md`.
-3. **Task texts:** give word for word from runbook Step 17 table. **Answer sheet** for T3 only, only if asked, word for word:
+3. **Task texts:** give word for word from the task table in `docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md` (Pilot 2, Tasks). **Answer sheet** for T3 only, only if asked, word for word:
    - "Repeat customer" means 3 or more earlier completed orders.
    - They get 5% off the subtotal, applied after discount codes and before the free-shipping check.
    - No UI changes. Everything else: "Use your judgment."

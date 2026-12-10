@@ -38,6 +38,7 @@ Exit codes: `0` success; `1` failure, unknown command, or missing required argum
 | Command | Default network behavior | `--local-only` / `--skip-remote` |
 |---|---|---|
 | `analyze`, `brief`, `brain`, `verify`, `compare` | Local only (no remote discovery). `verify` runs the project's own test/build scripts only with `--run` or an interactive yes. `compare` diffs two local run records. | n/a |
+| `approve`, `hooks`, `rules sync` | Local only. They write `.ezy/gates.json`, Claude Code / git hook entries, or the marked block in `AGENTS.md` (and an existing `CLAUDE.md`); `hooks` and `rules sync` ask first (`--yes` for scripts) | not applicable |
 | `doctor` | Local checks + remote skill-source health checks (skills.sh + GitHub) by default | `--skip-remote` skips remote checks (no network) |
 | `search`, `recommend`, `plan`, `next` | Queries skills.sh + GitHub when available, plus the repo-owned curated pool (`catalog/`) and local project/skills | `--local-only` skips remote lookup; curated pool + local skills remain |
 | `inspect` | Reads local skill; fetches remote metadata via skills.sh by default when available | `--local-only` skips remote metadata lookup |
