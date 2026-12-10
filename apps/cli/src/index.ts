@@ -47,6 +47,7 @@ import {
   readAnchoredGates,
   runGate,
   sha256File,
+  type Gate,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import {
@@ -782,7 +783,7 @@ async function handleApprove(argv: string[]): Promise<number> {
   const projectRoot = findProjectRoot(cwd) ?? cwd;
   const gatesPath = join(projectRoot, ".ezy", "gates.json");
 
-  function readGatesFileSafe(): { gates: any[] } {
+  function readGatesFileSafe(): { gates: Gate[] } {
     if (!existsSync(gatesPath)) return { gates: [] };
     try {
       const raw = readJsonFile(gatesPath);
@@ -796,7 +797,7 @@ async function handleApprove(argv: string[]): Promise<number> {
     }
   }
 
-  function writeGatesFile(gates: any[]): number {
+  function writeGatesFile(gates: Gate[]): number {
     const dir = join(projectRoot, ".ezy");
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
     const out = { version: 1 as const, gates };
@@ -855,7 +856,7 @@ async function handleApprove(argv: string[]): Promise<number> {
 
   if (sub === "brief") {
     let briefPath = argv[1];
-    if (briefPath && briefPath.startsWith("--")) { process.stderr.write("Usage: ezy approve brief [<path>]\n"); return 2; }
+    if (briefPath?.startsWith("--")) { process.stderr.write("Usage: ezy approve brief [<path>]\n"); return 2; }
     if (!briefPath) {
       const defaultPath = join(projectRoot, ".ezy", "brief.json");
       if (existsSync(defaultPath)) briefPath = ".ezy/brief.json";
@@ -885,7 +886,7 @@ async function handleApprove(argv: string[]): Promise<number> {
       if (a === "--command") {
         cmdStr = argv[++i];
         if (!cmdStr) { process.stderr.write("--command requires a value\n"); return 2; }
-      } else if (a && a.startsWith("--command=")) {
+      } else if (a?.startsWith("--command=")) {
         cmdStr = a.slice("--command=".length);
         if (!cmdStr) { process.stderr.write("--command requires a value\n"); return 2; }
       } else {
@@ -1132,7 +1133,7 @@ async function handleVerify(argv: string[]): Promise<number> {
 
   // Gate handling (Step 4)
   const gateNotes: string[] = [];
-  const gateResults: Array<{ id: string; kind: string; path: string; passed: boolean; reason: string; origin: "ezy-executed" }> = [];
+  const gateResults: { id: string; kind: string; path: string; passed: boolean; reason: string; origin: "ezy-executed" }[] = [];
   try {
     const anchored = readAnchoredGates(projectRoot, baseRef);
     if (anchored.note) gateNotes.push(`gates: ${anchored.note}`);
@@ -1151,7 +1152,7 @@ async function handleVerify(argv: string[]): Promise<number> {
     gateNotes.push(`gates: error reading anchored gates: ${msg}`);
   }
   // Process gate results
-  const gateFailedChecks: Array<{ id: string; passed: boolean; origin: "ezy-executed"; note?: string }> = [];
+  const gateFailedChecks: { id: string; passed: boolean; origin: "ezy-executed"; note?: string }[] = [];
   for (const gr of gateResults) {
     if (!gr.passed) {
       gateFailedChecks.push({
@@ -1311,7 +1312,7 @@ async function handleVerify(argv: string[]): Promise<number> {
     gates: typeof gateResults !== 'undefined' ? gateResults : [],
     gateNotes: typeof gateNotes !== 'undefined' ? gateNotes : [],
     ...finalResult,
-    manual: (finalResult as any).manual === true,
+    manual: (finalResult).manual === true,
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
     durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -1332,7 +1333,7 @@ async function handleVerify(argv: string[]): Promise<number> {
   writeFileSync(join(recordsDir, `${runId}.json`), JSON.stringify(record, null, 2) + "\n", "utf8");
 
   process.stdout.write(JSON.stringify(record, null, 2) + "\n");
-  const d = (finalResult as any).decision;
+  const d = (finalResult).decision;
   return d === "PASS" ? 0 : d === "FAIL" ? 1 : 2;
 }
 

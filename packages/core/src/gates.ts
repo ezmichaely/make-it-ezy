@@ -49,7 +49,7 @@ export function parseGates(raw: unknown): GatesFile {
   if (!Array.isArray(raw.gates)) throw new Error("gates.json: gates must be an array");
   const gates: Gate[] = [];
   for (let i = 0; i < raw.gates.length; i++) {
-    const g = raw.gates[i];
+    const g = raw.gates[i] as unknown;
     const pfx = `gates[${i}]`;
     if (!isRecord(g)) throw new Error(`${pfx}: must be an object`);
     const id = typeof g.id === "string" && g.id.trim() ? g.id.trim() : null;
@@ -96,7 +96,7 @@ export function parseGates(raw: unknown): GatesFile {
 }
 
 export function readAnchoredGates(projectRoot: string, baseRef?: string): { gatesFile: GatesFile | null; baseRef: string | null; note?: string } {
-  let base = baseRef?.trim() || null;
+  let base = baseRef?.trim() ?? null;
   if (!base) {
     // try origin/main, then main
     for (const candidate of ["origin/main", "main"]) {
@@ -118,7 +118,7 @@ export function readAnchoredGates(projectRoot: string, baseRef?: string): { gate
       return { gatesFile: null, baseRef: base, note: "Could not determine merge-base." };
     }
     const raw = execFileSync("git", ["show", `${mergeBase}:.ezy/gates.json`], { cwd: projectRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(raw) as unknown;
     const gatesFile = parseGates(parsed);
     return { gatesFile, baseRef: base };
   } catch (e) {
@@ -175,10 +175,13 @@ function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string 
       timeout: GATE_TIMEOUT_MS,
       stdio: ["ignore", "pipe", "pipe"],
     });
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (result.stdout) stdout.append(result.stdout);
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (result.stderr) stderr.append(result.stderr);
     if (result.error) {
       const errMsg = result.error.message || String(result.error);
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
       if (errMsg.includes("ETIMEDOUT") || result.signal === "SIGTERM") {
         return { ok: false, reason: `timed out after ${GATE_TIMEOUT_MS / 1000}s` };
       }
@@ -219,12 +222,9 @@ export function runGate(gate: Gate, projectRoot: string): GateRunResult {
       return { ...base, passed: false, reason: `error reading file: ${msg}` };
     }
   }
-  if (gate.kind === "test") {
-    if (!gate.command || gate.command.length === 0) {
-      return { ...base, passed: false, reason: "no command specified" };
-    }
-    const res = runCommand(gate.command, projectRoot);
-    return { ...base, passed: res.ok, reason: res.reason };
+  if (!gate.command || gate.command.length === 0) {
+    return { ...base, passed: false, reason: "no command specified" };
   }
-  return { ...base, passed: false, reason: "unknown gate kind" };
+  const res = runCommand(gate.command, projectRoot);
+  return { ...base, passed: res.ok, reason: res.reason };
 }
