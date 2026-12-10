@@ -223,7 +223,17 @@ export function buildCapabilityProvisionPlan(
   const bundled = loadBundledCapabilityCatalog();
   const bundledMap = byId(bundled?.entries);
   const refs = [...manifest.required, ...manifest.optional];
-  const actions = refs.map((ref) => planForRef(ref, catalog.get(ref.capabilityId), bundledMap.get(ref.capabilityId)));
+  const actions = refs.map((ref) => {
+    const entry = catalog.get(ref.capabilityId);
+    const idMatch = bundledMap.get(ref.capabilityId);
+    const requestedSource = ref.source ?? entry?.source;
+    let bundledEntry = idMatch;
+    if (idMatch && requestedSource !== undefined && requestedSource.trim() !== idMatch.source.trim()) {
+      // Reusing a bundled id with a different source cannot inherit trust/review/install metadata from the bundled entry.
+      bundledEntry = undefined;
+    }
+    return planForRef(ref, entry, bundledEntry);
+  });
   const blockedCount = actions.filter((a) => a.policy.disposition === "blocked").length;
   const approvalRequiredCount = actions.filter((a) => a.policy.disposition === "needs-approval").length;
   const allowedCount = actions.filter((a) => a.policy.disposition === "allow").length;

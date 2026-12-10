@@ -148,9 +148,14 @@ function safeRealpath(path: string): string {
   }
 }
 
-export function detectEzyUpdateMode(cwd: string, cliPath: string, projectRoot: string | null): EzyUpdateMode {
-  const resolvedCli = safeRealpath(cliPath);
-  const root = projectRoot ? safeRealpath(projectRoot) : null;
+export function detectEzyUpdateMode(
+  cwd: string,
+  cliPath: string,
+  projectRoot: string | null,
+  realpath: (path: string) => string = safeRealpath,
+): EzyUpdateMode {
+  const resolvedCli = realpath(cliPath);
+  const root = projectRoot ? realpath(projectRoot) : null;
 
   // 1) Workspace: running from make-it-ezy repo source (CLI inside workspace with apps/cli + packages/core).
   // Walk up from resolvedCli to find a workspace root.
@@ -165,14 +170,12 @@ export function detectEzyUpdateMode(cwd: string, cliPath: string, projectRoot: s
     dir = parent;
   }
 
-  // 2) Local: CLI resolved from inside a node_modules directory of some project.
+  // 2) Local: CLI resolved inside *this project's* node_modules, not global npm.
   const sep = process.platform === "win32" ? "\\" : "/";
-  const nodeModulesMarker = `${sep}node_modules${sep}`;
-  const nmIdx = resolvedCli.lastIndexOf(nodeModulesMarker);
-  if (nmIdx >= 0) {
-    // If it's under the workspace root's node_modules in the source repo, that's odd; but we already checked workspace above.
-    // Check if the project root (parent of node_modules) has make-it-ezy as dep — but we can also say it's local install.
-    return "local";
+  const localRoots = [root, realpath(cwd)].filter((v): v is string => Boolean(v));
+  for (const localRoot of localRoots) {
+    const projectNodeModules = join(localRoot, "node_modules") + sep;
+    if (resolvedCli.startsWith(projectNodeModules)) return "local";
   }
 
   // 3) Supporting evidence from working directory: if cwd/projectRoot is a workspace, treat as workspace.

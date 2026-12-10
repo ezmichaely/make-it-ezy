@@ -319,3 +319,18 @@ describe("formatBriefInstructions sharpen first (Step 6 / C1)", () => {
     expect(out).toContain("would change the product, the architecture, the capability choice, the plan or the acceptance criteria");
   });
 });
+
+describe("Step 6 recovery: delegated rationale", () => {
+  it("a decision with state delegated and no rationale is invalid, naming productProfile.decisions[i].rationale", () => {
+    const b = validBrief();
+    b.productProfile = {
+      intent: "x",
+      projectMode: "greenfield",
+      decisions: [{ id: "framework", value: "Next.js", state: "delegated" }],
+      assumptions: [],
+      openQuestions: [],
+    };
+    const errors = errorsOf(b);
+    expect(errors.some((e) => e.includes("productProfile.decisions[0].rationale"))).toBe(true);
+  });
+});
