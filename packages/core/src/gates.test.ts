@@ -60,6 +60,19 @@ describe("runGate test", () => {
   });
 });
 
+describe("runGate timeout", () => {
+  it("fails a test gate whose command runs past the timeout", () => {
+    const res = runGate(
+      { id: "test:slow", kind: "test", path: ".", command: ["node", "-e", "setTimeout(() => {}, 5000)"], approvedAt: "", approvedBy: "t" },
+      process.cwd(),
+      { timeoutMs: 200 },
+    );
+    expect(res.passed).toBe(false);
+    expect(res.reason).toContain("timed out");
+    expect(res.origin).toBe("ezy-executed");
+  });
+});
+
 describe("readAnchoredGates", () => {
   it("returns null gates when no .ezy/gates.json at base in a git repo", () => {
     const dir = mkdtempSync(join(tmpdir(), "ezy-anchor-nofile-"));
@@ -90,5 +103,6 @@ describe("readAnchoredGates", () => {
     const res = readAnchoredGates(dir, "main");
     expect(res.gatesFile).not.toBeNull();
     expect(res.gatesFile?.gates.length).toBe(1);
+    expect(res.note).toContain("removed on this branch");
   });
 });

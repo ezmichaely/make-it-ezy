@@ -217,6 +217,8 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - Writes/updates `.ezy/gates.json` (v1). Record the file in git so gates count in CI/reviews.
 - `test` gates run an argv command with `shell: false`, a 300s timeout, and a 1 MiB output cap; shell metacharacters are rejected.
 - `file` and `brief` gates store a SHA-256 of the approved file.
+- Each gate records `approvedAt` and `approvedBy` (from `git config user.name`, else `unknown`).
+- Gates are read from the base branch's merge-base, never from the working copy: a branch that edits or deletes `.ezy/gates.json` cannot remove a gate, and the verification record notes the change (`gateNotes`).
 - `ezy verify --run --base <ref>` (or default base detection) runs anchored gates from the merge-base; a failed gate fails verification (`Approved gate broken: ...`). Without `--run`, anchored gates cause `UNCERTAIN` (`Gates not run`).
 
 ## `ezy verify export`

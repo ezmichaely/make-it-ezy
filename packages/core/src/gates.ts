@@ -95,6 +95,25 @@ export function parseGates(raw: unknown): GatesFile {
   return { version: 1, gates };
 }
 
+/**
+ * A branch may edit or delete `.ezy/gates.json`; the base version still applies (decision A2).
+ * Returns a note when the working copy differs from the base version.
+ */
+function branchChangeNote(projectRoot: string, baseRaw: string): { note?: string } {
+  const workingPath = join(projectRoot, ".ezy", "gates.json");
+  if (!existsSync(workingPath)) {
+    return { note: ".ezy/gates.json was removed on this branch; the base version is used." };
+  }
+  try {
+    const same =
+      JSON.stringify(JSON.parse(readFileSync(workingPath, "utf8")) as unknown) ===
+      JSON.stringify(JSON.parse(baseRaw) as unknown);
+    return same ? {} : { note: ".ezy/gates.json changed on this branch; the base version is used." };
+  } catch {
+    return { note: ".ezy/gates.json on this branch is not valid JSON; the base version is used." };
+  }
+}
+
 export function readAnchoredGates(projectRoot: string, baseRef?: string): { gatesFile: GatesFile | null; baseRef: string | null; note?: string } {
   let base = baseRef?.trim() ?? null;
   if (!base) {
@@ -120,7 +139,7 @@ export function readAnchoredGates(projectRoot: string, baseRef?: string): { gate
     const raw = execFileSync("git", ["show", `${mergeBase}:.ezy/gates.json`], { cwd: projectRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     const parsed = JSON.parse(raw) as unknown;
     const gatesFile = parseGates(parsed);
-    return { gatesFile, baseRef: base };
+    return { gatesFile, baseRef: base, ...branchChangeNote(projectRoot, raw) };
   } catch (e) {
     // No gates file at base is not an error
     const msg = e instanceof Error ? e.message : String(e);
@@ -163,7 +182,7 @@ class CappedOutput {
   }
 }
 
-function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string } {
+function runCommand(argv: string[], cwd: string, timeoutMs: number): { ok: boolean; reason: string } {
   if (argv.length === 0) return { ok: false, reason: "empty command" };
   const [cmd, ...args] = argv as [string, ...string[]];
   const stdout = new CappedOutput(MAX_OUTPUT_BYTES);
@@ -172,7 +191,7 @@ function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string 
     const result = spawnSync(cmd, args, {
       cwd,
       shell: false,
-      timeout: GATE_TIMEOUT_MS,
+      timeout: timeoutMs,
       stdio: ["ignore", "pipe", "pipe"],
     });
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
@@ -182,7 +201,7 @@ function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string 
     if (result.error) {
       const errMsg = result.error.message || String(result.error);
       if (errMsg.includes("ETIMEDOUT") || result.signal === "SIGTERM") {
-        return { ok: false, reason: `timed out after ${GATE_TIMEOUT_MS / 1000}s` };
+        return { ok: false, reason: `timed out after ${timeoutMs / 1000}s` };
       }
       return { ok: false, reason: `failed to run: ${errMsg}` };
     }
@@ -198,7 +217,12 @@ function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string 
   }
 }
 
-export function runGate(gate: Gate, projectRoot: string): GateRunResult {
+export type RunGateOptions = {
+  /** Kill a test gate's command after this many ms. Default 300 000 (5 minutes, decision A2). */
+  timeoutMs?: number;
+};
+
+export function runGate(gate: Gate, projectRoot: string, options: RunGateOptions = {}): GateRunResult {
   const base = {
     id: gate.id,
     kind: gate.kind,
@@ -224,6 +248,6 @@ export function runGate(gate: Gate, projectRoot: string): GateRunResult {
   if (!gate.command || gate.command.length === 0) {
     return { ...base, passed: false, reason: "no command specified" };
   }
-  const res = runCommand(gate.command, projectRoot);
+  const res = runCommand(gate.command, projectRoot, options.timeoutMs ?? GATE_TIMEOUT_MS);
   return { ...base, passed: res.ok, reason: res.reason };
 }
