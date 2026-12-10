@@ -96,13 +96,12 @@ describe("formatPlan", () => {
     expect(heur).not.toContain("--brief");
   });
 
-  it("prints excluded entries once and limits Not needed to low relevance", () => {
+  it("prints all notNeeded entries", () => {
     const text = formatPlan(
       report({
         notNeeded: ["game changelog — unrelated", "low relevance: 3 candidates filtered"],
       }),
     );
-    expect(text.split("game changelog — unrelated")).toHaveLength(2);
-    expect(text).toContain("Not needed\n- low relevance: 3 candidates filtered");
+    expect(text).toContain("Not needed\n- game changelog — unrelated\n- low relevance: 3 candidates filtered");
   });
 });

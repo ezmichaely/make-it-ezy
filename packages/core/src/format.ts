@@ -346,10 +346,9 @@ export function formatPlan(report: PlanReport): string {
     }
   }
 
-  const lowRelevance = report.notNeeded.filter((l) => l.startsWith("low relevance:"));
   lines.push("");
   lines.push("Not needed");
-  for (const line of lowRelevance) {
+  for (const line of report.notNeeded) {
     lines.push(`- ${line}`);
   }
 
