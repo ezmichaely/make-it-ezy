@@ -41,6 +41,8 @@ export type {
 export {
   BUILTIN_CONTRACTORS,
   DEEP_RESEARCH_CONTRACTOR,
+  contractorUnitSkills,
+  findBuiltinContractor,
   isContractorTrustRoutable,
   isDeepResearchIntent,
   routeContractors,
@@ -58,7 +60,9 @@ export {
 } from "./host-skills.js";
 export {
   buildInstallPreview,
+  isContractorInstalledLocally,
   isSkillInstalledLocally,
+  missingContractorSkills,
   runInstall,
 } from "./install.js";
 export type { InstallPreview, InstallResult } from "./install-types.js";

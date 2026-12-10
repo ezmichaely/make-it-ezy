@@ -2,12 +2,45 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEEP_RESEARCH_CONTRACTOR, SUPERPOWERS_CONTRACTOR } from "./contractors.js";
+import { DEEP_RESEARCH_CONTRACTOR, SUPERPOWERS_CONTRACTOR, contractorUnitSkills } from "./contractors.js";
 import { buildHandoff, composeHandoffFromItems } from "./handoff.js";
 import { formatHandoff, formatHandoffPromptOnly } from "./format.js";
 import * as planMod from "./plan.js";
 import type { PlanReport } from "./plan-types.js";
 import type { Brief } from "./brief-types.js";
+
+function writeUnitSkills(root: string, names: readonly string[]): void {
+  for (const name of names) {
+    const dir = join(root, ".agents", "skills", name);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "SKILL.md"), `---\nname: ${name}\ndescription: test skill\n---\n`);
+  }
+}
+
+function superpowersPlan(root: string): PlanReport {
+  return {
+    outcome: "Add a settings button",
+    capabilities: ["ui"],
+    requirements: [],
+    project: { projectRoot: root, packageName: "contractor", language: null, frameworks: [], localSkills: [] },
+    decisions: [],
+    recommended: [],
+    optional: [],
+    notNeeded: [],
+    notes: [],
+    basis: "brief",
+    taskType: "feature",
+    research: [],
+    uncovered: [],
+    excluded: [],
+    contractors: [
+      {
+        contractor: SUPERPOWERS_CONTRACTOR,
+        reason: 'Task type "feature" matches superpowers workflow scope',
+      },
+    ],
+  };
+}
 
 function fixtureWithLocalSkill(): string {
   const root = mkdtempSync(join(tmpdir(), "ezy-handoff-"));
@@ -450,51 +483,50 @@ describe("buildHandoff", () => {
     expect(text).toContain("ezy install superpowers --source obra/superpowers");
   });
 
-  it("reports contractor normally when its required skill is installed locally", async () => {
+  it("reports contractor normally when every skill of its unit is installed locally", async () => {
     const root = mkdtempSync(join(tmpdir(), "ezy-handoff-contractor-present-"));
     writeFileSync(join(root, "package.json"), JSON.stringify({ name: "contractor" }));
-    const skillDir = join(root, ".agents", "skills", "superpowers");
-    mkdirSync(skillDir, { recursive: true });
-    writeFileSync(
-      join(skillDir, "SKILL.md"),
-      "---\nname: superpowers\ndescription: Structured development workflow\n---\n",
-    );
-    const fakePlan: PlanReport = {
-      outcome: "Add a settings button",
-      capabilities: ["ui"],
-      requirements: [],
-      project: { projectRoot: root, packageName: "contractor", language: null, frameworks: [], localSkills: [] },
-      decisions: [],
-      recommended: [],
-      optional: [],
-      notNeeded: [],
-      notes: [],
-      basis: "brief",
-      taskType: "feature",
-      research: [],
-      uncovered: [],
-      excluded: [],
-      contractors: [
-        {
-          contractor: SUPERPOWERS_CONTRACTOR,
-          reason: 'Task type "feature" matches superpowers workflow scope',
-        },
-      ],
-    };
+    writeUnitSkills(root, SUPERPOWERS_CONTRACTOR.unitSkills ?? []);
+    const fakePlan: PlanReport = superpowersPlan(root);
     vi.spyOn(planMod, "planOutcome").mockResolvedValue(fakePlan);
     const report = await buildHandoff("Add a settings button", { cwd: root, localOnly: true });
     expect(report.workflow[0]).toMatchObject({
       type: "contractor",
       contractorName: "superpowers",
       installed: true,
+      entrySkill: "using-superpowers",
     });
     expect(report.checklist).not.toContain("ezy install superpowers --source obra/superpowers");
     expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).toContain("Start with its using-superpowers skill.");
     expect(report.prompt).not.toMatch(/must be installed first/i);
     const text = formatHandoff(report);
     expect(text).toContain("Workflow");
     expect(text).toMatch(/superpowers/);
     expect(text).not.toMatch(/must be installed first/i);
+  });
+
+  it("does not count a lone superpowers skill as the contractor installed", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-handoff-contractor-lone-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "contractor" }));
+    writeUnitSkills(root, ["superpowers"]);
+    vi.spyOn(planMod, "planOutcome").mockResolvedValue(superpowersPlan(root));
+    const report = await buildHandoff("Add a settings button", { cwd: root, localOnly: true });
+    expect(report.workflow[0]).toMatchObject({ type: "contractor", installed: false });
+    expect(report.checklist).toContain("ezy install superpowers --source obra/superpowers");
+  });
+
+  it("names the missing skills when the contractor is installed only in part", async () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-handoff-contractor-partial-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "contractor" }));
+    writeUnitSkills(root, ["using-superpowers", "brainstorming", "writing-plans", "test-driven-development"]);
+    vi.spyOn(planMod, "planOutcome").mockResolvedValue(superpowersPlan(root));
+    const report = await buildHandoff("Add a settings button", { cwd: root, localOnly: true });
+    const stage = report.workflow[0];
+    expect(stage).toMatchObject({ type: "contractor", installed: false });
+    expect(stage?.type === "contractor" ? stage.missingSkills : undefined).toContain("subagent-driven-development");
+    expect(report.prompt).toContain("Its install is incomplete (missing: executing-plans, subagent-driven-development");
+    expect(report.prompt).toContain("it installs the contractor whole");
   });
 
   it("prints the heuristic basis and defaults uncovered/excluded on the query path", () => {
@@ -649,9 +681,9 @@ describe("contractor availability from the host", () => {
     expect(report.workflow[0]).toMatchObject({ availability: "host" });
   });
 
-  it("treats member skills installed in the project as a local contractor", () => {
-    const root = emptyProject("ezy-host-local-members-");
-    for (const m of members) writeSkill(join(root, ".agents", "skills"), m);
+  it("treats a contractor installed whole in the project as local", () => {
+    const root = emptyProject("ezy-host-local-unit-");
+    for (const m of contractorUnitSkills(SUPERPOWERS_CONTRACTOR)) writeSkill(join(root, ".agents", "skills"), m);
     const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
       cwd: root,
       homeDir: root,
@@ -659,6 +691,21 @@ describe("contractor availability from the host", () => {
     });
     expect(report.workflow[0]).toMatchObject({ availability: "local", installed: true });
     expect(report.checklist.join("\n")).not.toContain("ezy install superpowers");
+  });
+
+  it("does not count only the member skills in the project as a local install", () => {
+    const root = emptyProject("ezy-host-local-members-");
+    const home = mkdtempSync(join(tmpdir(), "ezy-home-empty-"));
+    for (const m of members) writeSkill(join(root, ".agents", "skills"), m);
+    const report = composeHandoffFromItems("Add a settings button", superpowersItems(), {
+      cwd: root,
+      homeDir: home,
+      hostSkills: [],
+    });
+    const stage = report.workflow[0];
+    expect(stage).toMatchObject({ availability: "missing", installed: false });
+    expect(stage?.type === "contractor" ? stage.missingSkills : undefined).toContain("using-superpowers");
+    expect(report.checklist).toContain("ezy install superpowers --source obra/superpowers");
   });
 
   it("stays missing when only some member skills are available", () => {

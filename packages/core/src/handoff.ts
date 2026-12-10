@@ -1,8 +1,9 @@
 import { join } from "node:path";
 import { findProjectRoot } from "./find-project-root.js";
 import type { ContractorRecommendation } from "./contractors.js";
+import { contractorUnitSkills } from "./contractors.js";
 import { contractorAvailability, contractorRequiredSkills, type HostSkillOptions } from "./host-skills.js";
-import { isSkillInstalledLocally, validateInstallSource } from "./install.js";
+import { isSkillInstalledLocally, missingContractorSkills, validateInstallSource } from "./install.js";
 import type { Brief, Exclusion, ResearchFinding } from "./brief-types.js";
 import { planOutcome, preferRecommendItem } from "./plan.js";
 import type { Requirement } from "./plan-types.js";
@@ -69,6 +70,11 @@ function buildWorkflow(
   const primary = contractors[0];
   if (primary) {
     const availability = contractorAvailability(primary.contractor, cwd, hostOptions);
+    const missing = availability === "local" ? [] : missingContractorSkills(primary.contractor, cwd);
+    const partial =
+      availability === "missing" &&
+      missing.length > 0 &&
+      missing.length < contractorUnitSkills(primary.contractor).length;
     stages.push({
       type: "contractor",
       order: order++,
@@ -79,6 +85,8 @@ function buildWorkflow(
       installed: availability !== "missing",
       availability,
       requiredSkills: contractorRequiredSkills(primary.contractor),
+      ...(primary.contractor.entrySkill ? { entrySkill: primary.contractor.entrySkill } : {}),
+      ...(partial ? { missingSkills: missing } : {}),
     });
   }
 
@@ -118,6 +126,7 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
       lines.push(
         `${stage.order}. Contractor ${stage.contractorName} (${stage.contractorSource}) — ${stage.reason}`,
       );
+      const entry = stage.entrySkill ? ` Start with its ${stage.entrySkill} skill.` : "";
       const skillList = stage.requiredSkills.join(", ");
       if (stage.availability === "host") {
         lines.push(
@@ -125,7 +134,7 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
         );
       } else if (stage.installed) {
         lines.push(
-          `   Route to the contractor as one unit. Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
+          `   Route to the contractor as one unit.${entry} Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
         );
       } else if (!installable) {
         lines.push(
@@ -136,11 +145,15 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
         );
       } else {
         const installLine = `ezy install ${stage.contractorName} --source ${stage.contractorSource}`;
+        const why = stage.missingSkills?.length
+          ? `Its install is incomplete (missing: ${stage.missingSkills.join(", ")}). Run`
+          : "This contractor must be installed first. Run";
+        lines.push(`   ${why} \`${installLine}\` before using this workflow; it installs the contractor whole.`);
         lines.push(
-          `   If your host already provides its skills (${skillList}), invoke them through your host's skill tool and do not install. Otherwise this contractor must be installed first: run \`${installLine}\` before using this workflow.`,
+          `   If your host already provides its skills (${skillList}), invoke them through your host's skill tool and do not install.`,
         );
         lines.push(
-          `   After install, route to the contractor as one unit. Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
+          `   After install, route to the contractor as one unit.${entry} Load its skills under .agents/skills/ and follow its own process (e.g. brainstorming before implementation). Context: ${stage.task}`,
         );
       }
     } else if (stage.type === "skill") {
