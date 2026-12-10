@@ -52,6 +52,15 @@ if (existsSync(catalogSrc)) {
   cpSync(catalogSrc, catalogDst, { recursive: true });
 }
 
+// The /ezy skill for `ezy adapter install`. Only the product adapter ships; builder skills never do.
+const adapterSrc = resolve(repoRoot, "skills", "ezy");
+const adapterDst = resolve(distDir, "adapter", "ezy");
+if (!existsSync(resolve(adapterSrc, "SKILL.md"))) {
+  throw new Error(`Adapter not found: ${adapterSrc}/SKILL.md`);
+}
+rmSync(adapterDst, { recursive: true, force: true });
+cpSync(adapterSrc, adapterDst, { recursive: true });
+
 const source = readFileSync(entry, "utf8");
 const rewritten = source
   .replaceAll('"@make-it-ezy/core"', '"./core/index.js"')

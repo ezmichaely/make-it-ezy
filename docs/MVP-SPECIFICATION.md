@@ -203,6 +203,7 @@ Current:
 `ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--base <ref>] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
 
 - Loads acceptance criteria from `.ezy/brief.json` or `--brief`; `.ezy/brief.json` is optional validated intake.
+- Output: stdout is the JSON run record (also written to `.ezy/verification/<runId>.json`); stderr ends with a summary for people: `ezy verify: PASS|FAIL|UNCERTAIN`, one line per reason, and `Record: <path>`. Hook mode (`--hook`) prints only its own message.
 - `--run` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery. Script output goes to stderr; each script has a 15-minute timeout. A script that cannot start, times out or is killed is recorded as not run (`execution: unknown`, so `UNCERTAIN`), not as a failed test.
 - Default is safe: without `--run`, scripts are not run unless confirmed interactively; `--no-run` makes the skip explicit. `--yes` is still accepted but does **not** run scripts (it keeps its install/update meaning).
 - `--run` alone never gives `PASS` when required acceptance criteria lack verified evidence: package test/build output is supporting evidence only. Passing per-requirement `check` commands can prove criteria as `ezy-executed`; otherwise, pass an `--evidence` file with checks mapping to the criteria with `requirementIds` and `"origin": "person-checked"`.
@@ -236,6 +237,16 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - `trustTier` + `reviewState` come only from the bundled catalog; project `catalog/`, `--catalog`, and manifest self-claims cannot raise trust/review. Capability matching uses `id` (and `source` for install); a project/`--catalog` entry reusing a bundled `id` with a different `source` is treated as not in the bundled catalog. Not in bundled → `blocked`. Bundled `unreviewed` → `needs-approval` + `Not reviewed`. `rejected` → `blocked`. 
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
+
+## `ezy adapter`
+
+`ezy adapter install|status [--target claude|agents] [--yes]`
+
+- `install` copies the `/ezy` skill that ships with the CLI (`dist/adapter/ezy/SKILL.md`; `skills/ezy` when run from the repository) to `.claude/skills/ezy/` (default) or `.agents/skills/ezy/` (`--target agents`). Local only.
+- It lists the file it will write and asks first; non-interactive runs need `--yes` (exit 2 without it).
+- Same content → nothing changes. A different copy is backed up to `.ezy/backups/` before it is replaced. A target folder that is a symlink is never written through.
+- `status` prints `current`, `outdated`, `missing` or `linked` for both targets.
+- Only the product adapter ships in the package; builder skills never do.
 
 ## `ezy hooks` (opt-in)
 
