@@ -140,15 +140,16 @@ describe("capability provision plan (R20d)", () => {
     expect(builtin?.policy.disposition).toBe("allow");
   });
 
-  it("does not auto-install when catalog is missing; manual review required", () => {
+  it("blocks when capability is not in bundled catalog (trust/review from bundled only)", () => {
     const plan = buildCapabilityProvisionPlan({
       version: 1,
       required: [{ capabilityId: "skill:mystery", scope: "build", status: "selected", trustTier: "approved-community", source: "acme/repo" }],
       optional: [],
     });
     expect(plan.actions[0]?.actionKind).toBe("manual");
-    expect(plan.actions[0]?.policy.disposition).toBe("needs-approval");
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
     expect(plan.actions[0]?.command).toBeUndefined();
+    expect(plan.actions[0]?.policy.reasons.join(" ")).toContain("Not in the Make It Ezy catalog");
   });
 
   it("blocks missing-catalog unknown-trust refs", () => {

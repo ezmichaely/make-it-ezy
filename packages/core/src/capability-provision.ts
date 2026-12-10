@@ -1,6 +1,7 @@
 import type { CapabilityCatalogEntryV1 } from "./capability-catalog-types.js";
 import type { CapabilityManifestRef, CapabilityManifestV1 } from "./capability-manifest-types.js";
 import { evaluateCapabilityActionPolicy, type CapabilityActionKind, type CapabilityActionPolicy } from "./capability-policy.js";
+import { loadBundledCapabilityCatalog } from "./capability-catalog.js";
 import { validateInstallSkillName, validateInstallSource } from "./install.js";
 import { SKILLS_INSTALLER_PACKAGE } from "./skills-installer.js";
 
@@ -36,14 +37,43 @@ function byId(entries: CapabilityCatalogEntryV1[] | undefined): Map<string, Capa
   return map;
 }
 
-function planForRef(ref: CapabilityManifestRef, entry: CapabilityCatalogEntryV1 | undefined): ProvisionAction {
-  const trustTier = ref.trustTier ?? entry?.trustTier;
-  const source = ref.source ?? entry?.source;
-  const install = entry?.install;
+function planForRef(
+  ref: CapabilityManifestRef,
+  entry: CapabilityCatalogEntryV1 | undefined,
+  bundledEntry: CapabilityCatalogEntryV1 | undefined,
+): ProvisionAction {
+  // Trust/review come ONLY from bundled catalog (Step 3, rewritten 2026-12-10).
+  const source = ref.source ?? entry?.source ?? bundledEntry?.source;
+  const install = entry?.install ?? bundledEntry?.install;
 
   // Statuses that do not need provisioning action.
   if (ref.status === "available") {
-    const policy = evaluateCapabilityActionPolicy({ actionKind: "none", trustTier, status: ref.status, source });
+    if (!bundledEntry) {
+      const policy = evaluateCapabilityActionPolicy({
+        actionKind: "none",
+        trustTier: "unknown",
+        status: ref.status,
+        source,
+        reviewState: "unreviewed",
+        bundledMissing: true,
+      });
+      return {
+        capabilityId: ref.capabilityId,
+        scope: ref.scope,
+        status: ref.status,
+        actionKind: "none",
+        ...(source ? { source } : {}),
+        note: "Capability already available; no action.",
+        policy,
+      };
+    }
+    const policy = evaluateCapabilityActionPolicy({
+      actionKind: "none",
+      trustTier: bundledEntry.trustTier,
+      status: ref.status,
+      source,
+      reviewState: bundledEntry.reviewState,
+    });
     return {
       capabilityId: ref.capabilityId,
       scope: ref.scope,
@@ -55,7 +85,16 @@ function planForRef(ref: CapabilityManifestRef, entry: CapabilityCatalogEntryV1 
     };
   }
   if (ref.status === "blocked" || ref.status === "rejected") {
-    const policy = evaluateCapabilityActionPolicy({ actionKind: "none", trustTier, status: ref.status, source });
+    const trustTier = bundledEntry?.trustTier ?? "unknown";
+    const reviewState = bundledEntry?.reviewState;
+    const policy = evaluateCapabilityActionPolicy({
+      actionKind: "none",
+      trustTier,
+      status: ref.status,
+      source,
+      ...(reviewState ? { reviewState } : {}),
+      ...(bundledEntry ? {} : { bundledMissing: true }),
+    });
     return {
       capabilityId: ref.capabilityId,
       scope: ref.scope,
@@ -93,13 +132,16 @@ function planForRef(ref: CapabilityManifestRef, entry: CapabilityCatalogEntryV1 
       command = `npx ${commandArgs.join(" ")}`;
       note = "Plan only: install via pinned skills CLI after explicit human approval. Not executed.";
     } else {
+      const trustTier = bundledEntry?.trustTier ?? "unknown";
+      const reviewState = bundledEntry?.reviewState ?? "unreviewed";
       const policy = evaluateCapabilityActionPolicy({
         actionKind: "none",
         trustTier,
         status: ref.status,
         source,
-        reviewState: entry?.reviewState,
+        reviewState,
         hasInstallRef: Boolean(installRef),
+        ...(bundledEntry ? {} : { bundledMissing: true }),
       });
       return {
         capabilityId: ref.capabilityId,
@@ -118,17 +160,41 @@ function planForRef(ref: CapabilityManifestRef, entry: CapabilityCatalogEntryV1 
         },
       };
     }
-  } else if (!entry) {
+  } else if (!entry && !bundledEntry) {
     actionKind = "manual";
     note = "Capability not found in catalog; manual review required.";
   }
 
+  if (!bundledEntry) {
+    const policy = evaluateCapabilityActionPolicy({
+      actionKind,
+      trustTier: "unknown",
+      status: ref.status,
+      source,
+      reviewState: "unreviewed",
+      hasInstallRef: Boolean(installRef),
+      bundledMissing: true,
+    });
+    return {
+      capabilityId: ref.capabilityId,
+      scope: ref.scope,
+      status: ref.status,
+      actionKind,
+      ...(command ? { command } : {}),
+      ...(commandArgs ? { commandArgs } : {}),
+      ...(source ? { source } : {}),
+      ...(installRef ? { installRef } : {}),
+      note,
+      policy,
+    };
+  }
+
   const policy = evaluateCapabilityActionPolicy({
     actionKind,
-    trustTier,
+    trustTier: bundledEntry.trustTier,
     status: ref.status,
     source,
-    reviewState: entry?.reviewState,
+    reviewState: bundledEntry.reviewState,
     hasInstallRef: Boolean(installRef),
   });
 
@@ -154,8 +220,10 @@ export function buildCapabilityProvisionPlan(
   options: BuildProvisionPlanOptions = {},
 ): CapabilityProvisionPlan {
   const catalog = byId(options.catalogEntries);
+  const bundled = loadBundledCapabilityCatalog();
+  const bundledMap = byId(bundled?.entries);
   const refs = [...manifest.required, ...manifest.optional];
-  const actions = refs.map((ref) => planForRef(ref, catalog.get(ref.capabilityId)));
+  const actions = refs.map((ref) => planForRef(ref, catalog.get(ref.capabilityId), bundledMap.get(ref.capabilityId)));
   const blockedCount = actions.filter((a) => a.policy.disposition === "blocked").length;
   const approvalRequiredCount = actions.filter((a) => a.policy.disposition === "needs-approval").length;
   const allowedCount = actions.filter((a) => a.policy.disposition === "allow").length;
