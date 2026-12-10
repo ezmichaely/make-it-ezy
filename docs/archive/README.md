@@ -53,6 +53,8 @@ Deleted as history (completed work, superseded plans, evidence):
 | Removed | What it was |
 |---|---|
 | `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` | Owner runbook for steps 0–18 (golden gates, done-when checks, clarify-first, strict handoff, hooks, rules sync, issue fixes, Pilot 2 kit). Finished: steps 2–17 reached `main` with #195, follow-ups #196–#198; deleted so it cannot become a stale work order |
+| `docs/runbooks/BENCHMARK-PILOT-1-KIT.md` | Pilot 1 kit (setup, prompts, briefs, evidence templates, results table) for `make-it-ezy@0.1.8`. Pilot 1 is closed; its result is summarized in the pilot protocol and its raw records are on #73. `tokens.mjs` moved to `benchmarks/pilot-2/` |
+| `docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md` general and Pilot 1 sections (objective, metrics, fairness, sample size, Pilot 1 tasks and pre-registered reading) | Replaced by a short Pilot 1 result; Pilot 2 keeps its own rules. Recover from `a830b4e` |
 
 ## Earlier removals
 
