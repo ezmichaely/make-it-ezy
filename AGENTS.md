@@ -13,6 +13,7 @@ Before changing code, docs, tests, or configuration, read in this order:
 4. `docs/architecture/ARCHITECTURE.md`: how Ezy works and the Ezy/host-agent boundary.
 5. The relevant decision in `docs/decisions/`.
 6. The relevant implementation under `apps/`, `packages/`, or `skills/`, plus its callers and tests.
+7. Builder skills (§8): check that `.agents/skills/` is linked. If it is missing or empty, run only the link step (`node scripts/link-builder-skills.mjs`); if that reports no global store, tell the user `pnpm skills:install` is needed and do not run it yourself. Then use `builder-skill-router` to pick the minimum set for the task.
 
 `README.md` is the human summary. `VISION.md` is the long-term direction (owner-protected; see §3). `docs/archive/README.md` only indexes removed history.
 
@@ -26,6 +27,7 @@ CURRENT PHASE:       from docs/ROADMAP.md
 CURRENT BEHAVIOR:    what the code does today (read it)
 REQUESTED CHANGE:
 AUTHORITY:           which decision or instruction allows it
+BUILDER SKILLS:      picked by builder-skill-router, and what was skipped
 RELEVANT FILES / TESTS:
 DOCS TO SYNC:
 KNOWN GAPS / CONFLICTS:
