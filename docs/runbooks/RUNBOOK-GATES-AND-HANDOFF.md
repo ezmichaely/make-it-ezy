@@ -71,6 +71,7 @@ Merged on 2026-12-10. Its decision row A1 still says Proposed on `main`; Step 1 
    - `README.md` line with "Long-term direction": link `VISION.md`.
    - `docs/ROADMAP.md` "Beyond" line: link `VISION.md`.
    - Then `grep -rn FUTURE-ECOSYSTEM --include=*.md . | grep -v docs/archive | grep -v docs/audits` must return nothing. Record the deletion in `docs/archive/README.md` (AGENTS.md §7 style).
+   - **Nothing may be lost:** every `##` heading of `FUTURE-ECOSYSTEM.md` must appear as a `###` heading under "Long-term architecture" in `VISION.md`. Check it with a script before deleting the file and paste the result in the PR body. VISION.md's "Long-term architecture" part is FUTURE-ECOSYSTEM's text word for word (only heading levels and the one SECURITY-MODEL link path change).
 3. Append Appendix B verbatim to `docs/decisions/DECISION-VERIFY-AND-BRIEF.md`: sections A2 and A3 after section A1, section C1 after section C, sections E, F and G at the end. In the status table at the top:
    - change the A1 row to `| A1. Check origin | Accepted (Ez, 2026-12-10), shipped in #168 (slice 1); slice 2 is A3 |`;
    - add `| A2. Golden gates | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |`;
@@ -373,6 +374,150 @@ The order is directional; the owner can change it.
 ## Reference projects
 
 Studied for ideas, not dependencies: T3 Code and Paseo (agent control UI, sub-agent handoff), OmniRoute and FreeLLMAPI (provider routing and fallback), Linger (local personal agent, Home Node), ArtCraft launcher (signed, checksummed installs), Ponytail (skills that ship their own benchmark).
+
+## Long-term architecture
+
+Moved word for word from `docs/architecture/FUTURE-ECOSYSTEM.md` (deleted in runbook step 1) so no direction is lost. Where this part and the sections above differ, the sections above are newer and win; nothing here is current work unless the table above says Now or Next.
+
+### Destination
+
+Ezy grows from today's coding-focused decision, context, capability-discovery and handoff tool into a **composable AI control and orchestration platform**, eventually running as a self-hosted **Home Ezy Node**. The timeline is open-ended.
+
+The user describes an outcome in plain language. Ezy recovers context, identifies the domain and capabilities, discovers and evaluates reusable skills and tools, plans, routes work to suitable agents and models, verifies, and preserves project state for the next session.
+
+```text
+Outcome → context → intent + requirements → capability discovery → evaluation
+→ composition → plan → agent / model / provider selection → execution
+→ verification → project state update → next-session recovery
+```
+
+### Composition principle
+
+**Do not rebuild a capability merely because Ezy needs to use it.** Ask first: *can Ezy safely and usefully compose this existing capability?*
+
+For skills, context/ECC systems, RAG, MCP tools, evaluators, agent harnesses, providers and routers, prefer to discover → inspect (quality, interface, license, trust, compatibility, maintenance) → evaluate fit → integrate, wrap or reference → keep replaceable.
+
+Classify every candidate:
+
+| Verdict | Meaning |
+|---|---|
+| USE | Adopt as is; interface, license, trust and fit are good |
+| ADAPT | Modify or wrap the concept for Ezy |
+| WRAP | Keep the external implementation behind an Ezy boundary |
+| REPLACE | Use another implementation |
+| DEFER | Study now, integrate when execution needs it |
+| BUILD | Only when a real gap remains after the above — never the default |
+
+Integration candidates are not dependencies. A catalog entry is not a trusted runtime dependency.
+
+### Conceptual layers
+
+1. **Domains** — coding first, never coding-only: research, data, design, docs, finance, legal, property. A domain defines the work and its constraints, not which agent runs it. Expand only when the core can support it cleanly.
+2. **Skills and capabilities** — Ezy's own, trusted external sources, project-local, organization, community. Discover, evaluate, version, select, compose.
+3. **Context, evidence, retrieval** — Project Brain, repository evidence, documents, indexed knowledge, RAG, context engineering, session history. Replaceable integrations, not hard-coded assumptions. Project Brain separates current objective, phase, decisions, constraints, active and completed work, gaps, and history; it must never turn stale notes into current instructions.
+4. **Agents** — execution workers: Claude Code, Codex, Cursor, OpenCode, Qwen Code, local agents. Ezy coordinates them without coupling to one host.
+5. **Models and providers** — execution resources, not the product: cloud, local, self-hosted, fallback.
+6. **Tools and MCP** — MCP servers, APIs, GitHub, filesystem, databases, browsers, home services. Tool needs become part of task composition.
+7. **Orchestration** — goal → intent → context → capability selection → composition → plan → agent selection → provider routing → execution → verification → state update. Multiple agents, parallel work, reviewers, retries and fallback are future capabilities.
+
+### Integrations
+
+Rules for any integration:
+
+1. The core decision layer stays host-agnostic.
+2. Each integration has one defined responsibility and adapts to Ezy's contracts.
+3. A future integration is not approved work until it is on the roadmap.
+4. External skills and integrations are untrusted until evaluated ([SECURITY-MODEL](./docs/architecture/SECURITY-MODEL.md)).
+5. Prefer a few integrations proven end-to-end over broad compatibility. Do not build adapters for every host at once: stabilize the core, prove one or two hosts, extract the adapter boundary, then add hosts on demand.
+6. Claim compatibility only after testing against a real install.
+
+| Area | Targets |
+|---|---|
+| Host agents | Codex, Claude Code (high); Cursor, OpenCode, Qwen Code (medium) |
+| Project systems | Git and filesystem (current); GitHub (high); other Git hosts (later) |
+| Capability sources | local skill dirs, GitHub-hosted skills, compatible registries, project-local |
+| Verification | test runners, linters/typecheckers, builds, browser checks, CI status, host-agent summaries |
+
+Maturity path: candidate → accepted target → contract defined → adapter implemented → verified → maintained. Nothing is "supported" because a design or adapter type exists.
+
+Ezy sits **above** package managers: it decides what is needed; npm/pnpm, Git, MCP, runtime installers and OS tools install and run. Builder skills used to develop Ezy (Superpowers, Ponytail, Graphify) are never required by the product.
+
+### Reference studies
+
+Study references, not dependencies or clone targets. The question for each is: what is already solved, what should Ezy reuse, and where must Ezy be better or deliberately different?
+
+- **Linger** (`simplexai-labs/linger`) — local personal-agent reference for the Home Ezy Node side: local inference, hardware-aware model selection, runtime adapters (Claude Code, Codex, Pi), persistent wiki/memory, computer and browser use, background jobs, agent teams, model scheduling, BYOK, self-hosted mode. Ezy stays a **composition/control layer first**, with explicit Domain / Capability / Skill / Agent / Runtime / Provider / Execution boundaries, evidence-backed evaluation, trust gates, and current-vs-historical state semantics. Open study items: architecture and runtime boundaries, PolyStrata, memory (Hindsight), computer use (Cua), scheduling, adapters, licensing/NOTICE obligations, and which parts are reusable.
+- **T3-style control** — reference for the unified cockpit: multi-agent session control, task and workspace organization, agent state and results in one place.
+- **OmniRoute-style routing** — reference for the Ezy Router: provider abstraction, routing, fallback, cloud/local/hybrid, task fit and availability, provider details behind a replaceable boundary.
+
+### Unified UI and control plane
+
+One Make It Ezy UI as the user's AI cockpit, instead of hand-stitching separate agent apps:
+
+```text
+Make It Ezy UI (agents · tasks · workspace · context · skills · results)
+      ↓
+Ezy Control Plane (capability / agent orchestration)
+      ↓
+Ezy Router
+      ↓
+Cloud / Local / Hybrid providers
+      ↓
+Execution + verification
+```
+
+Agent control and provider routing are one control-plane vision, not separate applications.
+
+### Provider and model routing (FUTURE)
+
+The Router picks a provider/model per task and applies explicit fallback when one is unavailable, unsuitable or exhausted, weighing task fit, quality, availability, cost and latency. Quotas, subscription limits and billing state are not always observable; routing must degrade safely when metadata is missing.
+
+First local shape, kept from the earlier local-routing design:
+
+- A **thin, client-agnostic local router** with an OpenAI-compatible endpoint (for example `127.0.0.1:11435/v1`) in front of Ollama (`127.0.0.1:11434/v1`). Any compatible client — Claude Code, Codex, Cursor, Qwen Code, OpenCode, Hermes, OpenClaw — points at it.
+- It changes only the requested `model`; messages, system prompts, tools, tool calls, streaming, context and response shape pass through unchanged.
+- Two configurable roles, never hard-coded: a **primary** model (currently `qwen3.8:27b`) for code generation, analysis, debugging, refactoring, review, architecture and tool use; a **small** model for read-only work (read, explain, summarize, search, simple facts).
+- **Deterministic V1 policy:** clearly read-only → small; development or reasoning → primary; **anything that may change the repository → always primary**; ambiguous → primary. No classifier LLM in V1 (latency, resources, another failure point).
+- Configuration by environment, for example `PRIMARY_MODEL`, `SMALL_MODEL`, `OLLAMA_BASE_URL`, `ROUTER_PORT`.
+- It must stay a router, not another agent runtime.
+
+### Shared evidence and self-improvement
+
+Lifecycle contracts and local helpers exist in `packages/core/src/lifecycle*.ts` (`aggregateEvidence`, improvement proposals), but they are boundary contracts, not a CLI pipeline; only `evaluateOutcome` is used, by `ezy verify`. A shared-learning service needs an explicit product decision and a privacy and consent model first.
+
+- **Share evidence about outcomes, never private context.** Project Brain, files, repositories, conversations, preferences and local agent config stay local. Only structured, privacy-safe outcome signals (task class, capability, agent/model, verification method, result) may be aggregated.
+- **Policy:** observe → aggregate → evaluate → propose → validate → approve → deploy. Never observe → rewrite Ezy. Improvements (ranking, routing, heuristics, verification, model choice) are evidence-backed and reversible.
+- Sample size is not causality; compare like with like.
+- Local Ezy holds Project Brain, skill cache, trust registry, history and preferences. Shared learning holds only approved aggregates and must never become a gateway into another user's Home AI.
+- Skill security stays separate from performance learning. Reuse a trust result while the content hash is unchanged; rescan on change; static scans are the cheap baseline; a scanner update does not trigger an LLM rescan of everything.
+
+### Home Ezy Node
+
+A persistent, self-hosted node combining local AI (models, embeddings, RAG), cloud AI (providers, APIs, agents) and tools (MCP, home services, data) behind Make It Ezy, with persistent state, memory, projects, jobs and workflows. The user keeps control while still using cloud intelligence when it is the best option.
+
+### Evolution rule
+
+Grow under real pressure, not a speculative schedule:
+
+```text
+Useful coding workflow → better capability composition → agent control
+→ multi-agent execution → provider routing / fallback → persistent retrieval and memory
+→ cloud + local hybrid → Home Ezy Node → home AI ecosystem
+```
+
+The order is directional; an accepted decision can change it.
+
+### Must not / must protect
+
+**Must not:** rebuild mature capabilities without reason; make one host or one provider the permanent center; turn every idea into current infrastructure; build a marketplace before composition is useful; let research or history silently become requirements; sacrifice today's product to speculative architecture.
+
+**Must protect the ability to:** integrate external skills, context/ECC, RAG, MCP and tools; support multiple hosts, providers and domains; route between cloud and local; compose capabilities into workflows; run self-hosted.
+
+### Final principle
+
+Ezy does not need to build the AI ecosystem. It needs to make the ecosystem **discoverable, composable, controllable and useful as a whole**. Build what is missing, reuse what exists, connect them.
+
+**Build today's useful product. Preserve tomorrow's architecture. The current product is the first piece.**
 ~~~~
 
 ## Appendix B: decision text to append to `docs/decisions/DECISION-VERIFY-AND-BRIEF.md` (copy verbatim, without the outer fence)
