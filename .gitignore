@@ -16,6 +16,10 @@ graphify-out/*
 .claude/skills
 .claude/settings.local.json
 .ezy/*
+# Dogfooding (CONTRIBUTING.md): the owner's rules for building Ezy with Ezy are tracked; run records are not.
+!.ezy/always-on.json
+!.ezy/gates.json
+!.ezy/brief.json
 .qwen/*
 # Local skill-scan research workspace (not tracked; history in docs/archive/README.md),
 # except the final spreadsheet, which is kept in the repo.

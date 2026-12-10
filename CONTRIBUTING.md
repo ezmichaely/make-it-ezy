@@ -29,6 +29,23 @@ pnpm dev:ezy analyze
 4. Never invent repository URLs; mark unknowns `UNRESOLVED`.
 5. Add or update Vitest coverage when changing detection, install, handoff or CLI behavior.
 
+## Dogfooding: build Ezy with Ezy
+
+Owner decision (Ez, 2026-12-11): work on this repository goes through Ezy's own flow, so every task is also a test of Ezy.
+
+**Always on** (`.ezy/always-on.json`, set by Ez; decision H): `using-superpowers` (workflow owner), `karpathy-guidelines` (how to work: state assumptions, simplest code, surgical diff, verifiable goals) and `ponytail` (keep it small). They are pinned in `skills-lock.json`. Do not edit `.ezy/always-on.json` unless Ez asks.
+
+**Per task:**
+
+1. **Brief.** `ezy brief "<task>"`; the agent writes `.ezy/brief.json`. Every required requirement gets a `check`, usually `["pnpm", "check:ci"]` plus a focused test command.
+2. **Ez approves on `main`.** Ez reviews the brief, runs `ezy approve brief`, and commits `.ezy/brief.json` and `.ezy/gates.json` to `main`. An approval counts only from the base branch (decision A3), and agents never push to `main`, so this step is always Ez's.
+3. **Work.** Task branch from that `main`. `ezy next "<task>" --brief .ezy/brief.json --prompt-only`, then follow the prompt (the always-on skills are listed in it).
+4. **Verify with the released CLI**, not the code being changed: `npx --yes -p make-it-ezy@latest ezy verify "<task>" --brief .ezy/brief.json --run`. It must say PASS before the PR. The judge is never the build under test.
+5. **Receipt.** Count the session's tokens with `node benchmarks/pilot-2/tokens.mjs <session .jsonl>` and put the tokens and the verify decision in the PR body.
+6. **Protect it.** After merge, Ez may `ezy approve test <path> --command "<cmd>"` for behavior that must not break again, and commit `.ezy/gates.json` to `main`.
+
+These receipts are working notes, not Pilot 2 (which uses its own fixture app and protocol).
+
 ## Builder skills (development only)
 
 Builder skills help develop Ezy; the product never requires them. Vendored payloads are **not** committed: [`skills-lock.json`](./skills-lock.json) pins each one (source, path, hash). Repo-owned skills live in [`skills/`](./skills/) (`ezy` is the shipped product adapter; `ci-before-push` and `builder-skill-router` are dev aids).
