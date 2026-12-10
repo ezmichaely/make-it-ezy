@@ -79,6 +79,19 @@ A contractor is an external workflow that owns a whole task. Built-ins: **Superp
 
 This does **not** mean Superpowers is mandatory, that Ezy executes it, or that the contractor catalog is complete.
 
+## Selection paths
+
+Each path below has one job. They differ on purpose; do not merge them (audited for #155, 2026-12-11).
+
+| Path | Code | Decides | Used by |
+|---|---|---|---|
+| Shortlist | `recommend.ts` | Up to 3 strong matches for a free-text query, plus Optional and Not needed. A browse aid, not a plan. | `ezy recommend`, the `ezy install` picker |
+| Minimum set | `select.ts` via `plan.ts` | The fewest skills that cover every required requirement, with why-selected, excluded and uncovered reasons. | `ezy plan`, `ezy next` (the handoff) |
+| Contractor | `contractors.ts` | Which built-in workflow owns the task, by task type and trust. | `ezy plan`, `ezy next` |
+| Provisioning | `capability-provision.ts` | What a manifest ref may do; trust and review come only from the bundled catalog. | `ezy capability plan` |
+
+So the same query can show three skills in `ezy recommend` and one in `ezy plan`: the shortlist lists every strong match, the plan keeps only what a requirement needs. `selection-audit.test.ts` pins this. Only the minimum set reaches the agent.
+
 ## Capability model
 
 Do not collapse everything into "agent".
