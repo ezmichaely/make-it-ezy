@@ -5,6 +5,7 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 | Part | Status |
 |---|---|
 | A. Requirement evidence | Accepted, shipped (R7); strict evidence parsing since 2026-12-08 |
+| A1. Check origin | **Proposed** (owner answers on #163, 2026-12-09); slice 1 code must not merge until this row says Accepted |
 | B. Retry metadata | Accepted, shipped (R14) |
 | C. Clarification and build profile | Profile shipped in briefs (R13); the clarification step (`--clarify`, #88) is approved next work, not shipped |
 | D. Git as shared memory | Accepted direction |
@@ -36,6 +37,28 @@ For required criteria (`required: true` in the brief):
 - The verifier does not guess mappings. Old evidence with generic checks moves from PASS to UNCERTAIN; that is intended.
 - The evidence file is parsed strictly: unknown fields, a non-boolean `passed`, non-`string[]` `requirementIds` or a bad `execution` value exit 2. A test or build script that cannot start or times out is recorded as not run (UNCERTAIN), not as a failure.
 - Non-goals: no evidence graph or framework, no LLM judgment, no trust in bare `met: true`, no autonomous repair, no lifecycle takeover of the planner.
+
+## A1. Check origin (amends A)
+
+Agent-written evidence is a claim, not evidence (#158, #163). Every check carries an `origin`:
+
+| `origin` | Who sets it | Can satisfy a required criterion |
+|---|---|---|
+| `agent-claimed` (default when missing) | the agent, in an evidence file | No |
+| `model-graded` | a model grading the work | No |
+| `person-checked` | a person, in an evidence file | Yes, as a labelled **manual PASS** |
+| `ezy-executed` | Ezy only, never an evidence file | Yes |
+
+Changes to A's table, for required criteria:
+
+- A criterion is proven only by a passing mapped check that is `ezy-executed` or `person-checked`.
+- A criterion whose mapped passing checks are all `agent-claimed` or `model-graded` is `UNCERTAIN`, and the reason names it ("Claim-only evidence for: ...").
+- PASS where at least one required criterion rests on `person-checked` evidence is a **manual PASS**: `manual: true`, a "Manual PASS" reason, and `PASS (manual)` in `ezy compare`. It is never shown as the same result as an `ezy-executed` PASS.
+- FAIL rules are unchanged: a failing check of any origin still gives FAIL.
+- An evidence file that sets `ezy-executed`, or an unknown origin, exits 2.
+- Migration: old evidence files have no `origin`, so their checks are `agent-claimed` and a former PASS becomes UNCERTAIN. That is intended; add `"origin": "person-checked"` where a person really checked.
+
+Delivery: **slice 1** is the rules above. **Slice 2** (not shipped) adds an opt-in per-criterion `verify.command` that `ezy verify --run` executes itself to produce `ezy-executed` checks, plus a zero-test check (a check that ran no tests is FAIL). Until slice 2, no evidence path produces `ezy-executed`, so a PASS is always a manual PASS.
 
 ## B. Retry and resume
 

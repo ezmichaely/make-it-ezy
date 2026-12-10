@@ -112,6 +112,7 @@ Flags:
 
 Flow: ANALYZE → REQUIREMENTS → DISCOVER → SELECT → PLAN → NEXT (handoff)
 Skill execution is not in this slice; ezy verify records bounded outcome evidence.
+verify: evidence checks are agent-claimed unless "origin" says otherwise; only person-checked proves a criterion (manual PASS).
 `;
 
 function extractBriefPath(args: string[]): { path?: string; missing: boolean; rest: string[] } {
@@ -654,11 +655,20 @@ type VerificationTokenUsage = {
   costUsd?: number | null;
 };
 
+/** An evidence-file check. `ezy-executed` is set only by Ezy itself, so a file cannot claim it. */
+type EvidenceFileCheck = {
+  id: string;
+  passed: boolean;
+  requirementIds?: string[];
+  note?: string;
+  origin?: "agent-claimed" | "model-graded" | "person-checked";
+};
+
 type VerificationEvidenceInput = {
   execution?: "completed" | "failed" | "unknown";
   testsPassed?: boolean | null;
   buildPassed?: boolean | null;
-  checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
+  checks?: EvidenceFileCheck[];
   artifactProduced?: boolean;
   unmetRequirements?: string[];
   timeBudgetMs?: number | null;
@@ -667,7 +677,7 @@ type VerificationEvidenceInput = {
     execution?: "completed" | "failed" | "unknown";
     testsPassed?: boolean | null;
     buildPassed?: boolean | null;
-    checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
+    checks?: EvidenceFileCheck[];
     artifactProduced?: boolean;
     timeBudgetMs?: number | null;
     tokenUsage?: VerificationTokenUsage;
@@ -961,7 +971,8 @@ async function handleVerify(argv: string[]): Promise<number> {
   let execution = evidence.execution ?? verificationInput.execution ?? "completed";
   let testsPassed = evidence.testsPassed ?? verificationInput.testsPassed ?? null;
   let buildPassed = evidence.buildPassed ?? verificationInput.buildPassed ?? null;
-  const checks = evidence.checks ?? verificationInput.checks ?? [];
+  // Record every check's origin explicitly; a check without one is agent-claimed.
+  const checks = (evidence.checks ?? verificationInput.checks ?? []).map((c) => ({ ...c, origin: c.origin ?? ("agent-claimed" as const) }));
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
@@ -1082,6 +1093,7 @@ async function handleVerify(argv: string[]): Promise<number> {
     packageManager: packageManagerUsed,
     scriptRunRoot,
     ...result,
+    manual: result.manual === true,
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
     durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -1166,7 +1178,7 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string,
           errors.push(`${pathLabel}.checks[${i}]: must be object`);
           return;
         }
-        const allowedCheck = new Set(["id", "passed", "requirementIds", "note"]);
+        const allowedCheck = new Set(["id", "passed", "requirementIds", "note", "origin"]);
         for (const k of Object.keys(r)) if (!allowedCheck.has(k)) errors.push(`${pathLabel}.checks[${i}].${k}: unknown field`);
         if (typeof r.id !== "string" || !r.id.trim()) errors.push(`${pathLabel}.checks[${i}].id: must be non-empty string`);
         if (typeof r.passed !== "boolean") errors.push(`${pathLabel}.checks[${i}].passed: must be boolean`);
@@ -1174,6 +1186,13 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string,
           errors.push(`${pathLabel}.checks[${i}].requirementIds: must be string[]`);
         }
         if ("note" in r && typeof r.note !== "string") errors.push(`${pathLabel}.checks[${i}].note: must be string`);
+        if ("origin" in r) {
+          if (r.origin === "ezy-executed") {
+            errors.push(`${pathLabel}.checks[${i}].origin: ezy-executed is set only by Ezy and cannot come from an evidence file`);
+          } else if (!["agent-claimed", "model-graded", "person-checked"].includes(r.origin as string)) {
+            errors.push(`${pathLabel}.checks[${i}].origin: must be agent-claimed|model-graded|person-checked`);
+          }
+        }
       });
     }
   }
@@ -1352,6 +1371,7 @@ function handleCompare(argv: string[]): number {
     return {
       runId: typeof r.runId === "string" ? r.runId : null,
       decision: typeof r.decision === "string" ? r.decision : null,
+      manual: r.manual === true,
       durationMs: typeof r.durationMs === "number" ? r.durationMs : null,
       timeBudgetMs: typeof r.timeBudgetMs === "number" ? r.timeBudgetMs : null,
       totalTokens: typeof tokenUsage?.totalTokens === "number" ? tokenUsage.totalTokens : null,
@@ -1369,7 +1389,13 @@ function handleCompare(argv: string[]): number {
   const B = pick(b);
   const deltaMs = A.durationMs != null && B.durationMs != null ? B.durationMs - A.durationMs : null;
   const deltaTokens = A.totalTokens != null && B.totalTokens != null ? B.totalTokens - A.totalTokens : null;
-  const report = { a: A, b: B, delta: { durationMs: deltaMs, totalTokens: deltaTokens, decisionChanged: A.decision !== B.decision } };
+  // A manual PASS rests on person-checked evidence, so it is never shown as the same result as a PASS.
+  const decisionLabel = (r: typeof A) => (r.decision === "PASS" && r.manual ? "PASS (manual)" : r.decision);
+  const report = {
+    a: A,
+    b: B,
+    delta: { durationMs: deltaMs, totalTokens: deltaTokens, decisionChanged: decisionLabel(A) !== decisionLabel(B) },
+  };
 
   if (json) {
     process.stdout.write(JSON.stringify(report, null, 2) + "\n");
@@ -1380,7 +1406,7 @@ function handleCompare(argv: string[]): number {
   const short = (v: string | null) => (v ? v.slice(0, 12) : "null");
   const lines = [
     `Compare: ${fmt(A.runId)} vs ${fmt(B.runId)}`,
-    `Decision: ${fmt(A.decision)} -> ${fmt(B.decision)}${report.delta.decisionChanged ? " (changed)" : ""}`,
+    `Decision: ${fmt(decisionLabel(A))} -> ${fmt(decisionLabel(B))}${report.delta.decisionChanged ? " (changed)" : ""}`,
     `Duration: ${fmt(A.durationMs)}ms -> ${fmt(B.durationMs)}ms${deltaMs != null ? ` (delta ${deltaMs >= 0 ? "+" : ""}${deltaMs}ms)` : ""}`,
     `Time budget: ${fmt(A.timeBudgetMs)}ms -> ${fmt(B.timeBudgetMs)}ms | Tokens: ${fmt(A.totalTokens)} -> ${fmt(B.totalTokens)}${deltaTokens != null ? ` (delta ${deltaTokens >= 0 ? "+" : ""}${deltaTokens})` : ""}`,
     `Condition: ${fmt(A.condition)} -> ${fmt(B.condition)}`,

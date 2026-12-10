@@ -58,12 +58,20 @@ export type SkillSpec = {
   order: number | null;
 };
 
+/**
+ * Who produced a check. Only `ezy-executed` and `person-checked` can satisfy a required criterion;
+ * `person-checked` gives a labelled manual PASS. A check without `origin` is `agent-claimed`.
+ */
+export type CheckOrigin = "agent-claimed" | "model-graded" | "person-checked" | "ezy-executed";
+
 export type VerificationCheck = {
   id: string;
   passed: boolean;
   /** Acceptance criterion IDs this check covers. Unmapped checks are supporting evidence only. */
   requirementIds?: string[];
   note?: string;
+  /** Defaults to `agent-claimed`. */
+  origin?: CheckOrigin;
 };
 
 export type OutcomeVerification = {
@@ -87,6 +95,8 @@ export type OutcomeEvaluation = {
   unmetRequirements: string[];
   evidence: string[];
   nextAction: "deliver" | "iterate" | "replan" | "escalate";
+  /** True only for a PASS where at least one required criterion rests on `person-checked` evidence. */
+  manual?: boolean;
 };
 
 export type SharedEvidenceEvent = {

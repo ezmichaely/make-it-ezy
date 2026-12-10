@@ -13,7 +13,7 @@ describe("evaluateVerification", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"], origin: "ezy-executed" }],
         artifactProduced: false,
       },
     });
@@ -133,7 +133,7 @@ describe("evaluateVerification", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "c1", passed: true, requirementIds: ["req-1"] }],
+        checks: [{ id: "c1", passed: true, requirementIds: ["req-1"], origin: "ezy-executed" }],
       },
     });
     expect(partial.decision).toBe("UNCERTAIN");
@@ -146,11 +146,84 @@ describe("evaluateVerification", () => {
       verification: {
         execution: "completed",
         checks: [
-          { id: "c1", passed: true, requirementIds: ["req-1"] },
-          { id: "c2", passed: true, requirementIds: ["req-2"] },
+          { id: "c1", passed: true, requirementIds: ["req-1"], origin: "ezy-executed" },
+          { id: "c2", passed: true, requirementIds: ["req-2"], origin: "ezy-executed" },
         ],
       },
     });
     expect(full.decision).toBe("PASS");
+  });
+
+  describe("check origin (#163)", () => {
+    const twoReqs = [
+      { id: "req-1", label: "First", required: true },
+      { id: "req-2", label: "Second", required: true },
+    ];
+    const run = (checks: NonNullable<Parameters<typeof evaluateVerification>[0]["verification"]["checks"]>, reqs = requirements) =>
+      evaluateVerification({
+        originalIntent: "Add ezy verify",
+        requirements: reqs,
+        unmetRequirements: [],
+        verification: { execution: "completed", checks },
+      });
+
+    it("treats a mapped check without origin as agent-claimed: UNCERTAIN, naming the criterion", () => {
+      const result = run([{ id: "trust-me", passed: true, requirementIds: ["req-1"] }]);
+      expect(result.decision).toBe("UNCERTAIN");
+      expect(result.manual).toBeUndefined();
+      expect(result.reasons.join(" ")).toMatch(/Claim-only evidence for: Outcome is proven/);
+    });
+
+    it("never lets model-graded checks prove a criterion", () => {
+      const result = run([{ id: "graded", passed: true, requirementIds: ["req-1"], origin: "model-graded" }]);
+      expect(result.decision).toBe("UNCERTAIN");
+      expect(result.reasons.join(" ")).toMatch(/Claim-only evidence for: Outcome is proven/);
+    });
+
+    it("does not let one forged agent-claimed check cover every criterion", () => {
+      const result = run([{ id: "everything", passed: true, requirementIds: ["req-1", "req-2"], origin: "agent-claimed" }], twoReqs);
+      expect(result.decision).toBe("UNCERTAIN");
+      expect(result.reasons.join(" ")).toMatch(/Claim-only evidence for: First/);
+      expect(result.reasons.join(" ")).toMatch(/Claim-only evidence for: Second/);
+    });
+
+    it("with mixed origins, names only the criterion that rests on a claim", () => {
+      const result = run(
+        [
+          { id: "c1", passed: true, requirementIds: ["req-1"], origin: "ezy-executed" },
+          { id: "c2", passed: true, requirementIds: ["req-2"], origin: "agent-claimed" },
+        ],
+        twoReqs,
+      );
+      expect(result.decision).toBe("UNCERTAIN");
+      expect(result.reasons.join(" ")).toMatch(/Claim-only evidence for: Second/);
+      expect(result.reasons.join(" ")).not.toMatch(/Claim-only evidence for: First/);
+    });
+
+    it("gives a labelled manual PASS when a criterion rests on person-checked evidence", () => {
+      const result = run(
+        [
+          { id: "c1", passed: true, requirementIds: ["req-1"], origin: "ezy-executed" },
+          { id: "c2", passed: true, requirementIds: ["req-2"], origin: "person-checked" },
+        ],
+        twoReqs,
+      );
+      expect(result.decision).toBe("PASS");
+      expect(result.manual).toBe(true);
+      expect(result.reasons[0]).toMatch(/^Manual PASS/);
+      expect(result.reasons.join(" ")).toMatch(/Person-checked: Second/);
+      expect(result.reasons.join(" ")).not.toMatch(/Person-checked: First/);
+    });
+
+    it("gives a plain PASS when every criterion has an ezy-executed check", () => {
+      const result = run([{ id: "c1", passed: true, requirementIds: ["req-1"], origin: "ezy-executed" }]);
+      expect(result.decision).toBe("PASS");
+      expect(result.manual).toBeUndefined();
+    });
+
+    it("keeps FAIL as conservative as before, whatever the origin", () => {
+      expect(run([{ id: "c1", passed: false, requirementIds: ["req-1"], origin: "ezy-executed" }]).decision).toBe("FAIL");
+      expect(run([{ id: "c1", passed: false, requirementIds: ["req-1"] }]).decision).toBe("FAIL");
+    });
   });
 });
