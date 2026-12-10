@@ -84,15 +84,17 @@ ezy next "add a login page" --brief .ezy/brief.json --prompt-only
                                         # a strict prompt for your agent, or "Clarify first" if a decision is missing
 # ...your agent does the work...
 ezy verify "add a login page" --brief .ezy/brief.json --run
-                                        # prints a run record; its "decision" is PASS / FAIL / UNCERTAIN,
-                                        # from checks Ezy runs itself
+                                        # ends with: ezy verify: PASS / FAIL / UNCERTAIN, the reasons,
+                                        # and the record path; checks are ones Ezy runs itself
 ezy approve file <path>                 # or: ezy approve test <path> --command "<cmd>"
 git add .ezy && git commit -m "approve"  # from now on, a change that breaks it makes verify FAIL
 ```
 
 Optional: `ezy hooks install` (Claude Code and `git push` run `ezy verify` for you) and `ezy rules sync` (subagents get the same rules through `AGENTS.md`). Both ask first.
 
-**Using it from your agent (`/ezy`):** copy [`skills/ezy/`](./skills/ezy/) into your project's `.claude/skills/ezy/` (Claude Code) or `.agents/skills/ezy/`. The agent then runs the steps above when you type `/ezy <what you want>`.
+**Using it from your agent (`/ezy`):** run `ezy adapter install` in your project (it adds `.claude/skills/ezy/`; use `--target agents` for `.agents/skills/ezy/`). Then type `/ezy <what you want>` in your agent, and it runs the steps above.
+
+**Skills for every task:** list them in `.ezy/always-on.json`, e.g. `{"version": 1, "skills": ["using-superpowers", "karpathy-guidelines", "ponytail"]}`. `ezy next` then includes them in every handoff.
 
 Keep it current with `ezy update` (asks first; `--dry-run` to preview). `ezy version` prints the installed version. Every command and flag: [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md).
 
