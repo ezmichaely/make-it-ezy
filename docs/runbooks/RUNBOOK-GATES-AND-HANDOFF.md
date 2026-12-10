@@ -3,7 +3,7 @@
 **From:** Ez (owner). **To:** the agent running this session (Iceman).
 **Repo:** `ezmichaely/make-it-ezy`. **Prepared:** 2026-12-10, against `origin/main` at `2691177`.
 
-This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it is the **AUTHORITY** for every task below (approved in `docs/ROADMAP.md`, "Approved next work"). It lives at `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` on `main`; always read it from `origin/main`, never from a task branch. Step 18's PR deletes this file, so it can never become a stale work order. It does not replace `AGENTS.md`: follow `AGENTS.md` for everything this file does not say. If the two conflict, stop and report.
+This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it is the **AUTHORITY** for every task below (approved in `docs/ROADMAP.md`, "Approved next work"). It lives at `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`. **During the staging run, read it from `origin/staging`** (`git show origin/staging:docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`), fresh at the start of every step, never from memory or a task branch: fixes to this file land on `staging` first. Step 18's PR deletes this file, so it can never become a stale work order. It does not replace `AGENTS.md`: follow `AGENTS.md` for everything this file does not say. If the two conflict, stop and report.
 
 ---
 
@@ -61,7 +61,7 @@ This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it
 
 Each step starts from the latest `staging` and is merged into `staging` by you when green (see §1 rule 1). Nothing reaches `main` until Ez merges the final `staging` PR.
 
-**Hard gate:** steps 4 to 9 build new behavior. `AGENTS.md` forbids building them until their decision rows say **Accepted**. Before writing any code in those steps, open `docs/decisions/DECISION-VERIFY-AND-BRIEF.md` on `origin/main` and check the row for that step (4: A2, 5: A3, 6: C1, 7: E, 8: F, 9: G). If it is not Accepted, stop and report. Steps 2, 3 and 10 to 16 fix open issues and approved correctness fixes (`docs/ROADMAP.md`); they need no new decision.
+**Hard gate:** steps 4 to 9 build new behavior. `AGENTS.md` forbids building them until their decision rows say **Accepted**. Before writing any code in those steps, open `docs/decisions/DECISION-VERIFY-AND-BRIEF.md` on `origin/staging` and check the row for that step (4: A2, 5: A3, 6: C1, 7: E, 8: F, 9: G). If it is not Accepted, stop and report. Steps 2, 3 and 10 to 16 fix open issues and approved correctness fixes (`docs/ROADMAP.md`); they need no new decision.
 
 ---
 
@@ -117,9 +117,24 @@ Merged on 2026-12-10. Its decision row A1 still says Proposed on `main`; Step 1 
 
 **Known gaps (verified 2026-12-09):** `ezy capability plan` ignores `reviewState` except `rejected`, and an entry in a project's own catalog can label itself `verified-vendor` and be shown as "Verified vendor capability".
 
-**Build:** trust tier and review state come only from the catalog bundled with Make It Ezy (the same rule `ezy install` already uses). Entries from a project catalog are always treated as `trustTier: local`, `reviewState: unreviewed`, whatever they claim. On every path the issue lists (recommend, contractor routing, install plan, install, `--yes`): `rejected` is never routed or installable; `unreviewed` is labelled **Not reviewed** and needs `--allow-unreviewed` where install already requires it.
+**Rule that overrides everything else in this step: nothing may become less strict than it is today.** (Corrected 2026-12-10. An earlier version said project entries become `trustTier: local`; that would turn today's `blocked` for an unknown tier into `needs-approval`, which is weaker. Do not do that.)
 
-**Tests (minimum):** one test per path for `rejected`, `unreviewed` and a project entry claiming `verified-vendor`.
+**Build:**
+1. **Where trust comes from.** A capability's `trustTier` and `reviewState` come only from the catalog bundled with Make It Ezy (`loadBundledCapabilityCatalog()`, the rule `ezy install` already uses). These can no longer set or raise them:
+   - a manifest ref's own `trustTier` (`capability-provision.ts`, `planForRef`: today `ref.trustTier ?? entry?.trustTier`);
+   - a project's own catalog file (`loadDefaultCapabilityCatalog` finding one in the project);
+   - a catalog passed with `--catalog <path>`.
+   Those files may still list a capability, its source and install ref; they just cannot vouch for it.
+2. **Not in the bundled catalog** (by `id`, or by `source` for install): treat it as `trustTier: unknown`, `reviewState: unreviewed`, whatever it claims. Today's policy already makes every mutating action for an unknown tier `blocked` (`evaluateCapabilityActionPolicy`); keep that. Add the reason: `Not in the Make It Ezy catalog: trust and review come only from the bundled catalog.` Text output must never call such an entry "Verified vendor capability".
+3. **In the bundled catalog with `reviewState: unreviewed`:** never better than `needs-approval`, with a `Not reviewed` reason. `ezy install` keeps its existing `--allow-unreviewed` rule.
+4. **`rejected`** (status or review state): `blocked` on every path, as today.
+5. **Contractors:** built-in contractors and `isContractorTrustRoutable` stay as they are.
+6. Do not change the disposition of any case not named in 1–4.
+
+**Tests:**
+- **Every existing test that expects `blocked` must still expect `blocked`.** If one fails, the code is wrong, not the test.
+- A test may change only where a manifest ref, a project catalog or `--catalog` file gave an entry a better tier or review state than the bundled catalog does. List every changed test in the PR body with its old and new expectation and one line why.
+- New tests (minimum): manifest ref claiming `verified-vendor` for an id not in the bundled catalog → `blocked` with the new reason; project catalog entry claiming `verified-vendor` + `approved` → `blocked`, and the text output does not say "Verified vendor"; `--catalog` file with a self-approved entry → `blocked`; bundled entry with `reviewState: reviewed` → `needs-approval` as today; bundled entry `unreviewed` → `needs-approval` with `Not reviewed`; `rejected` → `blocked`.
 
 **Docs:** SECURITY-MODEL, MVP spec. **PR title:** `fix(security): enforce review state on every routing and install path`. Body: `Closes #152`.
 
@@ -300,7 +315,9 @@ Delete `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` and its ROADMAP row; record 
 | 15 | 7 |
 | 18 | the staging PR merged into `main` (Ez does this one later) |
 
-Stop the **whole** session only if `pnpm check:ci` is red on `origin/main` itself, or GitHub access fails.
+**A blocked step never stops the independent ones.** Steps 2, 3, 10, 11, 13, 14, 16 and 17 must each be attempted even if an earlier step is blocked. There is no rule that steps run only in table order.
+
+Stop the **whole** session only if `pnpm check:ci` is red on `origin/staging` itself, or GitHub access fails.
 
 **Report format** (AGENTS.md §6): WHAT CHANGED / WHY / FILES / TESTS RUN (with the real `pnpm check:ci` result) / DOCS UPDATED / KNOWN LIMITATIONS / NEXT ACTION. For a PR: number, URL, branch, commit, title, Before/Now.
 
