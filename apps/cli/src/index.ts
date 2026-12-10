@@ -783,6 +783,7 @@ function handleApprove(argv: string[]): number {
   const cwd = process.cwd();
   const projectRoot = findProjectRoot(cwd) ?? cwd;
   const gatesPath = join(projectRoot, ".ezy", "gates.json");
+  const approvedBy = gitText(projectRoot, ["config", "user.name"]) ?? "unknown";
 
   function readGatesFileSafe(): { gates: Gate[] } {
     if (!existsSync(gatesPath)) return { gates: [] };
@@ -849,7 +850,7 @@ function handleApprove(argv: string[]): number {
     if (process.exitCode === 2) return 2;
     const now = new Date().toISOString();
     const idx = gates.findIndex((g) => g.id === id);
-    const gate = { id, kind: "file" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy: "cli" };
+    const gate = { id, kind: "file" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy };
     if (idx >= 0) gates[idx] = gate;
     else gates.push(gate);
     return writeGatesFile(gates);
@@ -872,7 +873,7 @@ function handleApprove(argv: string[]): number {
     if (process.exitCode === 2) return 2;
     const now = new Date().toISOString();
     const idx = gates.findIndex((g) => g.id === id);
-    const gate = { id, kind: "brief" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy: "cli" };
+    const gate = { id, kind: "brief" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy };
     if (idx >= 0) gates[idx] = gate;
     else gates.push(gate);
     return writeGatesFile(gates);
@@ -907,7 +908,7 @@ function handleApprove(argv: string[]): number {
     if (process.exitCode === 2) return 2;
     const now = new Date().toISOString();
     const idx = gates.findIndex((g) => g.id === id);
-    const gate = { id, kind: "test" as const, path: relPath, command: cmdParts, approvedAt: now, approvedBy: "cli" };
+    const gate = { id, kind: "test" as const, path: relPath, command: cmdParts, approvedAt: now, approvedBy };
     if (idx >= 0) gates[idx] = gate;
     else gates.push(gate);
     return writeGatesFile(gates);

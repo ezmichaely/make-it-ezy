@@ -73,4 +73,22 @@ describe("readAnchoredGates", () => {
     const res = readAnchoredGates(dir, "main");
     expect(res.gatesFile).toBeNull();
   });
+
+  it("reads gates from merge-base even if branch removed them", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-anchor-"));
+    mkdirSync(join(dir, ".ezy"), { recursive: true });
+    execSync("git init -b main", { cwd: dir, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: dir, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: dir, stdio: "ignore" });
+    writeFileSync(join(dir, ".ezy", "gates.json"), JSON.stringify({ version: 1, gates: [{ id: "file:x.txt", kind: "file", path: "x.txt", sha256: "abc", approvedAt: "2024-01-01T00:00:00Z", approvedBy: "cli" }] }), "utf8");
+    writeFileSync(join(dir, "x.txt"), "hi", "utf8");
+    execSync("git add .", { cwd: dir, stdio: "ignore" });
+    execSync('git commit -m "init"', { cwd: dir, stdio: "ignore" });
+    execSync("git checkout -b feat", { cwd: dir, stdio: "ignore" });
+    execSync("git rm .ezy/gates.json", { cwd: dir, stdio: "ignore" });
+    execSync('git commit -m "remove gates"', { cwd: dir, stdio: "ignore" });
+    const res = readAnchoredGates(dir, "main");
+    expect(res.gatesFile).not.toBeNull();
+    expect(res.gatesFile?.gates.length).toBe(1);
+  });
 });
