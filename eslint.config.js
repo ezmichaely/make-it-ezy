@@ -12,6 +12,7 @@ export default tseslint.config(
       ".agents/**",
       ".pnpm-store/**",
       "docs/skill-scan/**",
+      "benchmarks/pilot-2/**",
     ],
   },
   eslint.configs.recommended,

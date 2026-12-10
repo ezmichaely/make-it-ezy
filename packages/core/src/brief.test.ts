@@ -60,6 +60,65 @@ describe("parseBrief", () => {
     expect(errorsOf(b)).toContain("requirements: at most 10");
   });
 
+  it("accepts valid check and missing check", () => {
+    const b = validBrief();
+    const r1 = parseBrief(b);
+    expect(r1.ok).toBe(true);
+    if (!r1.ok) return;
+    expect(r1.brief.requirements[0]?.check).toBeUndefined();
+
+    (b.requirements as Record<string, unknown>[])[0].check = {
+      command: ["pnpm", "vitest", "run", "tests/login.test.ts"],
+    };
+    const r2 = parseBrief(b);
+    expect(r2.ok).toBe(true);
+    if (!r2.ok) return;
+    expect(r2.brief.requirements[0]?.check?.command).toEqual(["pnpm", "vitest", "run", "tests/login.test.ts"]);
+    expect(r2.brief.requirements[0]?.check?.timeoutSec).toBe(300);
+  });
+
+  it("rejects invalid check shapes", () => {
+    const b1 = validBrief();
+    const req1 = (b1.requirements as Record<string, unknown>[])[0]!;
+    req1.check = "bad";
+    expect(errorsOf(b1)).toContain("requirements[0].check: must be an object");
+
+    const b2 = validBrief();
+    const req2 = (b2.requirements as Record<string, unknown>[])[0]!;
+    req2.check = { command: "not-array" };
+    expect(errorsOf(b2)).toContain("requirements[0].check.command: must be an array");
+
+    const b3 = validBrief();
+    const req3 = (b3.requirements as Record<string, unknown>[])[0]!;
+    req3.check = { command: [] };
+    expect(errorsOf(b3)).toContain("requirements[0].check.command: must have 1 to 20 items");
+
+    const b4 = validBrief();
+    const req4 = (b4.requirements as Record<string, unknown>[])[0]!;
+    req4.check = { command: Array.from({ length: 21 }, (_, i) => `cmd${i}`) };
+    expect(errorsOf(b4)).toContain("requirements[0].check.command: must have 1 to 20 items");
+
+    const b5 = validBrief();
+    const req5 = (b5.requirements as Record<string, unknown>[])[0]!;
+    req5.check = { command: ["ok", "x".repeat(201)] };
+    expect(errorsOf(b5).some((e) => e.includes("at most 200 characters"))).toBe(true);
+
+    const b6 = validBrief();
+    const req6 = (b6.requirements as Record<string, unknown>[])[0]!;
+    req6.check = { command: ["ok"], timeoutSec: 0 };
+    expect(errorsOf(b6)).toContain("requirements[0].check.timeoutSec: must be an integer between 1 and 1800");
+
+    const b7 = validBrief();
+    const req7 = (b7.requirements as Record<string, unknown>[])[0]!;
+    req7.check = { command: ["ok"], timeoutSec: 1801 };
+    expect(errorsOf(b7)).toContain("requirements[0].check.timeoutSec: must be an integer between 1 and 1800");
+
+    const b8 = validBrief();
+    const req8 = (b8.requirements as Record<string, unknown>[])[0]!;
+    req8.check = { command: ["ok"], timeoutSec: 1.5 };
+    expect(errorsOf(b8)).toContain("requirements[0].check.timeoutSec: must be an integer between 1 and 1800");
+  });
+
   it("rejects bad ids", () => {
     const b = validBrief();
     ((b.requirements as Record<string, unknown>[])[0]!).id = "Payments";
@@ -234,5 +293,29 @@ describe("formatBriefInstructions escaping", () => {
       localSkills: [],
     });
     expect(out).toContain('ezy next "say \\"hi\\" \\$HOME \\`x\\`" --brief .ezy/brief.json');
+  });
+});
+describe("formatBriefInstructions sharpen first (Step 6 / C1)", () => {
+  it("contains four sharpen-first rules, keep-original rule, credit, and blocking rule", () => {
+    const out = formatBriefInstructions("build me a website", {
+      projectRoot: null,
+      packageName: null,
+      language: null,
+      frameworks: [],
+      localSkills: [],
+    });
+    expect(out).toContain("Sharpen first");
+    expect(out).toContain("Keep every detail the person gave");
+    expect(out).toContain("Drop filler and repetition");
+    expect(out).toContain("Add nothing the person did not say or the repository does not show");
+    expect(out).toContain("Keep the person's own terms; do not rename things");
+    expect(out).toContain("original request is kept word for word");
+    expect(out).toContain("first 200 characters if longer");
+    expect(out).toContain("nidhinjs/prompt-master");
+    expect(out).toContain("49b3a72469b1e7287d66387004ccfcca90e5968a");
+    expect(out).toContain("source\": \"person");
+    expect(out).toContain("kind\": \"project");
+    expect(out).toContain("`blocking`");
+    expect(out).toContain("would change the product, the architecture, the capability choice, the plan or the acceptance criteria");
   });
 });
