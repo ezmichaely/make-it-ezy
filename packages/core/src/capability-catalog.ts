@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveCuratedCatalogDir } from "./load-curated-skills.js";
 import { STOPWORDS, tokenizeQuery } from "./score-skill.js";
+import { sanitizeText } from "./brief.js";
 import type {
   CapabilityCatalogEntryV1,
   CapabilityCatalogQuery,
@@ -25,14 +26,16 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 function asString(v: unknown, path: string): string {
-  if (typeof v !== "string" || !v.trim()) throw new Error(`Invalid catalog: ${path} must be a non-empty string`);
-  return v.trim();
+  if (typeof v !== "string") throw new Error(`Invalid catalog: ${path} must be a non-empty string`);
+  const s = sanitizeText(v);
+  if (!s) throw new Error(`Invalid catalog: ${path} must be a non-empty string`);
+  return s;
 }
 function asOptString(v: unknown, path: string): string | undefined {
   if (v === undefined) return undefined;
   if (typeof v !== "string") throw new Error(`Invalid catalog: ${path} must be a string`);
-  const t = v.trim();
-  return t ? t : undefined;
+  const s = sanitizeText(v);
+  return s ? s : undefined;
 }
 function asStringArray(v: unknown, path: string): string[] {
   if (!Array.isArray(v)) throw new Error(`Invalid catalog: ${path} must be an array`);
