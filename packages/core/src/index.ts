@@ -215,4 +215,6 @@ export type {
   SkillSpec,
 } from "./lifecycle-types.js";
 export { parseGates, readAnchoredGates, runGate, sha256File, runArgv, detectRanNoTests } from "./gates.js";
+export { ALWAYS_ON_FILE, readAlwaysOn, skillAvailability } from "./always-on.js";
+export type { AlwaysOn } from "./always-on.js";
 export type { Gate, GatesFile, GateKind, GateRunResult, RunArgvResult } from "./gates.js";
