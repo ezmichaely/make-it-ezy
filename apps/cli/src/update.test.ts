@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildEzyUpdatePlan, compareVersions, formatVersion } from "./update.js";
+import { buildEzyUpdatePlan, compareVersions, detectEzyUpdateMode, formatVersion } from "./update.js";
 
 describe("ezy update/version", () => {
   it("prints package@version format", () => {
@@ -99,5 +99,38 @@ describe("ezy update/version", () => {
 
     expect(plan.mode).toBe("global");
     expect(plan.updateAvailable).toBe(true);
+  });
+});
+
+describe("Step 10 recovery: detectEzyUpdateMode (injected realpath; no real installs)", () => {
+  const identityRealpath = (p: string) => p;
+
+  it("global from home", () => {
+    const home = mkdtempSync(join(tmpdir(), "ezy-update-home-"));
+    const cli = join(home, ".npm-global", "lib", "node_modules", "make-it-ezy", "dist", "index.js");
+    expect(detectEzyUpdateMode(home, cli, home, identityRealpath)).toBe("global");
+  });
+
+  it("global from inside the repo (global CLI, repo cwd/projectRoot)", () => {
+    const repo = mkdtempSync(join(tmpdir(), "ezy-update-repo-"));
+    writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "app", dependencies: { "make-it-ezy": "latest" } }));
+    const globalCli = join(tmpdir(), "global-node", "node_modules", "make-it-ezy", "dist", "index.js");
+    expect(detectEzyUpdateMode(repo, globalCli, repo, identityRealpath)).toBe("global");
+  });
+
+  it("local dependency (CLI inside project node_modules)", () => {
+    const repo = mkdtempSync(join(tmpdir(), "ezy-update-local-"));
+    writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "app", dependencies: { "make-it-ezy": "latest" } }));
+    const cli = join(repo, "node_modules", "make-it-ezy", "dist", "index.js");
+    expect(detectEzyUpdateMode(repo, cli, repo, identityRealpath)).toBe("local");
+  });
+
+  it("workspace build (CLI inside make-it-ezy workspace apps/cli)", () => {
+    const repo = mkdtempSync(join(tmpdir(), "ezy-update-ws-"));
+    writeFileSync(join(repo, "package.json"), JSON.stringify({ name: "make-it-ezy" }));
+    mkdirSync(join(repo, "apps", "cli", "dist"), { recursive: true });
+    mkdirSync(join(repo, "packages", "core"), { recursive: true });
+    const cli = join(repo, "apps", "cli", "dist", "index.js");
+    expect(detectEzyUpdateMode(repo, cli, repo, identityRealpath)).toBe("workspace");
   });
 });

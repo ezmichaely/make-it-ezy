@@ -159,7 +159,7 @@ Left out on purpose: the `brain.json` write notice (the code already prints "Cac
 
 - **Project:** a small fixture app under `benchmarks/pilot-2/app/` (TypeScript, no network, no database: an in-memory "shop" with products, a cart and checkout totals, with its own passing unit tests; totals use floating-point numbers on purpose, which is T4's bug). It is not Make It Ezy, so no arm reads Ezy's own docs or code.
 - **Each run copies `app/` to a fresh temp folder outside any repo** (`git init` there, one commit). The agent never sees `benchmarks/pilot-2/hidden/`.
-- **Hidden tests:** `benchmarks/pilot-2/hidden/T<n>.test.ts`, written before any run, each failing on the base app. Their commit is recorded here before run 1: `<hidden-test commit: filled in by step 17>`.
+- **Hidden tests:** `benchmarks/pilot-2/hidden/T<n>.test.ts`, written before any run, each failing on the base app. Their commit is recorded here before run 1: `6287fccb71a0a180295477b58e77b13be8190757`.
 - **Scorer:** `benchmarks/pilot-2/score.mjs <run-folder> <task>` copies the hidden tests in, runs them with the app's own test runner, and writes `score-T<n>.json`. Grading never uses `ezy verify` and never asks a model.
 - **Same for both arms:** host, model, effort, permission mode, and the pinned skill pool (Superpowers + Karpathy guidelines, same commits as the runbook's sources). Recorded per run.
 - **Model:** chosen by Ez before run 1 and written here: `<model>`.

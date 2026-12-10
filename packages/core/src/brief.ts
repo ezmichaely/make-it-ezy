@@ -217,6 +217,9 @@ function parseProfileDecision(v: unknown, path: string, errors: string[]): Profi
   if (!state) errors.push(`${path}.state: must be one of ${DECISION_STATES.join(", ")}`);
   const value = v.value === null || v.value === undefined ? null : readString(v.value, `${path}.value`, errors, true);
   const rationale = v.rationale === undefined ? undefined : readString(v.rationale, `${path}.rationale`, errors, true);
+  if (state === "delegated" && (rationale === undefined || rationale.trim().length === 0)) {
+    errors.push(`${path}.rationale: must not be empty when state is delegated`);
+  }
   const alternatives = v.alternatives === undefined
     ? undefined
     : readList(v.alternatives, `${path}.alternatives`, 0, errors).map((a, i) => readString(a, `${path}.alternatives[${String(i)}]`, errors));

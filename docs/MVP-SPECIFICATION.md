@@ -133,8 +133,21 @@ Shipped (minimal):
 - `.ezy/brief.json` may include optional `stages[]` (R13) with `id`, `title`, `objective`, `dependsOn[]`, `checkpoint`.
 - Requirements may include optional `check` `{ command: string[]; timeoutSec?: number }`; `command` is argv (1–20 non-empty strings, each ≤200 chars); `timeoutSec` is an integer 1–1800 (default 300).
 - `ezy plan` / `ezy next` surface profile/stages in report, prompt, and handoff output when present in the brief.
-- **Clarify first:** when `productProfile.openQuestions` has any `blocking: true`, `ezy plan` / `ezy next` print a `Clarify first` section listing blocking questions numbered, print no handoff, and exit 2 (not-ready-to-plan; distinct from invalid brief). A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or acceptance criteria. Non-blocking questions proceed. Answered questions leave `openQuestions`; person-specified answers → `specified`; "you choose" → `delegated` with rationale + alternatives. Brief instructions include Prompt Master sharpen-first rules + original-word-for-word preservation.
+- **Clarify first:** when `productProfile.openQuestions` has any `blocking: true`, `ezy plan` / `ezy next` print a `Clarify first` section listing blocking questions numbered, print no handoff, and exit 2 (not-ready-to-plan; distinct from invalid brief). A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or acceptance criteria. Non-blocking questions proceed. Answered questions leave `openQuestions`; person-specified answers → `specified`; "you choose" → `delegated` with rationale + alternatives. `delegated` decisions require non-empty `rationale` (field `productProfile.decisions[i].rationale`); invalid brief, exit 2. Brief instructions include Prompt Master sharpen-first rules + original-word-for-word preservation.
 - No mandatory questionnaire; no autonomous architecture choice; no autonomous multi-agent runtime.
+
+### Minimal evidence-file example (requirement proof)
+
+`evidence.json`:
+```json
+{
+  "execution": "completed",
+  "checks": [
+    { "id": "acceptance-req-1", "passed": true, "requirementIds": ["req-1"], "origin": "person-checked" }
+  ]
+}
+```
+Run: `ezy verify "Add ezy verify" --brief .ezy/brief.json --evidence evidence.json`. Replace `req-1` with the acceptance-criterion `id`. `origin: person-checked` means a person checked it; `agent-claimed` / `model-graded` cannot prove a criterion.
 
 ## Strict handoff (`ezy next --prompt-only`)
 
@@ -219,6 +232,7 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - reads a capability manifest (default `.ezy/capabilities.json`) and validates schema;
 - resolves catalog metadata when available: explicit `--catalog`, else the project's `catalog/capabilities.v1.json`, else the catalog bundled with make-it-ezy. A broken catalog prints a warning to stderr instead of being silently ignored;
 - returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
+- `trustTier` + `reviewState` come only from the bundled catalog; project `catalog/`, `--catalog`, and manifest self-claims cannot raise trust/review. Capability matching uses `id` (and `source` for install); a project/`--catalog` entry reusing a bundled `id` with a different `source` is treated as not in the bundled catalog. Not in bundled → `blocked`. Bundled `unreviewed` → `needs-approval` + `Not reviewed`. `rejected` → `blocked`. 
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
 
@@ -257,7 +271,7 @@ Minimal R20c+d planning surface (local, no auto-execution):
 
 `ezy verify export --out <file> [--dir <verification-dir>]`
 
-- Reads local verification run records from `.ezy/verification/*.json` (or `--dir`) and writes a deterministic JSON export file.
+- Reads local verification run records from `.ezy/verification/*.json` (or `--dir`) and writes a deterministic JSON export file. Stray `.json` files that are unreadable or not verification run records are skipped with a warning naming the file; valid records are still written; exits 0 even when no valid records remain (`recordCount: 0`); output includes `recordCount` + `records`.
 - Records are sorted by `startedAt`, then `runId`; export includes `schemaVersion: 1`, `kind: "ezy.verify.metrics-export"`, `sourceDir`, `recordCount`, and `records`.
 - Local-only; no network; no hosted telemetry.
 

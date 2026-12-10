@@ -98,8 +98,18 @@ export function evaluateCapabilityActionPolicy(input: CapabilityActionPolicyInpu
     };
   }
 
-  // No-op actions are safe to plan/report.
+  // No-op actions are safe to plan/report, unless review is required.
   if (input.actionKind === "none") {
+    if (input.reviewState === "unreviewed" && isKnownTrust(trustTier)) {
+      return {
+        actionKind: input.actionKind,
+        risk: "low",
+        disposition: "needs-approval",
+        requiresApproval: true,
+        autoRunAllowed: false,
+        reasons: [...reasons, "Not reviewed"],
+      };
+    }
     return {
       actionKind: input.actionKind,
       risk: "low",
@@ -109,6 +119,8 @@ export function evaluateCapabilityActionPolicy(input: CapabilityActionPolicyInpu
       reasons: ["No provisioning action required."],
     };
   }
+
+  if (input.reviewState === "unreviewed" && isKnownTrust(trustTier)) reasons.push("Not reviewed");
 
   // Unknown trust: default deny for any non-noop action.
   if (!isKnownTrust(trustTier)) {

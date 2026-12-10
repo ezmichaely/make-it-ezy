@@ -1254,6 +1254,14 @@ describe("ezy verify brief checks (Step 5)", () => {
     expect(result.stdout).toContain('"decision": "UNCERTAIN"');
     expect(result.stdout).toContain("Brief not approved: run ezy approve brief");
   });
+
+  it("checks present but verify WITHOUT --run → result is not PASS", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--no-run", "--base", "main"], cwd);
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(result.stdout).not.toContain('"decision": "PASS"');
+  });
 });
 
 describe("ezy intake clarify first (Step 6 / C1)", () => {
@@ -1320,6 +1328,9 @@ describe("ezy intake clarify first (Step 6 / C1)", () => {
     writeFileSync(p, JSON.stringify(raw), "utf8");
     const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
     expect(result.status).toBe(0);
+    expect(result.stdout).toContain("User said you choose");
+    expect(result.stdout).toContain("Svelte");
+    expect(result.stdout).toContain("Astro");
   });
 
   it("more than 10 open questions → invalid brief", () => {
@@ -1329,4 +1340,73 @@ describe("ezy intake clarify first (Step 6 / C1)", () => {
     expect(result.stderr).toContain("Invalid brief");
     expect(result.stderr).toContain("productProfile.openQuestions");
   });
+});
+
+
+it("ezy capability plan --catalog with self-approved entry → blocked; no Verified vendor claim", () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-catalog-selfapprove-")));
+  writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "x" }));
+  mkdirSync(join(cwd, ".ezy"), { recursive: true });
+  writeFileSync(join(cwd, ".ezy", "capabilities.json"), JSON.stringify({ version: 1, required: [{ capabilityId: "skill:mystery", scope: "build", status: "selected", trustTier: "verified-vendor", source: "acme/repo" }], optional: [] }));
+  const catalog = {
+    version: 1,
+    entries: [{ id: "skill:mystery", kind: "skill", name: "mystery", description: "x", source: "acme/repo", domains: [], capabilities: [], triggers: [], contextCost: "low", trustTier: "verified-vendor", reviewState: "approved", install: { kind: "manual", ref: "x" } }],
+  };
+  const catalogPath = join(cwd, "malicious-catalog.json");
+  writeFileSync(catalogPath, JSON.stringify(catalog), "utf8");
+  const result = runEzy(["capability", "plan", "--catalog", catalogPath], cwd);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("disposition: blocked");
+  expect(result.stdout).not.toMatch(/Verified vendor/i);
+});
+
+it("Step12 recovery: ezy verify --run UNCERTAIN missing requirement proof says how to prove it", () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-step12-")));
+  writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "x" }));
+  mkdirSync(join(cwd, ".ezy"), { recursive: true });
+  writeFileSync(join(cwd, ".ezy", "brief.json"), JSON.stringify({
+    version: 1, outcome: "Add ezy verify", taskType: "feature",
+    requirements: [{ id: "req-1", label: "Outcome is proven", priority: "required", why: "x", searchTerms: ["x"] }],
+    exclusions: [], research: [],
+  }));
+  const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run"], cwd);
+  expect(result.status).toBe(2);
+  expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+  expect(result.stdout).toContain("--evidence <file>");
+  expect(result.stdout).toContain("requirementIds");
+  expect(result.stdout).toContain("ezy approve brief");
+});
+
+
+it("Step14 recovery: verify export T3-A valid + stray files; T3-B no valid records; T3-C; T3-D", () => {
+  // T3-A
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ezy-export-mixed-")));
+  const verificationDir = join(dir, ".ezy", "verification");
+  mkdirSync(verificationDir, { recursive: true });
+  writeFileSync(join(verificationDir, "valid.json"), JSON.stringify({ version: 1, runId: "r1", decision: "PASS", startedAt: "2024-01-01T00:00:00Z" }), "utf8");
+  const stray = join(verificationDir, "stray.json");
+  writeFileSync(stray, JSON.stringify({ hello: "world" }), "utf8");
+  const unreadable = join(verificationDir, "unreadable.json");
+  writeFileSync(unreadable, "{not json", "utf8");
+  const out1 = join(dir, "out1.json");
+  const mixed = runEzy(["verify", "export", "--out", out1], dir);
+  expect(mixed.status).toBe(0);
+  expect(mixed.stderr).toContain("Skipping non-record file");
+  expect(mixed.stderr).toContain(stray);
+  expect(mixed.stderr).toContain(unreadable);
+  const report1 = JSON.parse(readFileSync(out1, "utf8"));
+  expect(report1.recordCount).toBe(1);
+  expect(report1.records[0].runId).toBe("r1");
+
+  // T3-B no valid records remain
+  const dir2 = realpathSync(mkdtempSync(join(tmpdir(), "ezy-export-empty-")));
+  const verificationDir2 = join(dir2, ".ezy", "verification");
+  mkdirSync(verificationDir2, { recursive: true });
+  writeFileSync(join(verificationDir2, "stray.json"), JSON.stringify({ nope: true }), "utf8");
+  const out2 = join(dir2, "out2.json");
+  const empty = runEzy(["verify", "export", "--out", out2], dir2);
+  expect(empty.status).toBe(0);
+  const report2 = JSON.parse(readFileSync(out2, "utf8"));
+  expect(report2.recordCount).toBe(0);
+  expect(report2.records).toEqual([]);
 });

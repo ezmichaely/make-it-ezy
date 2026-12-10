@@ -105,3 +105,11 @@ describe("formatPlan", () => {
     expect(text).toContain("Not needed\n- game changelog — unrelated\n- low relevance: 3 candidates filtered");
   });
 });
+
+
+it("T2-C: no other plan section changes when only notNeeded changes", () => {
+  const baseline = formatPlan(report({ notNeeded: [] }));
+  const withNotNeeded = formatPlan(report({ notNeeded: ["game changelog — unrelated", "other — no match"] }));
+  const stripNotNeeded = (text: string) => text.replace(/Not needed\n[\s\S]*?\nNext/, "Not needed\nNext");
+  expect(stripNotNeeded(withNotNeeded)).toBe(stripNotNeeded(baseline));
+});
