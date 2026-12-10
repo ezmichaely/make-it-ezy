@@ -5,6 +5,7 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 | Part | Status |
 |---|---|
 | A. Requirement evidence | Accepted, shipped (R7); strict evidence parsing since 2026-12-08 |
+| A1. Check provenance (#163) | **Proposed, not accepted.** The owner answered the open questions on 2026-12-09; the code must not merge until this part is accepted |
 | B. Retry metadata | Accepted, shipped (R14) |
 | C. Clarification and build profile | Profile shipped in briefs (R13); the clarification step (`--clarify`, #88) is approved next work, not shipped |
 | D. Git as shared memory | Accepted direction |
@@ -36,6 +37,27 @@ For required criteria (`required: true` in the brief):
 - The verifier does not guess mappings. Old evidence with generic checks moves from PASS to UNCERTAIN; that is intended.
 - The evidence file is parsed strictly: unknown fields, a non-boolean `passed`, non-`string[]` `requirementIds` or a bad `execution` value exit 2. A test or build script that cannot start or times out is recorded as not run (UNCERTAIN), not as a failure.
 - Non-goals: no evidence graph or framework, no LLM judgment, no trust in bare `met: true`, no autonomous repair, no lifecycle takeover of the planner.
+
+## A1. Check provenance (#163), proposed
+
+Amends A. Agent-written evidence is a claim, not proof (#158 consensus, row 3). Every check records who produced it:
+
+```ts
+type CheckOrigin = "agent-claimed" | "model-graded" | "person-checked" | "ezy-executed";
+// VerificationCheck gains: origin?: CheckOrigin  (missing = "agent-claimed")
+```
+
+| Strongest passing origin mapped to every required criterion | Result |
+|---|---|
+| `ezy-executed` | PASS |
+| `person-checked` for at least one criterion | PASS with `manual: true` and a "Manual PASS" reason (owner decision, 2026-12-09) |
+| `agent-claimed` or `model-graded` for any criterion | UNCERTAIN, naming each claim-only criterion and its origin |
+
+- Only Ezy sets `ezy-executed`, when it runs a check itself. An evidence file that claims it is rejected (exit 2). A file may set `agent-claimed`, `model-graded` or `person-checked`. Ezy cannot verify `person-checked`, which is why it gives a labelled manual PASS rather than a strict one.
+- `model-graded` is its own class (owner decision, 2026-12-09): Pilot 1 grading was done by a model, not a person.
+- FAIL rules do not change: a failing check of any origin still gives FAIL.
+- Migration: old evidence files without `origin` still parse. Their mapped checks count as `agent-claimed`, so a former PASS becomes UNCERTAIN. That is intended, as in A.
+- Slice 2 (not in this amendment's first PR): per-criterion `verify: { command, ... }` in the brief, run by `ezy verify --run` with approval, recorded as `ezy-executed`; a check that ran zero tests is FAIL. Until slice 2 ships, no CLI path produces `ezy-executed`, so CLI verdicts are at best a manual PASS.
 
 ## B. Retry and resume
 

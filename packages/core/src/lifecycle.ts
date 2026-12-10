@@ -1,4 +1,5 @@
 import type {
+  CheckOrigin,
   EvidenceAggregate,
   ImprovementProposal,
   IntentIntake,
@@ -180,11 +181,22 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
     passedChecks.length > 0 ||
     input.verification.artifactProduced === true;
 
-  const mappedPassingCheckIds = new Set<string>();
+  // Strongest origin of the passing checks mapped to each criterion (#163).
+  const rank: Record<CheckOrigin, number> = { "agent-claimed": 0, "model-graded": 0, "person-checked": 1, "ezy-executed": 2 };
+  const bestOrigin = new Map<string, CheckOrigin>();
   for (const check of passedChecks) {
-    for (const reqId of check.requirementIds ?? []) mappedPassingCheckIds.add(reqId);
+    const origin = check.origin ?? "agent-claimed";
+    for (const reqId of check.requirementIds ?? []) {
+      const prev = bestOrigin.get(reqId);
+      if (!prev || rank[origin] > rank[prev]) bestOrigin.set(reqId, origin);
+    }
   }
-  const missingRequirementEvidence = required.filter((r) => !mappedPassingCheckIds.has(r.id));
+  const missingRequirementEvidence = required.filter((r) => !bestOrigin.has(r.id));
+  const claimOnly = required.filter((r) => {
+    const origin = bestOrigin.get(r.id);
+    return origin !== undefined && rank[origin] === 0;
+  });
+  const manual = required.some((r) => bestOrigin.get(r.id) === "person-checked");
 
   if (required.length > 0 && missingRequirementEvidence.length > 0) {
     return {
@@ -199,7 +211,30 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
     };
   }
 
+  if (claimOnly.length > 0) {
+    return {
+      decision: "UNCERTAIN",
+      reasons: [
+        "One or more required acceptance criteria rest only on claims. A claim (agent-claimed or model-graded) is not proof; PASS needs an ezy-executed or person-checked check.",
+        ...claimOnly.map((r) => `Claim-only evidence: ${r.label} (${bestOrigin.get(r.id)}).`),
+      ],
+      unmetRequirements: [],
+      evidence,
+      nextAction: "escalate",
+    };
+  }
+
   if (input.verification.execution === "completed" && hasSupportingVerification) {
+    if (manual) {
+      return {
+        decision: "PASS",
+        reasons: ["Manual PASS: requirements are satisfied, but at least one rests on person-checked evidence that Ezy did not run."],
+        unmetRequirements: [],
+        evidence,
+        nextAction: "deliver",
+        manual: true,
+      };
+    }
     return {
       decision: "PASS",
       reasons: ["Requirements are satisfied and execution has supporting verification evidence."],

@@ -87,7 +87,8 @@ Commands:
   inspect     Inspect a skill (local files, provenance, risk; remote lookup unless --local-only)
   recommend   Shortlist Recommended / Optional / Not needed. Never installs.
   brief       Print instructions for the agent to research and write .ezy/brief.json
-  verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
+  verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record).
+              Evidence checks carry an origin: agent-claimed (default) never PASSes; person-checked gives a manual PASS
   verify export  Export local verification records to a deterministic JSON file (no network)
   compare     Compare two local verification run records (concise delta; no network)
   capability  Plan/inspect capability manifest actions (plan-only; no execution)
@@ -654,11 +655,21 @@ type VerificationTokenUsage = {
   costUsd?: number | null;
 };
 
+/** An evidence file may claim only these origins; `ezy-executed` is set by Ezy alone (#163). */
+const FILE_CHECK_ORIGINS = ["agent-claimed", "model-graded", "person-checked"] as const;
+type EvidenceCheckInput = {
+  id: string;
+  passed: boolean;
+  requirementIds?: string[];
+  note?: string;
+  origin?: (typeof FILE_CHECK_ORIGINS)[number];
+};
+
 type VerificationEvidenceInput = {
   execution?: "completed" | "failed" | "unknown";
   testsPassed?: boolean | null;
   buildPassed?: boolean | null;
-  checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
+  checks?: EvidenceCheckInput[];
   artifactProduced?: boolean;
   unmetRequirements?: string[];
   timeBudgetMs?: number | null;
@@ -667,7 +678,7 @@ type VerificationEvidenceInput = {
     execution?: "completed" | "failed" | "unknown";
     testsPassed?: boolean | null;
     buildPassed?: boolean | null;
-    checks?: { id: string; passed: boolean; requirementIds?: string[]; note?: string }[];
+    checks?: EvidenceCheckInput[];
     artifactProduced?: boolean;
     timeBudgetMs?: number | null;
     tokenUsage?: VerificationTokenUsage;
@@ -961,7 +972,7 @@ async function handleVerify(argv: string[]): Promise<number> {
   let execution = evidence.execution ?? verificationInput.execution ?? "completed";
   let testsPassed = evidence.testsPassed ?? verificationInput.testsPassed ?? null;
   let buildPassed = evidence.buildPassed ?? verificationInput.buildPassed ?? null;
-  const checks = evidence.checks ?? verificationInput.checks ?? [];
+  const checks = (evidence.checks ?? verificationInput.checks ?? []).map((c) => ({ ...c, origin: c.origin ?? "agent-claimed" }));
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
@@ -1166,7 +1177,7 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string,
           errors.push(`${pathLabel}.checks[${i}]: must be object`);
           return;
         }
-        const allowedCheck = new Set(["id", "passed", "requirementIds", "note"]);
+        const allowedCheck = new Set(["id", "passed", "requirementIds", "note", "origin"]);
         for (const k of Object.keys(r)) if (!allowedCheck.has(k)) errors.push(`${pathLabel}.checks[${i}].${k}: unknown field`);
         if (typeof r.id !== "string" || !r.id.trim()) errors.push(`${pathLabel}.checks[${i}].id: must be non-empty string`);
         if (typeof r.passed !== "boolean") errors.push(`${pathLabel}.checks[${i}].passed: must be boolean`);
@@ -1174,6 +1185,13 @@ function validateVerifyEvidence(raw: Record<string, unknown>, pathLabel: string,
           errors.push(`${pathLabel}.checks[${i}].requirementIds: must be string[]`);
         }
         if ("note" in r && typeof r.note !== "string") errors.push(`${pathLabel}.checks[${i}].note: must be string`);
+        if ("origin" in r) {
+          if (r.origin === "ezy-executed") {
+            errors.push(`${pathLabel}.checks[${i}].origin: only Ezy sets ezy-executed, when it runs a check itself; an evidence file cannot claim it`);
+          } else if (!(FILE_CHECK_ORIGINS as readonly unknown[]).includes(r.origin)) {
+            errors.push(`${pathLabel}.checks[${i}].origin: must be ${FILE_CHECK_ORIGINS.join("|")}`);
+          }
+        }
       });
     }
   }
@@ -1351,7 +1369,8 @@ function handleCompare(argv: string[]): number {
     const checks = Array.isArray(checksRaw) ? checksRaw : [];
     return {
       runId: typeof r.runId === "string" ? r.runId : null,
-      decision: typeof r.decision === "string" ? r.decision : null,
+      // A manual PASS (#163) must never read the same as a strict one.
+      decision: typeof r.decision === "string" ? (r.decision === "PASS" && r.manual === true ? "PASS (manual)" : r.decision) : null,
       durationMs: typeof r.durationMs === "number" ? r.durationMs : null,
       timeBudgetMs: typeof r.timeBudgetMs === "number" ? r.timeBudgetMs : null,
       totalTokens: typeof tokenUsage?.totalTokens === "number" ? tokenUsage.totalTokens : null,
