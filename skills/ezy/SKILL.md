@@ -57,9 +57,9 @@ After answers: answered questions leave `openQuestions`; person-given decisions 
    - For a **contractor** stage (e.g. Superpowers), follow that skill set’s **own** process — do not replace it with ad-hoc steps. If the stage says it is **provided by your host agent**, invoke its listed skills through your host's skill tool (do not install); otherwise load them from `.agents/skills/`. Do not skip a contractor stage silently: if you do not use it, say which stage and why.  
    - For each **skill** stage, read `SKILL.md` under `.agents/skills/<name>/` and follow it.  
    - For **custom** stages, perform the described work directly (temporary instructions — not new catalog skills).  
-   - Implement the outcome in this project; prefer verified/low-risk behavior; do not invent skill names
-8. **Anti-stop:** After steps 2–6, continue into step 7 in the same effort. Never report “CLI only printed a handoff” as done.
-9. **Project brain (optional, after step 7 or when re-entering the repo):** Run `ezy brain`. If there is no file or machine data is stale, run `ezy plan` or `ezy brain refresh` first. After meaningful work, `ezy brain enrich` → edit only the `agent` block in `.ezy/brain.json` (decisions, conventions, rejected skills; cite `source`; no secrets). Use **Graphify** only if installed under `.agents/skills/graphify` and the task is cross-package; skip for small local edits. Brain does **not** replace `brief.json` for planning.
+   - Implement the outcome in this project; prefer verified/low-risk; if a listed skill does not fit, stop and tell the person why. Do not continue with your own choice; do not invent skills.
+8. **Final verify + anti-stop:** After execution, run `ezy verify --run`, fix on FAIL, and never report done before PASS. Continue; never report “CLI only printed a handoff.”
+9. **Project brain (optional):** after verify or re-entry run `ezy brain`; refresh/enrich only `agent` in `.ezy/brain.json`; no secrets. Graphify only if installed + cross-package. Brain does **not** replace `brief.json`.
 
 ## Empty / new folders
 

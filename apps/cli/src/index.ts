@@ -1884,7 +1884,7 @@ async function main(argv: string[]): Promise<number> {
       process.stdout.write(lines.join("\n") + "\n");
       return 2;
     }
-    const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}) };
+    const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}), briefPath: briefPath ?? ".ezy/brief.json" };
     noteOnline(opts.localOnly);
     if (command === "plan") {
       const report = await planOutcome(outcome, opts);
