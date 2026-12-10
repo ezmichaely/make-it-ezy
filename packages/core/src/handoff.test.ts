@@ -869,4 +869,97 @@ describe("strict handoff (Step 7 / decision E)", () => {
     expect(report.prompt).toContain("DO NOT CHANGE");
     expect(report.prompt).toContain("- file: keep.txt");
   });
+
+  it("an unreadable gates.json is shown in DO NOT CHANGE, never dropped", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-bad-gates-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    mkdirSync(join(root, ".ezy"), { recursive: true });
+    execSync("git init -b main", { cwd: root, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: root, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: root, stdio: "ignore" });
+    writeFileSync(join(root, ".ezy", "gates.json"), JSON.stringify({ version: 1, gates: [{ id: "file:a", kind: "file", path: "a" }] }), "utf8");
+    execSync("git add .", { cwd: root, stdio: "ignore" });
+    execSync("git commit -m init", { cwd: root, stdio: "ignore" });
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [] }, { cwd: root });
+    expect(report.prompt).toContain("DO NOT CHANGE");
+    expect(report.prompt).toContain("could not be read");
+    expect(report.prompt).toContain("Stop and tell the person before changing any file.");
+  });
+
+  it("no gates.json at all → no DO NOT CHANGE section and no warning", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-no-gates-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    execSync("git init -b main", { cwd: root, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: root, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: root, stdio: "ignore" });
+    execSync("git add .", { cwd: root, stdio: "ignore" });
+    execSync("git commit -m init", { cwd: root, stdio: "ignore" });
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [] }, { cwd: root });
+    expect(report.prompt).not.toContain("DO NOT CHANGE\n");
+    expect(report.prompt).not.toContain("could not be read");
+  });
+});
+
+describe("workflow stage contract (decision E: input, output, gate)", () => {
+  const checked = { id: "login", label: "Login page", priority: "required" as const, why: "", searchTerms: [], check: { command: ["npm", "test"] } };
+  const manual = { id: "style", label: "Styled form", priority: "required" as const, why: "", searchTerms: [] };
+  const skillHit = { name: "auth", source: "x/auth", sourceKind: "local" as const, id: "auth", description: "", url: null, score: 1, installs: null, installedLocally: true, path: null };
+
+  function root(): string {
+    const r = mkdtempSync(join(tmpdir(), "ezy-stage-"));
+    writeFileSync(join(r, "package.json"), JSON.stringify({ name: "x" }));
+    return r;
+  }
+
+  it("each stage names input, output and a gate from its own DONE WHEN items", () => {
+    const report = composeHandoffFromItems(
+      "x",
+      {
+        recommended: [{ hit: skillHit, reason: "r" }],
+        optional: [],
+        requirements: [checked, manual],
+        coversByName: new Map([["auth", ["login"]]]),
+        uncovered: [{ id: "style", label: "Styled form", rationale: "make it look right", priority: "required" }],
+      },
+      { cwd: root() },
+    );
+    const wf = report.prompt.slice(report.prompt.indexOf("WORKFLOW"), report.prompt.indexOf("\nRULES"));
+    expect(wf).toContain("1. Skill auth");
+    expect(wf).toContain("   Input: TASK, SETTLED, DONE WHEN and DO NOT CHANGE above");
+    expect(wf).toContain("   Output: Login page");
+    expect(wf).toContain("   Gate: the DONE WHEN checks for Login page pass (run them); then stage 2");
+    expect(wf).toContain("2. Uncovered — Styled form");
+    expect(wf).toContain("   Input: the result of stage 1");
+    expect(wf).toContain("   Output: Styled form");
+    expect(wf).toContain("   Gate: Styled form shown to the person (no check: manual); then FINISH");
+  });
+
+  it("a contractor followed by other stages owns the plan; the later stages own the checks", () => {
+    const report = composeHandoffFromItems(
+      "x",
+      {
+        recommended: [],
+        optional: [],
+        requirements: [checked],
+        contractors: [{ contractor: SUPERPOWERS_CONTRACTOR, reason: "feature" }],
+        uncovered: [{ id: "login", label: "Login page", rationale: "build it", priority: "required" }],
+      },
+      { cwd: root(), hostSkills: [], homeDir: root() },
+    );
+    expect(report.prompt).toContain("   Output: a plan from its own process that covers every DONE WHEN item");
+    expect(report.prompt).toContain("   Gate: the plan names every DONE WHEN item; then stage 2");
+    expect(report.prompt).toContain("   Gate: the DONE WHEN checks for Login page pass (run them); then FINISH");
+  });
+
+  it("a contractor that is the only stage must pass every DONE WHEN item", () => {
+    const report = composeHandoffFromItems(
+      "x",
+      { recommended: [], optional: [], requirements: [checked, manual], contractors: [{ contractor: SUPERPOWERS_CONTRACTOR, reason: "feature" }] },
+      { cwd: root(), hostSkills: [], homeDir: root() },
+    );
+    expect(report.prompt).toContain("   Output: its own plan and the work for the whole TASK");
+    expect(report.prompt).toContain(
+      "   Gate: the DONE WHEN checks for Login page pass (run them) and Styled form shown to the person (no check: manual); then FINISH",
+    );
+  });
 });

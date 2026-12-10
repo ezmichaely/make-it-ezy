@@ -105,6 +105,7 @@ function buildWorkflow(
       skillName: s.name,
       skillSource: s.source,
       installed: s.installed,
+      covers: s.covers,
     });
   }
 
@@ -115,17 +116,75 @@ function buildWorkflow(
       task: u.label,
       reason: u.rationale,
       instructions: `No catalog skill covers "${u.label}". Perform this work directly: ${u.rationale}`,
+      covers: [u.id],
     });
   }
 
   return stages;
 }
 
-function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): void {
+type PromptGate = { id?: string; kind: string; path: string };
+
+/** Anchored gates for DO NOT CHANGE. An unreadable gates file is shown, never dropped silently. */
+function readPromptGates(projectRoot: string): PromptGate[] | { unreadable: string } {
+  try {
+    const anchored = readAnchoredGates(projectRoot);
+    if (anchored.gatesFile) return anchored.gatesFile.gates;
+    if (anchored.note?.startsWith("Could not read anchored gates")) return { unreadable: anchored.note };
+    return [];
+  } catch (e) {
+    return { unreadable: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+type PromptRequirement = import("./brief-types.js").BriefRequirement;
+
+/** Decision E: each stage names its input, its output and the gate to move on. Derived only from the plan and brief. */
+function stageContract(
+  stage: WorkflowStage,
+  index: number,
+  total: number,
+  requirements: PromptRequirement[],
+): string[] {
+  const required = requirements.filter((r) => r.priority === "required");
+  const next = index === total - 1 ? "then FINISH" : `then stage ${String(index + 2)}`;
+  const input = index === 0 ? "TASK, SETTLED, DONE WHEN and DO NOT CHANGE above" : `the result of stage ${String(index)}`;
+  // A contractor followed by other stages plans the work; the later stages deliver it inside its process.
+  if (stage.type === "contractor" && total > 1) {
+    return [
+      `   Input: ${input}`,
+      "   Output: a plan from its own process that covers every DONE WHEN item",
+      `   Gate: the plan names every DONE WHEN item; ${next}`,
+    ];
+  }
+  const byId = new Map(requirements.map((r) => [r.id, r]));
+  const owned =
+    stage.type === "contractor"
+      ? required
+      : stage.covers.map((id) => byId.get(id)).filter((r): r is PromptRequirement => r !== undefined);
+
+  const output =
+    stage.type === "contractor"
+      ? "its own plan and the work for the whole TASK"
+      : owned.length > 0
+        ? owned.map((r) => r.label).join("; ")
+        : stage.task;
+
+  const checked = owned.filter((r) => r.check?.command.length);
+  const manual = owned.filter((r) => !r.check?.command.length);
+  const parts: string[] = [];
+  if (checked.length) parts.push(`the DONE WHEN checks for ${checked.map((r) => r.label).join("; ")} pass (run them)`);
+  if (manual.length) parts.push(`${manual.map((r) => r.label).join("; ")} shown to the person (no check: manual)`);
+  if (!parts.length) parts.push("the output above exists");
+
+  return [`   Input: ${input}`, `   Output: ${output}`, `   Gate: ${parts.join(" and ")}; ${next}`];
+}
+
+function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[], requirements: PromptRequirement[] = []): void {
   if (!workflow.length) return;
 
   lines.push("", "WORKFLOW");
-  for (const stage of workflow) {
+  for (const [index, stage] of workflow.entries()) {
     if (stage.type === "contractor") {
       const installable = isInstallableSource(stage.contractorSource);
       lines.push(
@@ -169,6 +228,7 @@ function appendWorkflowToPrompt(lines: string[], workflow: WorkflowStage[]): voi
     } else {
       lines.push(`${stage.order}. Uncovered — ${stage.task}: ${stage.instructions}`);
     }
+    lines.push(...stageContract(stage, index, workflow.length, requirements));
   }
   lines.push(
     "",
@@ -269,7 +329,7 @@ function buildPrompt(
   _stages?: import("./brief-types.js").TaskStage[],
   requirements: import("./brief-types.js").BriefRequirement[] = [],
   briefPath = ".ezy/brief.json",
-  doNotChange: { id?: string; kind: string; path: string }[] = [],
+  doNotChange: PromptGate[] | { unreadable: string } = [],
 ): string {
   const lines: string[] = [];
 
@@ -281,7 +341,12 @@ function buildPrompt(
   const doneWhen = renderDoneWhen(requirements);
   pushSection(lines, "DONE WHEN", doneWhen);
 
-  const doNotChangeLines = doNotChange.map((g) => `- ${g.kind}: ${g.path}`);
+  const doNotChangeLines = Array.isArray(doNotChange)
+    ? doNotChange.map((g) => `- ${g.kind}: ${g.path}`)
+    : [
+        "- (.ezy/gates.json on the base branch could not be read, so the approved list is unknown.)",
+        "- Stop and tell the person before changing any file. Do not edit .ezy/gates.json yourself.",
+      ];
   pushSection(lines, "DO NOT CHANGE", doNotChangeLines);
 
   const skillsSection = renderSkills(skills, workflow);
@@ -289,7 +354,7 @@ function buildPrompt(
 
   if (workflow.length) {
     // appendWorkflowToPrompt emits leading blank + WORKFLOW; avoid double blank only.
-    appendWorkflowToPrompt(lines, workflow);
+    appendWorkflowToPrompt(lines, workflow, requirements);
   }
 
   const context = renderContext(projectSummary, research, productProfile);
@@ -445,13 +510,7 @@ export function composeHandoffFromItems(
       items.stages,
       items.requirements ?? [],
       items.briefPath ?? ".ezy/brief.json",
-      (() => {
-        try {
-          return readAnchoredGates(projectRoot).gatesFile?.gates ?? [];
-        } catch {
-          return [];
-        }
-      })(),
+      readPromptGates(projectRoot),
     ),
     notes: [...new Set([...BASE_NOTES, ...(items.notes ?? [])])],
     basis: items.basis ?? "heuristic",

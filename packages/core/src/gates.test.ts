@@ -85,6 +85,8 @@ describe("readAnchoredGates", () => {
     execSync('git commit -m "init"', { cwd: dir, stdio: "ignore" });
     const res = readAnchoredGates(dir, "main");
     expect(res.gatesFile).toBeNull();
+    // A missing file is not a read error.
+    expect(res.note).toBe("No .ezy/gates.json at base.");
   });
 
   it("reads gates from merge-base even if branch removed them", () => {
