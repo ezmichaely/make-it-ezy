@@ -136,6 +136,15 @@ Shipped (minimal):
 - **Clarify first:** when `productProfile.openQuestions` has any `blocking: true`, `ezy plan` / `ezy next` print a `Clarify first` section listing blocking questions numbered, print no handoff, and exit 2 (not-ready-to-plan; distinct from invalid brief). A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or acceptance criteria. Non-blocking questions proceed. Answered questions leave `openQuestions`; person-specified answers → `specified`; "you choose" → `delegated` with rationale + alternatives. Brief instructions include Prompt Master sharpen-first rules + original-word-for-word preservation.
 - No mandatory questionnaire; no autonomous architecture choice; no autonomous multi-agent runtime.
 
+## Strict handoff (`ezy next --prompt-only`)
+
+`ezy next "<outcome>" [--brief <path>] [--local-only] --prompt-only`
+
+- Prompt order (omit empty sections except RULES + FINISH): `TASK`, `SETTLED`, `DONE WHEN`, `DO NOT CHANGE`, `SKILLS`, `WORKFLOW`, `CONTEXT`, `RULES`, `FINISH`.
+- `SETTLED`: `productProfile.decisions` `specified`/`delegated`, values, `do not ask again` (+ rationale/alternatives for delegated); `DONE WHEN`: each required requirement + `check.command`, else `(no check: manual)`; `DO NOT CHANGE`: anchored gates (kind + path) from `readAnchoredGates`; `SKILLS`: workflow owner first + recommended, no Optional; `WORKFLOW`: stages in order; `CONTEXT`: project + research.
+- RULES (exactly 6): 1) Use exactly listed skills at listed stages; no others. 2) No swap/skip/add. 3) If a listed skill does not fit, stop and tell why; no own choice. 4) Do not change DO NOT CHANGE. 5) Subagents get DO NOT CHANGE + RULES. 6) Done means `ezy verify --run` printed PASS; never self-declare.
+- FINISH: `ezy verify "<outcome>" --brief <path> --run`; on FAIL fix named issues + rerun.
+
 ## Broker workflow — first slice
 
 Shipped:
@@ -212,6 +221,17 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
+
+## `ezy hooks` (opt-in)
+
+`ezy hooks install|uninstall|status [--yes]`
+
+- `install` adds two Claude Code hooks to the project's `.claude/settings.json` and a block to the git `pre-push` hook. It lists the files first and asks; without a terminal it refuses unless `--yes` is given (exit 2). Existing files are copied to `.ezy/backups/` before any change; other settings and hooks are kept; a `settings.json` that is not valid JSON is left untouched (exit 2).
+  - `Stop`: `cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --run`.
+  - `SubagentStop`: `cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --gates-only --run` (gates only).
+  - `pre-push`: runs `ezy verify "pre-push check" --run` and blocks the push when it is FAIL (exit 1).
+- `uninstall` removes only Ezy's entries (a pre-push file that held only Ezy's block is deleted); `status` reports each hook. Installing twice changes nothing. The hooks call `ezy`, so it must be on `PATH`.
+- `ezy verify --hook`: reads the hook JSON on stdin; if `stop_hook_active` is true it exits 0. With no brief and no anchored gates it exits 0. Otherwise PASS exits 0 and FAIL or UNCERTAIN exit 2 with the reasons on stderr; nothing is printed on stdout. The run record is still written. `--gates-only` (with `--hook` only) runs just the anchored gates.
 
 ## `ezy approve`
 
