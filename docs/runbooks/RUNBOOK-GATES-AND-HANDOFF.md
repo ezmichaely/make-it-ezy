@@ -37,7 +37,7 @@ This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it
 | 3 | `task/review-state` | `fix(security): enforce review state on every routing and install path` | Iceman |
 | 4 | `task/golden-gates` | `feat(verify): add ezy approve and golden gates` | Iceman |
 | 5 | `task/done-when-checks` | `feat(verify): run brief requirement checks inside ezy verify` | Iceman |
-| 6 | `task/grill-intake` | `feat(next): stop and ask when the brief has blocking open questions` | Iceman |
+| 6 | `task/grill-intake` | `feat(next): sharpen the request and stop to ask when the brief has blocking questions` | Iceman |
 | 7 | `task/strict-handoff` | `feat(next)!: strict handoff with done-when, do-not-change and rules` | Iceman |
 | 8 | `task/verify-hooks` | `feat(hooks): opt-in hooks that run ezy verify when the agent stops or pushes` | Iceman |
 | 9 | `task/rules-sync` | `feat(rules): write ezy rules and gates into AGENTS.md for subagents` | Iceman |
@@ -74,7 +74,7 @@ Merged on 2026-12-10. Its decision row A1 still says Proposed on `main`; Step 1 
 3. Append Appendix B verbatim to `docs/decisions/DECISION-VERIFY-AND-BRIEF.md`: sections A2 and A3 after section A1, section C1 after section C, sections E, F and G at the end. In the status table at the top:
    - change the A1 row to `| A1. Check origin | Accepted (Ez, 2026-12-10), shipped in #168 (slice 1); slice 2 is A3 |`;
    - add `| A2. Golden gates | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |`;
-   - same for `A3. Done-when checks`, `C1. Grill in intake`, `E. Strict handoff`, `F. Opt-in hooks`, `G. Rules for every agent`.
+   - same for `A3. Done-when checks`, `C1. Prompt Master + Grill Me in intake`, `E. Strict handoff`, `F. Opt-in hooks`, `G. Rules for every agent`.
 4. Add `.github/workflows/owner-approval.yml`:
    - Trigger: `pull_request` with types `opened, synchronize, reopened, labeled, unlabeled`.
    - Job: list changed files with `git diff --name-only origin/${{ github.base_ref }}...HEAD` (checkout with `fetch-depth: 0`).
@@ -148,15 +148,15 @@ Merged on 2026-12-10. Its decision row A1 still says Proposed on `main`; Step 1 
 
 **Docs:** MVP spec, SECURITY-MODEL, `skills/ezy/SKILL.md` (agent writes `check` commands; Ez approves the brief with `ezy approve brief` before work starts), ROADMAP. In the decision file, change A1's "Slice 2 (not shipped)" sentence to point at A3 as shipped.
 
-## Step 6: Grill in intake (decision C1, issue #88)
+## Step 6: Prompt Master + Grill Me in intake (decision C1, issue #88)
 
 **Read first:** decision C and C1, `packages/core/src/brief.ts` (`parseBrief`, `formatBriefInstructions`), `packages/core/src/brief-types.ts` (`BuildProductProfile`), `apps/cli/src/index.ts` (`next`, `plan`), `skills/ezy/SKILL.md`.
 
-**Build exactly what C1 says:** `ezy next` and `ezy plan` stop with the clarify output when the brief has a blocking open question; the grilling procedure goes into `skills/ezy/SKILL.md` with the credit line; the brief instructions tell the agent when a question is blocking.
+**Build exactly what C1 says:** the sharpen-first rules (Prompt Master) go into the brief instructions (`formatBriefInstructions`) and `skills/ezy/SKILL.md`, with the credit line and the rule that the original request is kept word for word; `ezy next` and `ezy plan` stop with the clarify output when the brief has a blocking open question; the grilling procedure goes into `skills/ezy/SKILL.md` with its credit line; the brief instructions tell the agent when a question is blocking.
 
-**Tests (minimum):** a brief with one blocking question → clarify output lists it numbered, no handoff, exit 2; a non-blocking question → normal handoff; a decision answered by the person → state `specified`; "you choose" → state `delegated` with rationale; more than 10 open questions → invalid brief (existing limit).
+**Tests (minimum):** the printed brief instructions contain the four sharpen-first rules and the keep-the-original rule; a brief with one blocking question → clarify output lists it numbered, no handoff, exit 2; a non-blocking question → normal handoff; a decision answered by the person → state `specified`; "you choose" → state `delegated` with rationale; more than 10 open questions → invalid brief (existing limit).
 
-**Docs:** MVP spec (new stop and exit code), `skills/ezy/SKILL.md`, ROADMAP. **PR title:** `feat(next): stop and ask when the brief has blocking open questions`. Body: `Closes #88` only if every acceptance item in #88 is covered; otherwise `Refs #88` and list what is left.
+**Docs:** MVP spec (new stop and exit code), `skills/ezy/SKILL.md`, ROADMAP. **PR title:** `feat(next): sharpen the request and stop to ask when the brief has blocking questions`. Body: `Closes #88` only if every acceptance item in #88 is covered; otherwise `Refs #88` and list what is left.
 
 ## Step 7: Strict handoff (decision E)
 
@@ -325,7 +325,7 @@ Ezy gives every AI agent one shared brain (Ez's decisions, standards and approve
 | CLI: `brief` → `next` → `verify`, with gated installs and honest verification (check origins) | **Now** |
 | Golden gates: `ezy approve` turns an approved test, file or brief into a gate; `ezy verify` runs every gate itself | **Next (1)** |
 | Done-when checks: each brief requirement carries a command that `ezy verify` runs itself | **Next (2)** |
-| Grill in intake: when the idea is loose, Ezy asks first (adapted Grill Me); the answers become settled decisions the orchestrator does not ask again | **Next (3)** |
+| Intake: Ezy sharpens the request (adapted Prompt Master) and, when the idea is loose, asks first (adapted Grill Me); the answers become settled decisions the orchestrator does not ask again | **Next (3)** |
 | Strict handoff: task, settled answers, done-when, do-not-change, skills per stage, rules, finish with `ezy verify` | **Next (4)** |
 | Automatic verify: opt-in hooks run `ezy verify` when the agent stops or pushes | **Next (5)** |
 | Rules for subagents: Ezy writes its rules and gates into `AGENTS.md` so every agent and subagent sees them | **Next (6)** |
@@ -409,10 +409,16 @@ Rules:
 - **Zero-test check:** if a check's output reports zero tests run (vitest, jest, node:test, pytest patterns), the check fails with `ran no tests`.
 - **Approved brief:** if the base has a `brief` gate for the brief file and the current brief's sha256 differs, the result is FAIL, `Approved brief changed`. If a brief has `check` fields but no `brief` gate, the result can be at most `UNCERTAIN` with `Brief not approved: run ezy approve brief`. This stops an agent from writing its own easy checks.
 
-## C1. Grill in intake (implements C for #88)
+## C1. Prompt Master + Grill Me in intake (implements C for #88)
 
 When a request is too vague to build without guessing, Ezy's intake asks the person before any capability is chosen. The questions are asked by the host agent, following Ezy's procedure; Ezy makes no LLM call.
 
+- **Sharpen first (Prompt Master rules):** before deciding what is blocking, the agent rewrites the request into one outcome line for the brief, following rules adapted from `nidhinjs/prompt-master` (MIT, commit `49b3a72469b1e7287d66387004ccfcca90e5968a`; the skill file credits it):
+  1. Keep every detail the person gave (names, numbers, limits, "do not" items).
+  2. Drop filler and repetition; every word must carry meaning.
+  3. Add nothing the person did not say or the repository does not show. Anything assumed goes to `productProfile.assumptions`, never into the outcome line.
+  4. Keep the person's own terms; do not rename things.
+  The original request is kept word for word (its first 200 characters if longer, the brief's string limit) in the brief's research as `{ kind: "project", finding: "<original request>", source: "person" }`, so the rewrite can always be checked against it.
 - **Trigger:** the brief's `productProfile.openQuestions` has at least one question with `blocking: true`. A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or the acceptance criteria (section C). The brief instructions say so.
 - **Stop:** `ezy next` and `ezy plan` with such a brief print a "Clarify first" section with the blocking questions, numbered, and no handoff. Exit code 2 (the brief is not ready yet), same as other input that must be fixed before planning.
 - **Procedure** (in `skills/ezy/SKILL.md`, adapted from the `grilling` skill in `mattpocock/skills`, MIT, commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; the skill file credits it):
@@ -422,7 +428,7 @@ When a request is too vague to build without guessing, Ezy's intake asks the per
   4. The person may answer "you choose": the agent picks, and records why and what else it considered.
 - **After the answers:** the agent updates the brief. Answered questions leave `openQuestions`. A decision the person gave gets state `specified`; one the person delegated gets state `delegated` with `rationale` and `alternatives`. Then it runs `ezy next` again.
 - **Downstream:** decisions in state `specified` or `delegated` appear under SETTLED in the strict handoff (E), marked "do not ask again", so the orchestrator does not ask the same things.
-- **Not in C1:** a separate Prompt Master skill (the brief instructions already turn the request into an intent), Grill Me as an installed skill (its upstream file sets `disable-model-invocation: true`, so an agent cannot start it), and any extra question when nothing is blocking.
+- **Not in C1:** Prompt Master or Grill Me as installed skills (Ezy carries their adapted rules; Grill Me's upstream file also sets `disable-model-invocation: true`, so an agent cannot start it), and any extra question when nothing is blocking.
 
 ## E. Strict handoff
 
