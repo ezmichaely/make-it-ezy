@@ -46,17 +46,22 @@ User outcome
     ↓
 Make It Ezy
     ├─ understand project
-    ├─ derive requirements
+    ├─ sharpen the request; ask first when a decision is missing
+    ├─ derive requirements and their done-when checks
     ├─ discover capabilities
     ├─ select a minimum useful set
-    └─ prepare a workflow / handoff
+    └─ prepare a strict handoff (skills, stages, do-not-change, rules)
               ↓
         Host agent
               ↓
           executes
+              ↓
+Make It Ezy verifies (ezy verify --run): done-when checks + approved gates
 ```
 
 The host agent remains responsible for research, implementation, and execution. Ezy does not silently install or execute third-party skills.
+
+Work you approve stays approved: `ezy approve` records golden gates in `.ezy/gates.json`, and `ezy verify --run` fails if a later change breaks one. Opt-in extras: `ezy hooks install` makes Claude Code and `git push` run the check automatically, and `ezy rules sync` writes the rules into `AGENTS.md` so subagents follow them too. Details: [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md).
 
 ## Current status
 

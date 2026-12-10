@@ -14,10 +14,10 @@
 3. Ezy analyzes the project and derives requirements.
 4. Ezy discovers local, curated and remote candidates.
 5. Ezy selects a minimum useful set (and may route to a contractor workflow).
-6. Ezy prints a handoff: requirements, skills, workflow stages, checklist, prompt.
+6. If the brief has blocking open questions, Ezy prints "Clarify first" and stops; otherwise it prints a strict handoff: TASK, SETTLED, DONE WHEN, DO NOT CHANGE, SKILLS, WORKFLOW (input, output, gate per stage), CONTEXT, RULES, FINISH.
 7. The user approves any installation (ezy install, gated).
 8. The host agent reads the selected skills and does the work.
-9. Optional: ezy verify records outcome evidence (PASS | FAIL | UNCERTAIN).
+9. ezy verify --run runs the done-when checks and the approved gates (read from the base branch) and records PASS | FAIL | UNCERTAIN. Opt-in hooks run it when the agent stops or pushes.
 ```
 
 Planner path: `analyze → requirements → search → select → plan → handoff`.
@@ -32,7 +32,8 @@ Planner path: `analyze → requirements → search → select → plan → hando
 | External skill installation | gates and previews | approves |
 | Skill execution, coding, research | — | ✓ |
 | Capability manifest / provisioning plan | plan only (`ezy capability plan`); never executes | acts on it |
-| Outcome verification | bounded evidence slice (`ezy verify`) | still verifies |
+| Outcome verification | runs done-when checks and approved gates with `--run` (`ezy verify`); opt-in hooks | still verifies |
+| Approved work (golden gates) | records with `ezy approve`; reads from the base branch only | must not change them |
 
 Ezy never executes external skill instructions. `ezy verify` runs the project's own test/build scripts only with `--run` (or an interactive yes), never repairs anything, and does not replace host verification.
 
