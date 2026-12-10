@@ -182,8 +182,8 @@ class CappedOutput {
   }
 }
 
-function runCommand(argv: string[], cwd: string, timeoutMs: number): { ok: boolean; reason: string } {
-  if (argv.length === 0) return { ok: false, reason: "empty command" };
+function runCommand(argv: string[], cwd: string, timeoutMs: number): { ok: boolean; reason: string; output: string } {
+  if (argv.length === 0) return { ok: false, reason: "empty command", output: "" };
   const [cmd, ...args] = argv as [string, ...string[]];
   const stdout = new CappedOutput(MAX_OUTPUT_BYTES);
   const stderr = new CappedOutput(MAX_OUTPUT_BYTES);
@@ -198,23 +198,53 @@ function runCommand(argv: string[], cwd: string, timeoutMs: number): { ok: boole
     if (result.stdout) stdout.append(result.stdout);
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (result.stderr) stderr.append(result.stderr);
+    const output = `${stdout.text()}${stderr.text()}`;
     if (result.error) {
       const errMsg = result.error.message || String(result.error);
       if (errMsg.includes("ETIMEDOUT") || result.signal === "SIGTERM") {
-        return { ok: false, reason: `timed out after ${timeoutMs / 1000}s` };
+        return { ok: false, reason: `timed out after ${timeoutMs / 1000}s`, output };
       }
-      return { ok: false, reason: `failed to run: ${errMsg}` };
+      return { ok: false, reason: `failed to run: ${errMsg}`, output };
     }
     if (result.status !== 0) {
-      const out = (stderr.text() || stdout.text()).trim();
-      const tail = out.length > 500 ? out.slice(-500) : out;
-      return { ok: false, reason: `exited ${result.status}${tail ? `: ${tail}` : ""}` };
+      const errOut = (stderr.text() || stdout.text()).trim();
+      const tail = errOut.length > 500 ? errOut.slice(-500) : errOut;
+      return { ok: false, reason: `exited ${result.status}${tail ? `: ${tail}` : ""}`, output };
     }
-    return { ok: true, reason: "passed" };
+    return { ok: true, reason: "passed", output };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return { ok: false, reason: `error: ${msg}` };
+    return { ok: false, reason: `error: ${msg}`, output: "" };
   }
+}
+
+export type RunArgvResult = { ok: boolean; reason: string; output: string };
+
+export function runArgv(argv: string[], cwd: string, timeoutMs = GATE_TIMEOUT_MS): RunArgvResult {
+  return runCommand(argv, cwd, timeoutMs);
+}
+
+const NO_TEST_PATTERNS: RegExp[] = [
+  /no test files found/i,
+  /no tests found/i,
+  /no test files/i,
+  /test files\s+(no tests|0\b)/i,
+  /\btests\s+(no tests|0\b)/i,
+  /# tests\s+0\b/i,
+  /\btests\s+0\b/i,
+  /\bpass\s+0\b/i,
+  /no tests ran/i,
+  /collected\s+0\s+items?/i,
+  /0 tests\b/i,
+  /\(no tests\)/i,
+  /no tests collected/i,
+];
+
+/** True if test-runner output reports that zero tests were run (vitest, jest, node --test, pytest patterns). */
+export function detectRanNoTests(output: string): boolean {
+  const trimmed = output.trim();
+  if (!trimmed) return false;
+  return NO_TEST_PATTERNS.some((re) => re.test(trimmed));
 }
 
 export type RunGateOptions = {

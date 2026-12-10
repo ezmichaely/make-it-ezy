@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -1084,5 +1085,92 @@ describe("ezy CLI", () => {
     const listRes2 = runEzy(["approve", "list"], cwd);
     expect(listRes2.status).toBe(0);
     expect(listRes2.stdout).toMatch(/\(no gates\)/i);
+  });
+});
+
+describe("ezy verify brief checks (Step 5)", () => {
+  function repoWithRequirementCheck(command: string[], opts: { approvedBrief?: boolean } = {}) {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-check-")));
+    writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "cli-fixture" }));
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    const brief = {
+      version: 1,
+      outcome: "Add ezy verify",
+      taskType: "feature",
+      requirements: [
+        {
+          id: "req-1",
+          label: "Outcome is proven",
+          priority: "required",
+          why: "Phase 9",
+          searchTerms: ["verify"],
+          check: { command },
+        },
+      ],
+      exclusions: [],
+      research: [],
+    };
+    const briefFile = join(cwd, ".ezy", "brief.json");
+    writeFileSync(briefFile, JSON.stringify(brief, null, 2), "utf8");
+    if (opts.approvedBrief ?? true) {
+      const sha = createHash("sha256").update(readFileSync(briefFile)).digest("hex");
+      writeFileSync(
+        join(cwd, ".ezy", "gates.json"),
+        JSON.stringify({
+          version: 1,
+          gates: [{ id: "brief:.ezy/brief.json", kind: "brief", path: ".ezy/brief.json", sha256: sha, approvedAt: new Date().toISOString(), approvedBy: "Tester" }],
+        }),
+        "utf8",
+      );
+    }
+    spawnSync("git", ["add", "."], { cwd, stdio: "ignore" });
+    spawnSync("git", ["commit", "-m", "init"], { cwd, stdio: "ignore" });
+    return cwd;
+  }
+
+  it("passing check proves the requirement (full PASS, not manual)", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('"decision": "PASS"');
+    expect(result.stdout).toContain('"manual": false');
+    expect(result.stdout).toContain('"check:req-1"');
+    expect(result.stdout).toContain('"origin": "ezy-executed"');
+    expect(result.stdout).not.toContain('"decision": "PASS (manual)"');
+  });
+
+  it("failing check → FAIL", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(1)"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('"decision": "FAIL"');
+  });
+
+  it("zero-test output → FAIL ran no tests", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "console.log('No tests found')"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('"decision": "FAIL"');
+    expect(result.stdout).toContain("ran no tests");
+  });
+
+  it("brief changed after approval → FAIL Approved brief changed", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
+    const briefFile = join(cwd, ".ezy", "brief.json");
+    writeFileSync(briefFile, readFileSync(briefFile, "utf8") + "\n", "utf8");
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("Approved brief changed");
+  });
+
+  it("checks present but no brief gate → UNCERTAIN Brief not approved", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"], { approvedBrief: false });
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(result.stdout).toContain("Brief not approved: run ezy approve brief");
   });
 });

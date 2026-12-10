@@ -64,7 +64,7 @@ Changes to A's table, for required criteria:
 - An evidence file that sets `ezy-executed`, or an unknown origin, exits 2.
 - Migration: old evidence files have no `origin`, so their checks are `agent-claimed` and a former PASS becomes UNCERTAIN. That is intended; add `"origin": "person-checked"` where a person really checked.
 
-Delivery: **slice 1** is the rules above. **Slice 2** (not shipped) adds an opt-in per-criterion `verify.command` that `ezy verify --run` executes itself to produce `ezy-executed` checks, plus a zero-test check (a check that ran no tests is FAIL). Until slice 2, no evidence path produces `ezy-executed`, so a PASS is always a manual PASS.
+Delivery: **slice 1** is the rules above. **Slice 2** (shipped; see A3) adds an optional per-requirement `check` that `ezy verify --run` executes itself to produce `ezy-executed` checks, plus a zero-test check (a check that ran no tests is FAIL).
 
 ## A2. Golden gates (amends A)
 

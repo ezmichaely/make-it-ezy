@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
@@ -46,6 +46,8 @@ import {
   parseGates,
   readAnchoredGates,
   runGate,
+  runArgv,
+  detectRanNoTests,
   sha256File,
   type Gate,
   type CheckOrigin,
@@ -1133,12 +1135,17 @@ async function handleVerify(argv: string[]): Promise<number> {
     brief = loaded.brief;
   }
 
+  const currentBriefFilePath = effectiveBriefPath ? resolve(cwd, effectiveBriefPath) : join(projectRoot, ".ezy", "brief.json");
+  const currentBriefRelPath = relative(projectRoot, currentBriefFilePath);
+  let matchingBriefGate: Gate | undefined;
+
   // Gate handling (Step 4)
   const gateNotes: string[] = [];
   const gateResults: { id: string; kind: string; path: string; passed: boolean; reason: string; origin: "ezy-executed" }[] = [];
   try {
     const anchored = readAnchoredGates(projectRoot, baseRef);
     if (anchored.note) gateNotes.push(`gates: ${anchored.note}`);
+    matchingBriefGate = anchored.gatesFile?.gates.find((g) => g.kind === "brief" && g.path === currentBriefRelPath);
     if (anchored.gatesFile && anchored.gatesFile.gates.length > 0) {
       if (runScripts) {
         for (const g of anchored.gatesFile.gates) {
@@ -1184,6 +1191,35 @@ async function handleVerify(argv: string[]): Promise<number> {
     evidence.checks ?? verificationInput.checks ?? []
   ).map((c) => ({ ...c, origin: c.origin ?? ("agent-claimed" as const) }));
   checks.push(...gateFailedChecks);
+
+  // Brief requirement checks (Step 5 / A3)
+  const briefRequirements = brief?.requirements ?? [];
+  const briefChecksPresent = briefRequirements.some((r) => r.check !== undefined);
+  const requirementCheckFailureReasons: string[] = [];
+  if (runScripts) {
+    for (const req of briefRequirements) {
+      if (!req.check) continue;
+      const timeoutSec = req.check.timeoutSec ?? 300;
+      const res = runArgv(req.check.command, projectRoot, timeoutSec * 1000);
+      let passed = res.ok;
+      let reason = res.reason;
+      if (passed && detectRanNoTests(res.output)) {
+        passed = false;
+        reason = "ran no tests";
+      }
+      if (!passed) {
+        requirementCheckFailureReasons.push(reason === "ran no tests" ? "ran no tests" : `Requirement check failed: ${req.id} (${reason})`);
+      }
+      checks.push({
+        id: `check:${req.id}`,
+        passed,
+        requirementIds: [req.id],
+        note: reason,
+        origin: "ezy-executed",
+      });
+    }
+  }
+
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
@@ -1251,12 +1287,38 @@ async function handleVerify(argv: string[]): Promise<number> {
     },
   });
   let finalResult = result;
+  function addFinalReason(msg: string): void {
+    if (finalResult.reasons.includes(msg)) return;
+    finalResult = { ...finalResult, reasons: [...finalResult.reasons, msg] };
+  }
+
+  const approvedBriefChanged =
+    matchingBriefGate?.kind === "brief" &&
+    matchingBriefGate.sha256 !== sha256File(currentBriefFilePath);
+
   if (forceGateFail) {
     const failedGate = gateResults.find((g) => !g.passed);
     const msg = failedGate ? `Approved gate broken: ${failedGate.id} (${failedGate.path})` : "Approved gate broken";
-    finalResult = { ...result, decision: "FAIL", reasons: [...result.reasons, msg] };
+    finalResult = { ...finalResult, decision: "FAIL" };
+    addFinalReason(msg);
   } else if (forceGatesNotRun) {
-    finalResult = { ...result, decision: "UNCERTAIN", reasons: [...result.reasons, "Gates not run"] };
+    finalResult = { ...finalResult, decision: "UNCERTAIN" };
+    addFinalReason("Gates not run");
+  }
+
+  if (approvedBriefChanged) {
+    finalResult = { ...finalResult, decision: "FAIL" };
+    addFinalReason("Approved brief changed");
+  }
+  if (requirementCheckFailureReasons.length > 0) {
+    finalResult = { ...finalResult, decision: "FAIL" };
+    for (const msg of requirementCheckFailureReasons) addFinalReason(msg);
+  }
+  const briefChecksPresentFinal = briefChecksPresent;
+  const forceBriefNotApproved = briefChecksPresentFinal && !matchingBriefGate;
+  if (forceBriefNotApproved) {
+    if (finalResult.decision !== "FAIL") finalResult = { ...finalResult, decision: "UNCERTAIN" };
+    addFinalReason("Brief not approved: run ezy approve brief");
   }
 
   const endedAt = new Date();

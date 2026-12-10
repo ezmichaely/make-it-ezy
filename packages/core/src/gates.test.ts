@@ -3,7 +3,7 @@ import { writeFileSync, mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { execSync } from "node:child_process";
-import { parseGates, runGate, sha256File, readAnchoredGates } from "./gates.js";
+import { parseGates, runGate, sha256File, readAnchoredGates, detectRanNoTests, runArgv } from "./gates.js";
 
 describe("parseGates", () => {
   it("rejects non-object root", () => {
@@ -104,5 +104,55 @@ describe("readAnchoredGates", () => {
     expect(res.gatesFile).not.toBeNull();
     expect(res.gatesFile?.gates.length).toBe(1);
     expect(res.note).toContain("removed on this branch");
+  });
+});
+
+describe("detectRanNoTests", () => {
+  const cases: [string, boolean, string][] = [
+    // no tests (various frameworks)
+    ["No test files found", true, "vitest no files"],
+    ["Test Files no tests", true, "vitest no test files"],
+    ["Tests no tests", true, "vitest no tests"],
+    ["No tests found", true, "jest no tests"],
+    ["No tests found, exiting with code 1", true, "jest no tests full"],
+    ["# tests 0", true, "node test tests 0"],
+    ["# pass 0\n# fail 0", true, "node test pass 0"],
+    ["no tests ran in 0.02s", true, "pytest no tests ran"],
+    ["collected 0 items", true, "pytest collected 0"],
+    ["no test files found", true, "vitest lowercase"],
+    // tests actually ran
+    ["Test Files 1 passed (1)", false, "vitest files passed"],
+    ["Tests 4 passed (4)", false, "vitest tests passed"],
+    ["Tests: 1 passed, 0 failed", false, "jest mixed 1 passed 0 failed"],
+    ["# tests 3", false, "node test tests 3"],
+    ["# pass 3\n# fail 0", false, "node test pass 3 fail 0"],
+    ["collected 3 items", false, "pytest collected 3"],
+    ["1 passed in 0.03s", false, "pytest passed"],
+    ["", false, "empty output"],
+    ["something else", false, "unrelated output"],
+  ];
+  for (const [output, expected, name] of cases) {
+    it(name, () => {
+      expect(detectRanNoTests(output)).toBe(expected);
+    });
+  }
+});
+
+describe("runArgv", () => {
+  it("fails when command sleeps past timeout", () => {
+    const res = runArgv([process.execPath, "-e", "setTimeout(()=>{},10000)"], process.cwd(), 50);
+    expect(res.ok).toBe(false);
+    expect(res.reason).toMatch(/timed out/i);
+  });
+});
+
+describe("runGate test timeout", () => {
+  it("fails when test gate sleeps past timeout (short injected timeout)", () => {
+    const res = runGate(
+      { id: "test:sleep", kind: "test", path: ".", command: [process.execPath, "-e", "setTimeout(()=>{},10000)"], approvedAt: "", approvedBy: "" },
+      process.cwd(),
+      { timeoutMs: 50 },
+    );
+    expect(res.passed).toBe(false);
   });
 });
