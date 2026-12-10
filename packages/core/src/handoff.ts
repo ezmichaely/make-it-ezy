@@ -250,7 +250,7 @@ function renderContext(projectSummary?: string | null, research: ResearchFinding
 }
 
 function escapeShellishDoubleQuoted(s: string): string {
-  return s.replace(/(["$`])/g, "\\$1");
+  return s.replace(/(["$`\\])/g, "\\$1");
 }
 
 function pushSection(lines: string[], name: string, body: string[]): void {
