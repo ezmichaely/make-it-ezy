@@ -236,6 +236,16 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
 
+## `ezy adapter`
+
+`ezy adapter install|status [--target claude|agents] [--yes]`
+
+- `install` copies the `/ezy` skill that ships with the CLI (`dist/adapter/ezy/SKILL.md`; `skills/ezy` when run from the repository) to `.claude/skills/ezy/` (default) or `.agents/skills/ezy/` (`--target agents`). Local only.
+- It lists the file it will write and asks first; non-interactive runs need `--yes` (exit 2 without it).
+- Same content → nothing changes. A different copy is backed up to `.ezy/backups/` before it is replaced. A target folder that is a symlink is never written through.
+- `status` prints `current`, `outdated`, `missing` or `linked` for both targets.
+- Only the product adapter ships in the package; builder skills never do.
+
 ## `ezy hooks` (opt-in)
 
 `ezy hooks install|uninstall|status [--yes]`
