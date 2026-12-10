@@ -657,7 +657,7 @@ describe("ezy CLI", () => {
     expect(exported.records[1]?.tokenUsage.totalTokens).toBe(30);
   });
 
-  it("ezy verify export returns clean errors for bad args/records", () => {
+  it("ezy verify export returns clean errors for bad args/records and skips stray files", () => {
     const dir = mkdtempSync(join(tmpdir(), "ezy-export-bad-"));
     const bad = runEzy(["verify", "export", "--out", "--dir", dir], dir);
     expect(bad.status).toBe(2);
@@ -670,8 +670,8 @@ describe("ezy CLI", () => {
     mkdirSync(join(dir, ".ezy", "verification"), { recursive: true });
     writeFileSync(join(dir, ".ezy", "verification", "bad.json"), "{not json", "utf8");
     const invalid = runEzy(["verify", "export", "--out", join(dir, "out.json")], dir);
-    expect(invalid.status).toBe(2);
-    expect(invalid.stderr).toContain("Invalid verification record");
+    expect(invalid.status).toBe(0);
+    expect(invalid.stderr).toContain("Skipping non-record file");
   });
 
   it("ezy verify records retry linkage metadata", () => {

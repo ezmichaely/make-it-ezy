@@ -1285,13 +1285,13 @@ function handleVerifyExport(argv: string[]): number {
     try {
       raw = readJsonFile(full);
     } catch (err) {
-      process.stderr.write(`Invalid verification record: ${full}\n- ${err instanceof Error ? err.message : String(err)}\n`);
-      return 2;
+      process.stderr.write(`Skipping non-record file (invalid JSON): ${full} (${err instanceof Error ? err.message : String(err)})\n`);
+      continue;
     }
     const rec = asRecord(raw);
     if (!rec || typeof rec.runId !== "string" || typeof rec.decision !== "string") {
-      process.stderr.write(`Invalid verification record (expected object with runId/decision): ${full}\n`);
-      return 2;
+      process.stderr.write(`Skipping non-record file: ${full}\n`);
+      continue;
     }
     records.push(rec);
   }
