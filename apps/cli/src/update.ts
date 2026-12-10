@@ -156,25 +156,38 @@ export function detectEzyUpdateMode(cwd: string, cliPath: string, projectRoot: s
   const resolvedCli = safeRealpath(cliPath);
   const root = projectRoot ? safeRealpath(projectRoot) : null;
 
-  if (root) {
-    const pkg = readJson(join(root, "package.json"));
-    const name = pkg?.name;
-    const hasSourceLayout = existsSync(join(root, "apps", "cli")) && existsSync(join(root, "packages", "core"));
-    if (name === PACKAGE_NAME && hasSourceLayout) return "workspace";
-    const nodeModules = join(root, "node_modules");
-    const sep = process.platform === "win32" ? "\\" : "/";
-    if (resolvedCli.startsWith(nodeModules + sep)) {
-      return "local";
+  // 1) Workspace: running from make-it-ezy repo source (CLI inside workspace with apps/cli + packages/core).
+  // Walk up from resolvedCli to find a workspace root.
+  let dir = dirname(resolvedCli);
+  for (let i = 0; i < 10; i++) {
+    const pkg = readJson(join(dir, "package.json"));
+    if (pkg?.name === PACKAGE_NAME && existsSync(join(dir, "apps", "cli")) && existsSync(join(dir, "packages", "core"))) {
+      return "workspace";
     }
-    const dependencies = pkg?.dependencies;
-    const devDependencies = pkg?.devDependencies;
-    const deps: Record<string, unknown> = {
-      ...(isRecord(dependencies) ? dependencies : {}),
-      ...(isRecord(devDependencies) ? devDependencies : {}),
-    };
-    if (Object.prototype.hasOwnProperty.call(deps, PACKAGE_NAME)) return "local";
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
 
+  // 2) Local: CLI resolved from inside a node_modules directory of some project.
+  const sep = process.platform === "win32" ? "\\" : "/";
+  const nodeModulesMarker = `${sep}node_modules${sep}`;
+  const nmIdx = resolvedCli.lastIndexOf(nodeModulesMarker);
+  if (nmIdx >= 0) {
+    // If it's under the workspace root's node_modules in the source repo, that's odd; but we already checked workspace above.
+    // Check if the project root (parent of node_modules) has make-it-ezy as dep — but we can also say it's local install.
+    return "local";
+  }
+
+  // 3) Supporting evidence from working directory: if cwd/projectRoot is a workspace, treat as workspace.
+  if (root) {
+    const pkg = readJson(join(root, "package.json"));
+    if (pkg?.name === PACKAGE_NAME && existsSync(join(root, "apps", "cli")) && existsSync(join(root, "packages", "core"))) {
+      return "workspace";
+    }
+  }
+
+  // Default: global install
   return "global";
 }
 
