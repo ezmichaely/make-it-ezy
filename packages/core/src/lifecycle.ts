@@ -180,18 +180,31 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
     passedChecks.length > 0 ||
     input.verification.artifactProduced === true;
 
-  const mappedPassingCheckIds = new Set<string>();
+  // Only Ezy-executed and person-checked checks can satisfy a required criterion.
+  // Agent-claimed (the default) and model-graded checks are claims: kept and shown, never proof.
+  const executedIds = new Set<string>();
+  const personIds = new Set<string>();
+  const claimedIds = new Set<string>();
   for (const check of passedChecks) {
-    for (const reqId of check.requirementIds ?? []) mappedPassingCheckIds.add(reqId);
+    const origin = check.origin ?? "agent-claimed";
+    const target = origin === "ezy-executed" ? executedIds : origin === "person-checked" ? personIds : claimedIds;
+    for (const reqId of check.requirementIds ?? []) target.add(reqId);
   }
-  const missingRequirementEvidence = required.filter((r) => !mappedPassingCheckIds.has(r.id));
+  const isProven = (id: string) => executedIds.has(id) || personIds.has(id);
+  const missingRequirementEvidence = required.filter((r) => !isProven(r.id));
 
   if (required.length > 0 && missingRequirementEvidence.length > 0) {
+    const claimOnly = missingRequirementEvidence.filter((r) => claimedIds.has(r.id));
+    const noEvidence = missingRequirementEvidence.filter((r) => !claimedIds.has(r.id));
     return {
       decision: "UNCERTAIN",
       reasons: [
         "Required acceptance criteria exist, but one or more lack requirement-specific verified evidence; tests, builds, and unmapped checks are supporting evidence only.",
-        ...missingRequirementEvidence.map((r) => `Missing requirement-specific evidence: ${r.label}.`),
+        ...claimOnly.map(
+          (r) =>
+            `Claim-only evidence for: ${r.label}. Its mapped checks are agent-claimed or model-graded, which cannot prove a criterion; add a person-checked check.`,
+        ),
+        ...noEvidence.map((r) => `Missing requirement-specific evidence: ${r.label}.`),
       ],
       unmetRequirements: [],
       evidence,
@@ -200,6 +213,20 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
   }
 
   if (input.verification.execution === "completed" && hasSupportingVerification) {
+    const manualOnly = required.filter((r) => !executedIds.has(r.id));
+    if (manualOnly.length > 0) {
+      return {
+        decision: "PASS",
+        manual: true,
+        reasons: [
+          `Manual PASS: requirements are satisfied, but ${manualOnly.length === required.length ? "every" : "at least one"} required criterion rests on person-checked evidence, not an Ezy-executed check.`,
+          ...manualOnly.map((r) => `Person-checked: ${r.label}.`),
+        ],
+        unmetRequirements: [],
+        evidence,
+        nextAction: "deliver",
+      };
+    }
     return {
       decision: "PASS",
       reasons: ["Requirements are satisfied and execution has supporting verification evidence."],

@@ -376,7 +376,7 @@ describe("ezy CLI", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"], origin: "person-checked" }],
       }),
     );
 
@@ -404,6 +404,7 @@ describe("ezy CLI", () => {
       scriptRuns: { test: { found: boolean; ran: boolean; passed: boolean | null }; build: { found: boolean; ran: boolean; passed: boolean | null } };
     };
     expect(record.decision).toBe("PASS");
+    expect((record as { manual?: boolean }).manual).toBe(true);
     expect(record.acceptanceCriteria).toEqual([
       { id: "req-1", label: "Outcome is proven", required: true },
     ]);
@@ -534,7 +535,7 @@ describe("ezy CLI", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"], origin: "person-checked" }],
         timeBudgetMs: 60000,
         tokenUsage: { inputTokens: 100, outputTokens: 50, costUsd: 0.01 },
       }),
@@ -581,7 +582,7 @@ describe("ezy CLI", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"], origin: "person-checked" }],
       }),
     );
     spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
@@ -693,7 +694,7 @@ describe("ezy CLI", () => {
         execution: "completed",
         testsPassed: true,
         buildPassed: true,
-        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"] }],
+        checks: [{ id: "acceptance", passed: true, requirementIds: ["req-1"], origin: "person-checked" }],
       }),
     );
 
@@ -743,6 +744,80 @@ describe("ezy CLI", () => {
     expect(result.status).toBe(2);
     expect(result.stderr).toContain("Invalid evidence JSON");
     expect(result.stderr).toContain("expected a JSON object");
+  });
+
+  function verifyFixture(checks: unknown[]): string {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-verify-origin-"));
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(join(cwd, "package.json"), "{}");
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "add rate limiting to login",
+        taskType: "feature",
+        requirements: [
+          { id: "rate-limit", label: "login rate limited", why: "brute force", priority: "required", searchTerms: ["rate", "limit"] },
+        ],
+        exclusions: [],
+        research: [],
+      }),
+    );
+    writeFileSync(join(cwd, "ev.json"), JSON.stringify({ checks }));
+    return cwd;
+  }
+  const verifyArgs = ["verify", "add rate limiting to login", "--brief", ".ezy/brief.json", "--evidence", "ev.json", "--no-run"];
+
+  it("verify gives UNCERTAIN for the #163 repro: an agent-written check cannot prove a criterion", () => {
+    const cwd = verifyFixture([{ id: "trust-me", passed: true, requirementIds: ["rate-limit"] }]);
+    const result = runEzy(verifyArgs, cwd);
+    expect(result.status).toBe(2);
+    const record = JSON.parse(result.stdout) as {
+      decision: string;
+      manual: boolean;
+      reasons: string[];
+      verification: { checks: { origin: string }[] };
+    };
+    expect(record.decision).toBe("UNCERTAIN");
+    expect(record.manual).toBe(false);
+    expect(record.reasons.join(" ")).toMatch(/Claim-only evidence for: login rate limited/);
+    expect(record.verification.checks[0]?.origin).toBe("agent-claimed");
+  });
+
+  it("verify gives a labelled manual PASS for person-checked evidence", () => {
+    const cwd = verifyFixture([{ id: "manual", passed: true, requirementIds: ["rate-limit"], origin: "person-checked" }]);
+    const result = runEzy(verifyArgs, cwd);
+    expect(result.status).toBe(0);
+    const record = JSON.parse(result.stdout) as { decision: string; manual: boolean; reasons: string[] };
+    expect(record.decision).toBe("PASS");
+    expect(record.manual).toBe(true);
+    expect(record.reasons[0]).toMatch(/^Manual PASS/);
+  });
+
+  it("verify rejects an evidence file that claims ezy-executed, and an unknown origin", () => {
+    const forged = runEzy(verifyArgs, verifyFixture([{ id: "c", passed: true, requirementIds: ["rate-limit"], origin: "ezy-executed" }]));
+    expect(forged.status).toBe(2);
+    expect(forged.stderr).toContain("evidence.checks[0].origin: ezy-executed is set only by Ezy");
+    const unknown = runEzy(verifyArgs, verifyFixture([{ id: "c", passed: true, requirementIds: ["rate-limit"], origin: "trusted" }]));
+    expect(unknown.status).toBe(2);
+    expect(unknown.stderr).toContain("evidence.checks[0].origin: must be agent-claimed|model-graded|person-checked");
+  });
+
+  it("ezy compare never shows a manual PASS as the same result as a PASS", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "ezy-compare-manual-"));
+    const a = join(cwd, "a.json");
+    const b = join(cwd, "b.json");
+    writeFileSync(a, JSON.stringify({ runId: "a1", decision: "PASS", manual: false }));
+    writeFileSync(b, JSON.stringify({ runId: "b2", decision: "PASS", manual: true }));
+    const text = runEzy(["compare", a, b], cwd);
+    expect(text.status).toBe(0);
+    expect(text.stdout).toContain("Decision: PASS -> PASS (manual) (changed)");
+    const json = JSON.parse(runEzy(["compare", a, b, "--json"], cwd).stdout) as {
+      b: { manual: boolean };
+      delta: { decisionChanged: boolean };
+    };
+    expect(json.b.manual).toBe(true);
+    expect(json.delta.decisionChanged).toBe(true);
   });
 
   it("verify records source no-run when scripts were not run", () => {
