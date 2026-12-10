@@ -165,7 +165,7 @@ class CappedOutput {
 
 function runCommand(argv: string[], cwd: string): { ok: boolean; reason: string } {
   if (argv.length === 0) return { ok: false, reason: "empty command" };
-  const [cmd, ...args] = argv;
+  const [cmd, ...args] = argv as [string, ...string[]];
   const stdout = new CappedOutput(MAX_OUTPUT_BYTES);
   const stderr = new CappedOutput(MAX_OUTPUT_BYTES);
   try {
