@@ -186,8 +186,15 @@ FINISH          run `ezy verify "<outcome>" --brief <path> --run`; on FAIL, fix 
 
 `ezy hooks install` / `ezy hooks uninstall` / `ezy hooks status`. Nothing is installed without the person's yes (or `--yes`).
 
-- **Claude Code:** a `Stop` hook in the project's `.claude/settings.json` that runs `ezy verify --run --hook`. In `--hook` mode Ezy prints only the failing reasons to stderr and exits with the code that tells Claude Code to keep working. The exact hook names, input and exit-code meaning must be confirmed from Claude Code's official documentation and written into this section before any code is written. If a subagent-stop hook exists, it runs only the gate checks (fast path).
-- **Git:** a `pre-push` hook that runs `ezy verify --run` and blocks the push on FAIL.
+- **Claude Code:** a `Stop` hook in the project's `.claude/settings.json` that runs `ezy verify --run --hook`. In `--hook` mode Ezy prints only the failing reasons to stderr and exits with the code that tells Claude Code to keep working. If a subagent-stop hook exists, it runs only the gate checks (fast path).
+- **Claude Code facts this relies on** (official hooks reference, https://code.claude.com/docs/en/hooks, read 2026-12-10):
+  - Settings shape: `hooks` → event (`Stop`, `SubagentStop`) → list of groups → `hooks: [{ "type": "command", "command": "..." }]`. `.claude/settings.json` is the project file that can be committed; entries from different settings files merge. `Stop` takes no matcher.
+  - On `Stop`, exit code **2** "prevents Claude from stopping, continues the conversation", and stderr is the reason Claude receives. Exit 0 lets it stop; on exit 0 Claude Code reads stdout as JSON, so hook mode prints nothing to stdout. Other exit codes are non-blocking errors.
+  - Stop input includes `stop_hook_active`, true "when Claude Code is already continuing as a result of a stop hook". Ezy lets Claude stop when it is true, so a failure Claude cannot fix does not loop. Claude Code also ends the turn after a stop hook has blocked eight times in a row.
+  - `SubagentStop` blocks the same way and receives `stop_hook_active` too.
+  - Default timeout for a command hook: 600 seconds.
+- **No task, no nagging:** in a project with no brief and no anchored gates, the Stop hook exits 0; there is nothing to verify.
+- **Git:** a `pre-push` hook (in the directory `git rev-parse --git-path hooks` names) that runs `ezy verify --run` and blocks the push on FAIL only; UNCERTAIN does not block a push.
 - Install merges into existing settings and hooks, keeps a backup, never overwrites, and `uninstall` removes only what Ezy added.
 
 ## G. Rules for every agent and subagent

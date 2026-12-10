@@ -12,7 +12,7 @@ description: >
 
 You are running **Make It Ezy** inside this session. The CLI finds skills; **you** implement the outcome. Ending the turn after only showing CLI output is a failure.
 
-**Scope:** Ezy is built for **coding tasks in a repo** today. For non-code outcomes, still run the flow, but expect *Uncovered* requirements and handle them directly.
+**Scope:** Ezy is built for **coding tasks in a repo** today. For non-code outcomes, still run the flow, but expect *Uncovered* requirements and handle them directly. Other CLI help commands: `ezy doctor`, `ezy analyze`, `ezy search`, `ezy recommend`, `ezy compare`, `ezy capability`.
 
 ## Resolve the CLI
 
@@ -57,9 +57,9 @@ After answers: answered questions leave `openQuestions`; person-given decisions 
    - For a **contractor** stage (e.g. Superpowers), follow that skill set’s **own** process — do not replace it with ad-hoc steps. If the stage says it is **provided by your host agent**, invoke its listed skills through your host's skill tool (do not install); otherwise load them from `.agents/skills/`. Do not skip a contractor stage silently: if you do not use it, say which stage and why.  
    - For each **skill** stage, read `SKILL.md` under `.agents/skills/<name>/` and follow it.  
    - For **custom** stages, perform the described work directly (temporary instructions — not new catalog skills).  
-   - Implement the outcome in this project; prefer verified/low-risk behavior; do not invent skill names
-8. **Anti-stop:** After steps 2–6, continue into step 7 in the same effort. Never report “CLI only printed a handoff” as done.
-9. **Project brain (optional, after step 7 or when re-entering the repo):** Run `ezy brain`. If there is no file or machine data is stale, run `ezy plan` or `ezy brain refresh` first. After meaningful work, `ezy brain enrich` → edit only the `agent` block in `.ezy/brain.json` (decisions, conventions, rejected skills; cite `source`; no secrets). Use **Graphify** only if installed under `.agents/skills/graphify` and the task is cross-package; skip for small local edits. Brain does **not** replace `brief.json` for planning.
+   - Implement the outcome in this project; prefer verified/low-risk; if a listed skill does not fit, stop and tell the person why. Do not continue with your own choice; do not invent skills.
+8. **Final verify + anti-stop:** After execution, run `ezy verify --run`, fix on FAIL, and never report done before PASS. Continue; never report “CLI only printed a handoff.”
+9. **Project brain (optional):** after verify or re-entry run `ezy brain`; refresh/enrich only `agent` in `.ezy/brain.json`; no secrets. Graphify only if installed + cross-package. Brain does **not** replace `brief.json`.
 
 ## Empty / new folders
 
@@ -67,7 +67,7 @@ Proceed even if there is no `package.json`. Skills install into cwd `.agents/ski
 
 ## Trust
 
-Popularity ≠ safety. External skills are untrusted until inspected. Offer `ezy inspect <name>` when risk is unclear. The brief is your output; Ezy validates its shape but does not verify your findings — cite sources. This skill does **not** claim deep verification. For bounded local outcome evidence, `ezy verify "<outcome>" [--brief .ezy/brief.json] [--evidence <path>] [--run|--no-run]` can check brief acceptance criteria and write `.ezy/verification/<runId>.json`; it is not deep verification. Only `--run` runs the project's test/build scripts (`--yes` does not). Checks you write in an evidence file are `agent-claimed`: they never prove a criterion, so do not report them as PASS. Only a person may mark a check `"origin": "person-checked"` (a labelled manual PASS); never set it yourself, and never write `ezy-executed`. `ezy update [--yes] [--dry-run]` updates `make-it-ezy` itself only with explicit approval (no silent third-party skill install). `ezy version` / `ezy --v` prints the installed `make-it-ezy` package version and provenance (mode, CLI path, project root when available). Gates: `ezy approve ...` writes `.ezy/gates.json` (commit it). `ezy verify --run --base <ref>` runs anchored gates from the merge-base; broken gates fail verification. Do not edit `.ezy/gates.json` by hand except through `ezy approve`. Agent writes `check` commands for requirements; Ez approves the brief with `ezy approve brief` before work starts.
+Popularity ≠ safety. External skills are untrusted until inspected. Offer `ezy inspect <name>` when risk is unclear. The brief is your output; Ezy validates its shape but does not verify your findings — cite sources. This skill does **not** claim deep verification. For bounded local outcome evidence, `ezy verify "<outcome>" [--brief .ezy/brief.json] [--evidence <path>] [--run|--no-run]` can check brief acceptance criteria and write `.ezy/verification/<runId>.json`; it is not deep verification. Only `--run` runs the project's test/build scripts (`--yes` does not). Checks you write in an evidence file are `agent-claimed`: they never prove a criterion, so do not report them as PASS. Only a person may mark a check `"origin": "person-checked"` (a labelled manual PASS); never set it yourself, and never write `ezy-executed`. `ezy update [--yes] [--dry-run]` updates `make-it-ezy` itself only with explicit approval (no silent third-party skill install). `ezy version` / `ezy --v` prints the installed `make-it-ezy` package version and provenance (mode, CLI path, project root when available). Gates: `ezy approve ...` writes `.ezy/gates.json` (commit it). `ezy verify --run --base <ref>` runs anchored gates from the merge-base; broken gates fail verification. Do not edit `.ezy/gates.json` by hand except through `ezy approve`. Agent writes `check` commands for requirements; Ez approves the brief with `ezy approve brief` before work starts. `ezy rules sync` writes RULES + DO NOT CHANGE into `AGENTS.md` + existing `CLAUDE.md` markers; don't edit inside `<!-- ezy:begin -->`/`<!-- ezy:end -->`. If the project uses `ezy hooks install`, Claude Code's Stop hook runs `ezy verify --hook --run` when you stop: if it reports FAIL or UNCERTAIN, fix what it names; do not argue with it or edit gates.
 
 ## Examples
 

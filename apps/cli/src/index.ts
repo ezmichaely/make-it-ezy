@@ -53,6 +53,8 @@ import {
   type CheckOrigin,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
+import { RulesSyncError, syncRulesProject } from "./rules-sync.js";
+import { hookPaths, hooksStatus, installHooks, uninstallHooks } from "./hooks.js";
 import {
   buildEzyUpdatePlan,
   detectEzyUpdateMode,
@@ -77,6 +79,7 @@ Usage:
   ezy compare <runA.json> <runB.json> [--json]
   ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
+  ezy rules sync [--yes]
   ezy version
   ezy --v
   ezy brain
@@ -92,6 +95,8 @@ Usage:
   ezy approve brief [<path>]
   ezy approve list
   ezy approve remove <id>
+  ezy hooks install|uninstall|status [--yes]
+  ezy verify --hook [--gates-only] --run
 
 Commands:
   doctor      Check Node, pnpm, Git, OS, project root, and remote skill sources (--skip-remote to skip network)
@@ -102,6 +107,7 @@ Commands:
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   verify export  Export local verification records to a deterministic JSON file (no network)
+  hooks       Opt-in: Claude Code Stop/SubagentStop hooks and a git pre-push hook that run ezy verify (asks first)
   compare     Compare two local verification run records (concise delta; no network)
   capability  Plan/inspect capability manifest actions (plan-only; no execution)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
@@ -594,6 +600,35 @@ function handleCapability(argv: string[]): number {
   return 0;
 }
 
+async function handleRules(argv: string[]): Promise<number> {
+  if (argv[0] !== "sync") {
+    process.stderr.write("Usage: ezy rules sync [--yes]\n");
+    return argv.length ? 2 : 1;
+  }
+  let yes = false;
+  for (const a of argv.slice(1)) {
+    if (a === "--yes" || a === "-y") yes = true;
+    else {
+      process.stderr.write(`Unknown rules flag: ${a}\nUsage: ezy rules sync [--yes]\n`);
+      return 2;
+    }
+  }
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+  try {
+    const result = await syncRulesProject(projectRoot, { yes, isTTY: process.stdin.isTTY });
+    for (const p of result.updatedFiles) process.stdout.write(`Updated ${p}\n`);
+    process.stdout.write("commit this file to make rules/gates count\n");
+    return 0;
+  } catch (err) {
+    if (err instanceof RulesSyncError) {
+      process.stderr.write(`${err.message}\n`);
+      return err.exitCode;
+    }
+    throw err;
+  }
+}
+
 async function handleUpdate(argv: string[]): Promise<number> {
   const yes = argv.includes("--yes") || argv.includes("-y");
   const dryRun = argv.includes("--dry-run");
@@ -933,6 +968,8 @@ async function handleVerify(argv: string[]): Promise<number> {
   let noRun = false;
   let runScripts = false;
   let baseRef: string | undefined;
+  let hookMode = false;
+  let gatesOnly = false;
   let sessionId = process.env.EZY_SESSION_ID;
   const conditionRaw = process.env.EZY_BENCH_CONDITION?.trim();
   let condition = conditionRaw && conditionRaw.length > 0 ? conditionRaw : null;
@@ -971,6 +1008,14 @@ async function handleVerify(argv: string[]): Promise<number> {
     }
     if (a === "--run") {
       runScripts = true;
+      continue;
+    }
+    if (a === "--hook") {
+      hookMode = true;
+      continue;
+    }
+    if (a === "--gates-only") {
+      gatesOnly = true;
       continue;
     }
     if (a === "--yes" || a === "-y") {
@@ -1095,7 +1140,19 @@ async function handleVerify(argv: string[]): Promise<number> {
     positional.push(a);
   }
 
-  const outcome = positional.join(" ").trim();
+  if (gatesOnly && !hookMode) {
+    process.stderr.write("--gates-only works only with --hook\n");
+    return 2;
+  }
+  if (hookMode) {
+    const hookInput = readHookInput();
+    // Claude Code sets stop_hook_active when a stop hook already kept it working once; let it stop now.
+    if (hookInput?.stop_hook_active === true) return 0;
+    if (gatesOnly) return runGatesOnlyHook(baseRef, runScripts);
+  }
+
+  let outcome = positional.join(" ").trim();
+  if (!outcome && hookMode) outcome = "Claude Code stop check";
   if (!outcome) {
     process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--base <ref>] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
     return 1;
@@ -1142,8 +1199,10 @@ async function handleVerify(argv: string[]): Promise<number> {
   // Gate handling (Step 4)
   const gateNotes: string[] = [];
   const gateResults: { id: string; kind: string; path: string; passed: boolean; reason: string; origin: "ezy-executed" }[] = [];
+  let anchoredGateCount = 0;
   try {
     const anchored = readAnchoredGates(projectRoot, baseRef);
+    anchoredGateCount = anchored.gatesFile?.gates.length ?? 0;
     if (anchored.note) gateNotes.push(`gates: ${anchored.note}`);
     matchingBriefGate = anchored.gatesFile?.gates.find((g) => g.kind === "brief" && g.path === currentBriefRelPath);
     if (anchored.gatesFile && anchored.gatesFile.gates.length > 0) {
@@ -1160,6 +1219,8 @@ async function handleVerify(argv: string[]): Promise<number> {
     const msg = e instanceof Error ? e.message : String(e);
     gateNotes.push(`gates: error reading anchored gates: ${msg}`);
   }
+  // A Stop hook in a project with no brief and no gates has nothing to verify; let Claude stop.
+  if (hookMode && !brief && anchoredGateCount === 0) return 0;
   // Process gate results
   const gateFailedChecks: { id: string; passed: boolean; origin: "ezy-executed"; note?: string }[] = [];
   for (const gr of gateResults) {
@@ -1396,9 +1457,91 @@ async function handleVerify(argv: string[]): Promise<number> {
   mkdirSync(recordsDir, { recursive: true });
   writeFileSync(join(recordsDir, `${runId}.json`), JSON.stringify(record, null, 2) + "\n", "utf8");
 
-  process.stdout.write(JSON.stringify(record, null, 2) + "\n");
   const d = finalResult.decision;
+  if (hookMode) {
+    // Claude Code parses a hook's stdout as JSON on exit 0, so hook mode prints nothing there.
+    if (d === "PASS") return 0;
+    process.stderr.write(
+      `ezy verify: ${d}. Do not stop yet; fix this first:\n${finalResult.reasons.map((r) => `- ${r}`).join("\n")}\n`,
+    );
+    return 2;
+  }
+  process.stdout.write(JSON.stringify(record, null, 2) + "\n");
   return d === "PASS" ? 0 : d === "FAIL" ? 1 : 2;
+}
+
+/** Read the JSON a Claude Code hook receives on stdin. Null when there is none. */
+function readHookInput(): { stop_hook_active?: unknown } | null {
+  if (process.stdin.isTTY) return null;
+  try {
+    const raw = readFileSync(0, "utf8").trim();
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return asRecord(parsed);
+  } catch {
+    return null;
+  }
+}
+
+/** SubagentStop fast path: run only the anchored gates (decision F). Exit 2 keeps the subagent working. */
+function runGatesOnlyHook(baseRef: string | undefined, run: boolean): number {
+  if (!run) return 0;
+  const projectRoot = findProjectRoot(process.cwd()) ?? process.cwd();
+  const anchored = readAnchoredGates(projectRoot, baseRef);
+  const failed = (anchored.gatesFile?.gates ?? []).map((g) => runGate(g, projectRoot)).filter((r) => !r.passed);
+  if (failed.length === 0) return 0;
+  process.stderr.write(
+    `ezy verify: FAIL. Do not stop yet; an approved gate is broken:\n${failed
+      .map((r) => `- Approved gate broken: ${r.id} (${r.path}) - ${r.reason}`)
+      .join("\n")}\n`,
+  );
+  return 2;
+}
+
+async function handleHooks(argv: string[]): Promise<number> {
+  const sub = argv[0];
+  const yes = argv.includes("--yes") || argv.includes("-y");
+  const unknown = argv.slice(1).filter((a) => a !== "--yes" && a !== "-y");
+  if (!sub || !["install", "uninstall", "status"].includes(sub) || unknown.length > 0) {
+    process.stderr.write("Usage: ezy hooks install|uninstall|status [--yes]\n");
+    return 2;
+  }
+  const projectRoot = findProjectRoot(process.cwd()) ?? process.cwd();
+  try {
+    if (sub === "status") {
+      const st = hooksStatus(projectRoot);
+      const mark = (v: boolean | null) => (v === null ? "n/a (not a git repo)" : v ? "installed" : "not installed");
+      process.stdout.write(
+        `Claude Code Stop hook: ${mark(st.stop)}\nClaude Code SubagentStop hook: ${mark(st.subagentStop)}\ngit pre-push hook: ${mark(st.prePush)}\n`,
+      );
+      return 0;
+    }
+    const paths = hookPaths(projectRoot);
+    const files = [paths.settingsPath, ...(paths.prePushPath ? [paths.prePushPath] : [])];
+    const verb = sub === "install" ? "add Ezy's hooks to" : "remove Ezy's hooks from";
+    process.stdout.write(`This will ${verb}:\n${files.map((f) => `- ${f}`).join("\n")}\nExisting files are backed up to .ezy/backups/ first.\n`);
+    if (!yes) {
+      if (!process.stdin.isTTY) {
+        process.stderr.write("Refusing without confirmation. Re-run with --yes.\n");
+        return 2;
+      }
+      if (!(await confirmYesNo("Continue?"))) {
+        process.stdout.write("Cancelled. Nothing changed.\n");
+        return 0;
+      }
+    }
+    const result = sub === "install" ? installHooks(projectRoot) : uninstallHooks(projectRoot);
+    if (result.changes.length === 0) process.stdout.write("Nothing to change.\n");
+    for (const c of result.changes) {
+      process.stdout.write(`- ${c.file}: ${c.action}${c.backup ? ` (backup: ${c.backup})` : ""}\n`);
+    }
+    for (const n of result.notes) process.stdout.write(`Note: ${n}\n`);
+    if (sub === "install") process.stdout.write("The hooks call `ezy`, so it must be on PATH.\n");
+    return 0;
+  } catch (e) {
+    process.stderr.write(`ezy hooks ${sub} failed: ${e instanceof Error ? e.message : String(e)}\nNothing was overwritten.\n`);
+    return 2;
+  }
 }
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -1702,7 +1845,7 @@ function handleCompare(argv: string[]): number {
   return 0;
 }
 
-async function main(argv: string[]): Promise<number> {
+export async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
   const command = args[0];
 
@@ -1884,7 +2027,7 @@ async function main(argv: string[]): Promise<number> {
       process.stdout.write(lines.join("\n") + "\n");
       return 2;
     }
-    const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}) };
+    const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}), briefPath: briefPath ?? ".ezy/brief.json" };
     noteOnline(opts.localOnly);
     if (command === "plan") {
       const report = await planOutcome(outcome, opts);
@@ -1912,12 +2055,20 @@ async function main(argv: string[]): Promise<number> {
     return handleVerify(args.slice(1));
   }
 
+  if (command === "hooks") {
+    return handleHooks(args.slice(1));
+  }
+
   if (command === "compare") {
     return handleCompare(args.slice(1));
   }
 
   if (command === "capability") {
     return handleCapability(args.slice(1));
+  }
+
+  if (command === "rules") {
+    return handleRules(args.slice(1));
   }
 
   if (command === "update") {
