@@ -10,14 +10,19 @@ This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it
 ## 0. Read first, every time you start or resume
 
 1. Read `AGENTS.md` completely. Then `docs/ROADMAP.md`, `docs/MVP-SPECIFICATION.md`, `docs/architecture/ARCHITECTURE.md`, `docs/architecture/SECURITY-MODEL.md`, `docs/decisions/DECISION-VERIFY-AND-BRIEF.md`.
-2. Find your place: run `gh api repos/ezmichaely/make-it-ezy/pulls?state=all&per_page=20` and compare with the PR table in §2. The first PR in the table that is not **merged** is your current step.
+2. Find your place: run `gh api 'repos/ezmichaely/make-it-ezy/pulls?state=all&per_page=30'` and compare with the PR table in §2. Your current step is the first step in the table that has **no PR yet** (open or merged). Its base is the branch of the step before it (see rule 1).
 3. Never trust your memory of an earlier part of this session over the repository. The repo and GitHub are the truth.
 
 ## 1. Standing rules for the whole session
 
-1. **One PR at a time.** Each step is one branch from the latest `origin/main`, named exactly as in §2. Never start the next step until the previous PR is **merged** into `main`.
+1. **Stacked PRs, no waiting (owner decision, 2026-12-10).** Ez is away for this session. Each step is one branch named exactly as in §2, created from the **previous step's branch** (from `origin/main` if the previous step is already merged). Open its PR with `base` = the previous step's branch (or `main` if that step is merged), then go straight on to the next step. Do not wait for merges. This is the exception AGENTS.md §6 allows, recorded here.
 2. **Never merge. Never push to `main`.** Ez merges.
-3. **Waiting:** after you open a PR and report, poll its state every 10 minutes with `gh api repos/ezmichaely/make-it-ezy/pulls/<n>`. If `merged: true`, start the next step. If it has new review comments, or is closed without merging, stop and report. Do not poll more than 48 hours; then stop and report.
+3. **Keeping the stack clean:**
+   - Never rebase or force-push. If an earlier branch changes (a fix you made), merge that branch into every later branch, in order, and re-run `pnpm check:ci` on each.
+   - If `main` moves (Ez merged something), merge `origin/main` into the lowest open branch, then forward up the stack the same way.
+   - Each PR body starts with `Stacked on #<previous PR>` (or `Based on main`) so Ez can review bottom-up.
+   - Before starting a new step, check the open PRs once for review comments from Ez. If there are any, fix them first (on that branch, then merge forward), then continue.
+   - The owner-approval check fails on any PR that touches `VISION.md`, `AGENTS.md` or `docs/decisions/`. That is expected: note it in the PR body and continue; Ez adds the label when reviewing.
 4. **Build exactly what the decision text says.** It is in Appendix B and, after Step 1 merges, in `docs/decisions/DECISION-VERIFY-AND-BRIEF.md`. Do not add features, flags, files or abstractions it does not name. Do not "improve" the design.
 5. **No new runtime dependencies, no network calls, no LLM calls, no telemetry** (AGENTS.md §5).
 6. **Tests first:** for each behavior in the step, write the failing test, then the code.
@@ -49,9 +54,9 @@ This file is Ez's explicit instruction for this session. In `AGENTS.md` terms it
 | 15 | `task/adapter-conformance` | `test(adapter): fail when the ezy skill and the CLI list different commands` | Iceman |
 | 16 | `task/one-selection-path` | `refactor(select): one source of truth for skill and contractor selection` | Iceman |
 | 17 | `task/pilot-2-kit` | `test(bench): add the Pilot 2 kit: fixture app, hidden tests, scorer` | Iceman builds; **Ez** runs the pilot afterwards |
-| 18 | `task/runbook-close-out` | `docs: close out the gates and handoff runbook` | Iceman |
+| 18 | `task/runbook-close-out` | `docs: close out the gates and handoff runbook` | Iceman, **only after Ez has merged steps 1–17** (not in the unattended run) |
 
-Each step depends on the previous one being merged.
+Steps are stacked: each branch starts from the previous step's branch, and Ez merges them bottom-up after the session (see §1 rule 1).
 
 **Hard gate:** steps 4 to 9 build new behavior. `AGENTS.md` forbids building them until their decision rows say **Accepted**. Before writing any code in those steps, open `docs/decisions/DECISION-VERIFY-AND-BRIEF.md` on `origin/main` and check the row for that step (4: A2, 5: A3, 6: C1, 7: E, 8: F, 9: G). If it is not Accepted, stop and report. Steps 2, 3 and 10 to 16 fix open issues and approved correctness fixes (`docs/ROADMAP.md`); they need no new decision.
 
@@ -272,10 +277,33 @@ Delete `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` and its ROADMAP row; record 
 - The decision text and the code disagree in a way the text does not settle.
 - `pnpm check:ci` stays red after three honest fix attempts.
 - A step seems to need a new dependency, a network call, deleting user data, or changing a public contract not named in the decision.
-- The Claude Code docs (Step 5) do not match decision F.
+- The Claude Code docs (Step 8) do not match decision F.
 - Anything would change `VISION.md` beyond Step 1.
 
+**In this unattended session, "stop" means stop that step, not the whole session:**
+1. Leave the step's PR open as a **draft**, with the blocker written at the top of its body.
+2. Skip every step that depends on it (table below), and say so in the final report.
+3. Continue with the next step that does not depend on it, stacking on the last branch that is not blocked.
+
+| Step | Depends on |
+|---|---|
+| 2, 3, 10, 11, 13, 14, 16, 17 | nothing in this runbook (only on the branch below them) |
+| 4 | 1 |
+| 5 | 4 |
+| 6 | 1 |
+| 7 | 4, 5, 6 |
+| 8, 9 | 7 |
+| 12 | 5 |
+| 15 | 7 |
+| 18 | all others merged (Ez does this one later) |
+
+Stop the **whole** session only if `pnpm check:ci` is red on `origin/main` itself, or GitHub access fails.
+
 **Report format** (AGENTS.md §6): WHAT CHANGED / WHY / FILES / TESTS RUN (with the real `pnpm check:ci` result) / DOCS UPDATED / KNOWN LIMITATIONS / NEXT ACTION. For a PR: number, URL, branch, commit, title, Before/Now.
+
+## 3a. End of session report
+
+When the last step's PR is open, or when you stop early, write one final report: the table of steps with PR number, branch, base, CI result and owner-approval status; anything you stopped on and why; and the exact merge order for Ez (lowest first). Then stop.
 
 ## 4. Not in this session
 
