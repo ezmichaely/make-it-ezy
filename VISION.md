@@ -32,14 +32,14 @@ Ezy gives every AI agent one shared brain (Ez's decisions, standards and approve
 | Piece | Status |
 |---|---|
 | CLI: `brief` → `next` → `verify`, with gated installs and honest verification (check origins) | **Now** |
-| Golden gates: `ezy approve` turns an approved test, file or brief into a gate; `ezy verify` runs every gate itself | **Next (1)** |
-| Done-when checks: each brief requirement carries a command that `ezy verify` runs itself | **Next (2)** |
-| Intake: Ezy sharpens the request (adapted Prompt Master) and, when the idea is loose, asks first (adapted Grill Me); the answers become settled decisions the orchestrator does not ask again | **Next (3)** |
-| Strict handoff: task, settled answers, done-when, do-not-change, skills per stage, rules, finish with `ezy verify` | **Next (4)** |
-| Automatic verify: opt-in hooks run `ezy verify` when the agent stops or pushes | **Next (5)** |
-| Rules for subagents: Ezy writes its rules and gates into `AGENTS.md` so every agent and subagent sees them | **Next (6)** |
-| Orchestrator as a black box: Ezy picks one workflow owner (Superpowers by default), gives it the rules, and checks the output; it does not run the steps inside | **Next (7)** |
-| Curated skill kit with receipts: pinned skills, when each loads, conflict rules, a fence so only picked skills are visible, a with/without receipt per skill | **Later (needs its own decision)** |
+| Golden gates: `ezy approve` turns an approved test, file or brief into a gate; `ezy verify` runs every gate itself | **Now** (0.2.0) |
+| Done-when checks: each brief requirement carries a command that `ezy verify` runs itself | **Now** (0.2.0) |
+| Intake: Ezy sharpens the request (adapted Prompt Master) and, when the idea is loose, asks first (adapted Grill Me); the answers become settled decisions the orchestrator does not ask again | **Now** (0.2.0) |
+| Strict handoff: task, settled answers, done-when, do-not-change, skills per stage, rules, finish with `ezy verify` | **Now** (0.2.0) |
+| Automatic verify: opt-in hooks run `ezy verify` when the agent stops or pushes | **Now** (0.2.0) |
+| Rules for subagents: Ezy writes its rules and gates into `AGENTS.md` so every agent and subagent sees them | **Now** (0.2.0) |
+| Orchestrator as a black box: Ezy picks one workflow owner (Superpowers by default), gives it the rules, and checks the output; it does not run the steps inside | **Now** (0.2.0) |
+| Curated skill kit with receipts: pinned skills, when each loads, conflict rules, a fence so only picked skills are visible, a with/without receipt per skill | **Next (1): receipt first.** Pilot 2 (#73) must show the 0.2.0 flow works; then the kit needs its own decision |
 | Shared brain across agents: decisions, standards, approved outputs, task state, in plain repo files every agent reads | **Later** |
 | Thin router: an OpenAI-compatible local endpoint that sends read-only and grunt work to a local model and anything that changes the repository to the primary model; deterministic rules | **Later** |
 | Sub-agents in sub-sessions: use the orchestrator's own (Superpowers subagent-driven development, worktrees); Ezy only passes the rules and verifies | **Later** |

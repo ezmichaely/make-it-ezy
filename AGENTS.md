@@ -46,7 +46,7 @@ If you cannot establish these, investigate. Do not fill the gap with assumptions
 7. Current implementation and tests for actual behavior.
 8. Audits, research, archive, conversations, and generated output: evidence only.
 
-Current audit: [`docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`](./docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md). An audit is diagnostic evidence, never an automatic work order.
+No audit is active (the last one, 2026-12-08, was written before 0.2.0 and is listed in `docs/archive/README.md`). An audit is diagnostic evidence, never an automatic work order.
 
 When two sources disagree, do not silently choose one. Identify the conflict, verify the implementation, and update the owning document. If you cannot resolve it, stop and report the conflicting statements, their locations, current behavior, and the smallest decision needed.
 
@@ -137,7 +137,7 @@ For a delivered PR, include its number, URL, branch, commit, title, and Before/N
 
 ## 7. Audits
 
-An audit report goes in `docs/audits/` as `FULL-REPOSITORY-AUDIT-{MODEL-NAME}-{YYYY-MM-DD}.md` (uppercase letters, numbers, hyphens). Keep **exactly one** active audit there; delete the superseded one (git keeps it) and record it in `docs/archive/README.md`.
+An audit report goes in `docs/audits/` as `FULL-REPOSITORY-AUDIT-{MODEL-NAME}-{YYYY-MM-DD}.md` (uppercase letters, numbers, hyphens). Keep **at most one** active audit there; when a new one replaces it, or the code it describes has moved on, delete it (git keeps it) and record it in `docs/archive/README.md`.
 
 ## 8. Builder skills and tools
 
@@ -152,7 +152,7 @@ Repo-owned skills:
 
 **Graphify (optional code map):** `graphify-out/GRAPH_REPORT.md` and `graphify-out/graph.json` are committed; caches and HTML stay local.
 - Before a task: read `GRAPH_REPORT.md`, or run `graphify query "<question>"` for cross-package "what calls X" questions.
-- Freshness: the report records `Built from commit`. If `git log --oneline <that-commit>..HEAD -- apps packages` lists commits, run `graphify update .` before trusting it.
+- Freshness: run `git log --oneline $(git log -1 --format=%H -- graphify-out/graph.json)..HEAD -- apps packages`. If it lists commits, run `graphify update .` before trusting the graph. (Do not use the report's `Built from commit`: squash merges remove that commit from `main`.)
 - After a task that changes code structure: run `graphify update .` and commit both files with the task.
 - Graph output is evidence, not authority.
 

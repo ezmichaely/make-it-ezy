@@ -286,9 +286,6 @@ No CLI command currently uses the full lifecycle as a controlling pipeline. `ezy
 
 ## Post-launch
 
-| Phase | Status |
-|---|---|
-| 9 — Outcome verification | Current (bounded `ezy verify` slice shipped; full outcome verification continues) |
-| 10 — Web UI | Later |
+Phase status and what comes next: [`docs/ROADMAP.md`](./ROADMAP.md) (the only owner).
 
 Soft-C, trusted-auto, mandatory Superpowers/Graphify, and a giant marketplace remain outside the current MVP.

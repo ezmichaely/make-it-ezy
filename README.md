@@ -68,8 +68,8 @@ Work you approve stays approved: `ezy approve` records golden gates in `.ezy/gat
 - Phases 0–7: shipped
 - Phase 8 — Launch and Distribution: complete
 - Broker-directed workflow: first slice shipped
-- Phase 9 — Outcome verification: current (bounded `ezy verify` evidence slice shipped; full outcome verification continues)
-- Phase 10 — Web UI: later
+- Phase 9 — Outcome verification: current (0.2.0 shipped golden gates, done-when checks, strict handoff, hooks and rules sync; closes when Pilot 2 gives a receipt)
+- Next: curated skill kit with receipts, then the order in [`VISION.md`](./VISION.md); details in [`docs/ROADMAP.md`](./docs/ROADMAP.md)
 - Lifecycle contracts: exported internal boundary contracts, **not** the controlling CLI/planner pipeline
 
 For exact shipped CLI behavior, read [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md).
@@ -118,7 +118,7 @@ pnpm ezy next "<outcome>" --local-only
 | Accepted decisions | [`docs/decisions/`](./docs/decisions/) |
 | CI and releases | [`docs/CI.md`](./docs/CI.md) |
 | Contributing and builder skills | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |
-| Current audit (evidence, not a work order) | [`docs/audits/`](./docs/audits/) |
+| Past audits (evidence, not work orders) | [`docs/archive/README.md`](./docs/archive/README.md) |
 | Removed docs | [`docs/archive/README.md`](./docs/archive/README.md) |
 
 ## License
