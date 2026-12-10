@@ -104,3 +104,13 @@ it("CLI ezy rules sync non-TTY without --yes exits 2", async () => {
     process.chdir(prev);
   }
 });
+
+describe("rules sync with always-on skills", () => {
+  it("lists the owner's always-on skills in the block", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-rules-always-on-"));
+    mkdirSync(join(dir, ".ezy"), { recursive: true });
+    writeFileSync(join(dir, ".ezy", "always-on.json"), JSON.stringify({ version: 1, skills: ["ponytail"] }));
+    const block = renderRulesSyncBlock(dir);
+    expect(block).toContain("ALWAYS ON (set by the owner; use in every task)\n- ponytail");
+  });
+});
