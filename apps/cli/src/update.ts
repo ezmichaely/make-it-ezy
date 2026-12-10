@@ -26,10 +26,6 @@ export type EzyUpdatePlan = {
 
 const PACKAGE_NAME = "make-it-ezy";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function readJson(path: string): Record<string, unknown> | null {
   try {
     return JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
