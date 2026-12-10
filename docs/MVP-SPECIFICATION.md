@@ -136,6 +136,15 @@ Shipped (minimal):
 - **Clarify first:** when `productProfile.openQuestions` has any `blocking: true`, `ezy plan` / `ezy next` print a `Clarify first` section listing blocking questions numbered, print no handoff, and exit 2 (not-ready-to-plan; distinct from invalid brief). A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or acceptance criteria. Non-blocking questions proceed. Answered questions leave `openQuestions`; person-specified answers → `specified`; "you choose" → `delegated` with rationale + alternatives. Brief instructions include Prompt Master sharpen-first rules + original-word-for-word preservation.
 - No mandatory questionnaire; no autonomous architecture choice; no autonomous multi-agent runtime.
 
+## Strict handoff (`ezy next --prompt-only`)
+
+`ezy next "<outcome>" [--brief <path>] [--local-only] --prompt-only`
+
+- Prompt order (omit empty sections except RULES + FINISH): `TASK`, `SETTLED`, `DONE WHEN`, `DO NOT CHANGE`, `SKILLS`, `WORKFLOW`, `CONTEXT`, `RULES`, `FINISH`.
+- `SETTLED`: `productProfile.decisions` `specified`/`delegated`, values, `do not ask again` (+ rationale/alternatives for delegated); `DONE WHEN`: each required requirement + `check.command`, else `(no check: manual)`; `DO NOT CHANGE`: anchored gates (kind + path) from `readAnchoredGates`; `SKILLS`: workflow owner first + recommended, no Optional; `WORKFLOW`: stages in order; `CONTEXT`: project + research.
+- RULES (exactly 6): 1) Use exactly listed skills at listed stages; no others. 2) No swap/skip/add. 3) If a listed skill does not fit, stop and tell why; no own choice. 4) Do not change DO NOT CHANGE. 5) Subagents get DO NOT CHANGE + RULES. 6) Done means `ezy verify --run` printed PASS; never self-declare.
+- FINISH: `ezy verify "<outcome>" --brief <path> --run`; on FAIL fix named issues + rerun.
+
 ## Broker workflow — first slice
 
 Shipped:
