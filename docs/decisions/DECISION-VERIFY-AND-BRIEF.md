@@ -5,10 +5,16 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 | Part | Status |
 |---|---|
 | A. Requirement evidence | Accepted, shipped (R7); strict evidence parsing since 2026-12-08 |
-| A1. Check origin | **Proposed** (owner answers on #163, 2026-12-09); slice 1 code must not merge until this row says Accepted |
+| A1. Check origin | Accepted (Ez, 2026-12-10), shipped in #168 (slice 1); slice 2 is A3 |
+| A2. Golden gates | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
+| A3. Done-when checks | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
 | B. Retry metadata | Accepted, shipped (R14) |
 | C. Clarification and build profile | Profile shipped in briefs (R13); the clarification step (`--clarify`, #88) is approved next work, not shipped |
+| C1. Prompt Master + Grill Me in intake | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
 | D. Git as shared memory | Accepted direction |
+| E. Strict handoff | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
+| F. Opt-in hooks | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
+| G. Rules for every agent | **Proposed** (Ez, 2026-12-10); code must not merge until Accepted |
 
 ## A. Requirement evidence for `ezy verify`
 
@@ -60,6 +66,37 @@ Changes to A's table, for required criteria:
 
 Delivery: **slice 1** is the rules above. **Slice 2** (not shipped) adds an opt-in per-criterion `verify.command` that `ezy verify --run` executes itself to produce `ezy-executed` checks, plus a zero-test check (a check that ran no tests is FAIL). Until slice 2, no evidence path produces `ezy-executed`, so a PASS is always a manual PASS.
 
+## A2. Golden gates (amends A)
+
+An output Ez approved becomes a gate that no agent may break again. Each mistake is paid for once.
+
+**Command:** `ezy approve`
+
+| Form | Gate kind | What Ezy records | What `ezy verify --run` checks |
+|---|---|---|---|
+| `ezy approve test <path> --command "<argv>"` | `test` | path, command as an argv array | runs the command itself; exit 0 = pass |
+| `ezy approve file <path>` | `file` | path, sha256 of the content | sha256 of the working-tree file is unchanged |
+| `ezy approve brief [<path>]` (default `.ezy/brief.json`) | `brief` | path, sha256 | sha256 unchanged (see A3) |
+| `ezy approve list` | none | none | prints the gates |
+| `ezy approve remove <id>` | none | removes one gate from the file | none |
+
+Rules:
+
+- Gates live in `.ezy/gates.json` (schema `version: 1`, list of `{ id, kind, path, sha256?, command?, approvedAt, approvedBy, note? }`). `approvedBy` comes from `git config user.name`. The file is meant to be committed.
+- **Anchor:** `ezy verify` reads gates from the **base branch**, not the working copy: `git show <merge-base(HEAD, <base>)>:.ezy/gates.json`, where `<base>` is `--base <ref>`, else `origin/main`, else `main`. An agent that edits or commits `.ezy/gates.json` on its branch cannot remove a gate. If the branch changes `.ezy/gates.json`, the record notes it and the base version is used.
+- No base, or no `.ezy/gates.json` at the base: the gate step is skipped, and the record says "no anchored gates". It does not fail.
+- Gates run only with `--run` (same rule as scripts today). Without `--run`, anchored gates that did not run make the result `UNCERTAIN` ("Gates not run").
+- A broken gate gives **FAIL**, reason `Approved gate broken: <id> (<path>)`. Gate checks are `ezy-executed`.
+- `command` is an argv array, run with `spawn` and `shell: false`, cwd = project root, timeout 300 s, output capped at 1 MiB (same bounds as the installer). A timeout is a fail.
+- `test` gates should be preferred: they protect behavior and still allow refactors. `file` gates are for configs, copy and anything that must not change at all.
+
+## A3. Done-when checks (implements A1 slice 2)
+
+- `BriefRequirement` gets an optional `check: { command: string[]; timeoutSec?: number }` (argv array, max 20 items, each ≤ 200 chars; `timeoutSec` 1–1800, default 300).
+- `ezy verify --run` runs every `check` itself, with the same spawn rules as A2. A passing run is an `ezy-executed` check mapped to that requirement; a failing run is FAIL.
+- **Zero-test check:** if a check's output reports zero tests run (vitest, jest, node:test, pytest patterns), the check fails with `ran no tests`.
+- **Approved brief:** if the base has a `brief` gate for the brief file and the current brief's sha256 differs, the result is FAIL, `Approved brief changed`. If a brief has `check` fields but no `brief` gate, the result can be at most `UNCERTAIN` with `Brief not approved: run ezy approve brief`. This stops an agent from writing its own easy checks.
+
 ## B. Retry and resume
 
 Ezy records retry metadata for its own verify runs; it does **not** resume host-agent or provider sessions it does not control.
@@ -92,6 +129,27 @@ type BuildProductProfile = {
 - Acceptance for the clarification step: a greenfield and an existing-repo scenario tested; delegated decisions recorded; a detected stack not re-asked; bounded question count.
 - Non-goals: no requirements-management system, no mandatory questionnaire, no hard-coded framework list, no automatic migrations.
 
+## C1. Prompt Master + Grill Me in intake (implements C for #88)
+
+When a request is too vague to build without guessing, Ezy's intake asks the person before any capability is chosen. The questions are asked by the host agent, following Ezy's procedure; Ezy makes no LLM call.
+
+- **Sharpen first (Prompt Master rules):** before deciding what is blocking, the agent rewrites the request into one outcome line for the brief, following rules adapted from `nidhinjs/prompt-master` (MIT, commit `49b3a72469b1e7287d66387004ccfcca90e5968a`; the skill file credits it):
+  1. Keep every detail the person gave (names, numbers, limits, "do not" items).
+  2. Drop filler and repetition; every word must carry meaning.
+  3. Add nothing the person did not say or the repository does not show. Anything assumed goes to `productProfile.assumptions`, never into the outcome line.
+  4. Keep the person's own terms; do not rename things.
+  The original request is kept word for word (its first 200 characters if longer, the brief's string limit) in the brief's research as `{ kind: "project", finding: "<original request>", source: "person" }`, so the rewrite can always be checked against it.
+- **Trigger:** the brief's `productProfile.openQuestions` has at least one question with `blocking: true`. A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or the acceptance criteria (section C). The brief instructions say so.
+- **Stop:** `ezy next` and `ezy plan` with such a brief print a "Clarify first" section with the blocking questions, numbered, and no handoff. Exit code 2 (the brief is not ready yet), same as other input that must be fixed before planning.
+- **Procedure** (in `skills/ezy/SKILL.md`, adapted from the `grilling` skill in `mattpocock/skills`, MIT, commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; the skill file credits it):
+  1. Look in the repository first; never ask what the code or the brief already answers.
+  2. Ask in rounds. Each round asks every question whose prerequisites are already answered, numbered, each with a recommended answer.
+  3. Wait for the answers before the next round. At most 3 rounds and 10 questions in total.
+  4. The person may answer "you choose": the agent picks, and records why and what else it considered.
+- **After the answers:** the agent updates the brief. Answered questions leave `openQuestions`. A decision the person gave gets state `specified`; one the person delegated gets state `delegated` with `rationale` and `alternatives`. Then it runs `ezy next` again.
+- **Downstream:** decisions in state `specified` or `delegated` appear under SETTLED in the strict handoff (E), marked "do not ask again", so the orchestrator does not ask the same things.
+- **Not in C1:** Prompt Master or Grill Me as installed skills (Ezy carries their adapted rules; Grill Me's upstream file also sets `disable-model-invocation: true`, so an agent cannot start it), and any extra question when nothing is blocking.
+
 ## D. Git as shared memory
 
 The repository is the durable shared memory between conversations and coding agents (Claude, Cursor, Codex). Important knowledge from conversations is distilled into the repo instead of relying on transcripts.
@@ -99,3 +157,39 @@ The repository is the durable shared memory between conversations and coding age
 Precedence: architecture (what Ezy is) → decisions (why) → roadmap and approved issues/PRs (what is next) → conversations and research (evidence only, lowest).
 
 Non-goals: no raw-chat dependency for agents, no vector database for chat history, no automatic promotion of conversational ideas into decisions. Any future conversation-memory feature first needs a concrete need, a privacy boundary, a retention model and a retrieval contract.
+
+## E. Strict handoff
+
+`ezy next --prompt-only` prints the prompt in this fixed order. Each section is omitted only when it would be empty, except RULES and FINISH, which always print.
+
+```text
+TASK            the outcome, one line
+SETTLED         productProfile decisions in state specified or delegated, with values; "do not ask again"
+DONE WHEN       each required requirement: label, then its check command, or "(no check: manual)"
+DO NOT CHANGE   each anchored gate: path and kind
+SKILLS          only these: the workflow owner first (with its own process), then recommended skills; no "optional" list
+WORKFLOW        stages in order; each stage names the skill to use, the input, the output and the gate to move on
+CONTEXT         project summary and research findings
+RULES           1. Use exactly the skills listed, at the stage listed. No others.
+                2. Do not swap, skip or add a skill because you prefer another.
+                3. If a listed skill does not fit, stop and tell the person why. Do not continue with your own choice.
+                4. Do not change anything in DO NOT CHANGE.
+                5. When you hand work to a subagent, copy DO NOT CHANGE and RULES into its instructions.
+                6. Done means `ezy verify --run` printed PASS. Never say "done" yourself.
+FINISH          run `ezy verify "<outcome>" --brief <path> --run`; on FAIL, fix what it names and run it again
+```
+
+- The current contradiction (a contractor in the workflow while the skills list says "none recommended yet") is removed: the workflow owner is always listed under SKILLS.
+- `skills/ezy/SKILL.md` gets a required final step: run `ezy verify --run`, fix on FAIL, never report done before PASS.
+
+## F. Opt-in hooks
+
+`ezy hooks install` / `ezy hooks uninstall` / `ezy hooks status`. Nothing is installed without the person's yes (or `--yes`).
+
+- **Claude Code:** a `Stop` hook in the project's `.claude/settings.json` that runs `ezy verify --run --hook`. In `--hook` mode Ezy prints only the failing reasons to stderr and exits with the code that tells Claude Code to keep working. The exact hook names, input and exit-code meaning must be confirmed from Claude Code's official documentation and written into this section before any code is written. If a subagent-stop hook exists, it runs only the gate checks (fast path).
+- **Git:** a `pre-push` hook that runs `ezy verify --run` and blocks the push on FAIL.
+- Install merges into existing settings and hooks, keeps a backup, never overwrites, and `uninstall` removes only what Ezy added.
+
+## G. Rules for every agent and subagent
+
+`ezy rules sync` writes a block between `<!-- ezy:begin -->` and `<!-- ezy:end -->` in the project's `AGENTS.md` (and `CLAUDE.md` if it exists): the RULES list from E and the anchored gates. It never changes text outside the markers, is idempotent, and creates `AGENTS.md` only with the person's yes. Subagents that never see the handoff still read these files.

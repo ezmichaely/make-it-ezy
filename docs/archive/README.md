@@ -25,6 +25,12 @@ Merged into a current owner (content kept, condensed):
 | `DECISION-AGENT-BOOTSTRAP`, `-WINDOWS-SUPPORT`, `-SINGLE-PACKAGE-DISTRIBUTION` | `docs/decisions/DECISION-PLATFORM-AND-RELEASE.md` |
 | `DECISION-ENGINEERING-ORCHESTRATOR`, `-IMPROVEMENT-PROPOSALS-GOLDEN-VALIDATION` | `docs/decisions/DECISION-ORCHESTRATOR.md` |
 
+## 2026-12-10 vision consolidation (recover from this branch's parent)
+
+| Removed | Now in |
+|---|---|
+| `docs/architecture/FUTURE-ECOSYSTEM.md` | [`VISION.md`](../../VISION.md) (root; owner-protected) |
+
 Deleted as history (completed work, superseded plans, evidence):
 
 | Removed | What it was |

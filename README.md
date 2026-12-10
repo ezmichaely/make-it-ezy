@@ -109,7 +109,7 @@ pnpm ezy next "<outcome>" --local-only
 | Shipped CLI behavior | [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md) |
 | How it works | [`docs/architecture/ARCHITECTURE.md`](./docs/architecture/ARCHITECTURE.md) |
 | Security and trust | [`docs/architecture/SECURITY-MODEL.md`](./docs/architecture/SECURITY-MODEL.md) |
-| Long-term direction | [`docs/architecture/FUTURE-ECOSYSTEM.md`](./docs/architecture/FUTURE-ECOSYSTEM.md) |
+| Long-term direction | [`VISION.md`](./VISION.md) |
 | Accepted decisions | [`docs/decisions/`](./docs/decisions/) |
 | CI and releases | [`docs/CI.md`](./docs/CI.md) |
 | Contributing and builder skills | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |

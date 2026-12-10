@@ -28,7 +28,7 @@ Each item still needs its own issue and branch; none is shipped.
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
 | Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); results in the kit, section 7. Pilot 2 (does Ezy stop rework: broken approvals, false dones, tokens per correct result) is declared in the protocol; runbook step 17 builds its kit, then Ez runs it |
 | Contractor ↔ repo compatibility check | #80 | |
-| Golden gates, done-when checks, Prompt Master + Grill Me in intake, strict handoff, verify hooks, rules sync, plus open issues #151, #152, #154, #155, #157, the Pilot 1 correctness fixes and the Pilot 2 kit (steps 0–18 in [`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`](./runbooks/RUNBOOK-GATES-AND-HANDOFF.md), owner instruction 2026-12-10) | to open | Steps 4–9 wait for decision rows A2, A3, C1, E, F, G to be Accepted (added by step 1) |
+| Golden gates, done-when checks, Prompt Master + Grill Me in intake, strict handoff, verify hooks, rules sync, plus open issues #151, #152, #154, #155, #157, the Pilot 1 correctness fixes and the Pilot 2 kit (steps 0–18 in [`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`](./runbooks/RUNBOOK-GATES-AND-HANDOFF.md), owner instruction 2026-12-10) | to open | decisions proposed (A2, A3, C1, E, F, G) |
 
 ## Phases
 
@@ -54,7 +54,7 @@ Refine each phase only when the previous one is complete. Appearing here is not 
 - **Phase 12 — Host Integration Expansion:** prove one or two hosts end-to-end (Codex, Claude Code, Cursor, OpenCode, Qwen Code…), standardize adapter boundaries, keep the core host-agnostic.
 - **Phase 13 — Project Continuity:** Project Brain as a durable current-state model; reliable resume after long gaps; decisions, blockers and next actions preserved.
 - **Phase 14 — Broader Domain Expansion (conditional):** only after the coding workflow is stable; one domain at a time on the same core.
-- **Beyond:** agent-control/router integration, model/provider routing, Home Ezy Node, single UI + control plane. Unscheduled and decision-gated; see `docs/architecture/FUTURE-ECOSYSTEM.md`.
+- **Beyond:** agent-control/router integration, model/provider routing, Home Ezy Node, single UI + control plane. Unscheduled and decision-gated; see [`VISION.md`](../../VISION.md).
 
 ## Deliberately not current
 
