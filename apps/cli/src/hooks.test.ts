@@ -28,7 +28,6 @@ const OTHER_STOP = { hooks: [{ type: "command", command: "echo user-hook" }] };
 describe("Claude settings merge", () => {
   it("adds Stop and SubagentStop handlers to empty settings", () => {
     const out = addEzyClaudeHooks({});
-    expect(JSON.stringify(out)).toContain(EZY_STOP_COMMAND.replace(/"/g, '\\"'));
     expect(out).toMatchObject({ hooks: { Stop: [{ hooks: [{ type: "command", command: EZY_STOP_COMMAND }] }] } });
     expect(out).toMatchObject({ hooks: { SubagentStop: [{ hooks: [{ type: "command", command: EZY_SUBAGENT_STOP_COMMAND }] }] } });
   });

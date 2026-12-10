@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
 
 /**
@@ -133,18 +133,28 @@ export function hookPaths(projectRoot: string): HookPaths {
   };
 }
 
-function backup(file: string, backupDir: string): string {
+function backup(file: string, content: string, backupDir: string): string {
   mkdirSync(backupDir, { recursive: true });
   const target = join(backupDir, `${basename(file)}.${new Date().toISOString().replace(/[:.]/g, "-")}`);
-  copyFileSync(file, target);
+  writeFileSync(target, content, "utf8");
   return target;
 }
 
-function readSettings(path: string): JsonObject {
-  if (!existsSync(path)) return {};
-  const raw: unknown = JSON.parse(readFileSync(path, "utf8"));
-  if (!isObject(raw)) throw new Error(`${path} is not a JSON object`);
-  return raw;
+/** Reads a file once; null when it does not exist. No exists-then-read race. */
+function readTextOrNull(path: string): string | null {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+function parseSettings(path: string, raw: string | null): JsonObject {
+  if (raw === null) return {};
+  const parsed: unknown = JSON.parse(raw);
+  if (!isObject(parsed)) throw new Error(`${path} is not a JSON object`);
+  return parsed;
 }
 
 export type HooksChange = { file: string; action: string; backup?: string };
@@ -154,10 +164,11 @@ export function installHooks(projectRoot: string): { changes: HooksChange[]; not
   const changes: HooksChange[] = [];
   const notes: string[] = [];
 
-  const settings = readSettings(paths.settingsPath);
+  const settingsRaw = readTextOrNull(paths.settingsPath);
+  const settings = parseSettings(paths.settingsPath, settingsRaw);
   const nextSettings = addEzyClaudeHooks(settings);
   if (JSON.stringify(nextSettings) !== JSON.stringify(settings)) {
-    const bak = existsSync(paths.settingsPath) ? backup(paths.settingsPath, paths.backupDir) : undefined;
+    const bak = settingsRaw !== null ? backup(paths.settingsPath, settingsRaw, paths.backupDir) : undefined;
     mkdirSync(dirname(paths.settingsPath), { recursive: true });
     writeFileSync(paths.settingsPath, JSON.stringify(nextSettings, null, 2) + "\n", "utf8");
     changes.push({ file: paths.settingsPath, action: "added Stop and SubagentStop hooks", ...(bak ? { backup: bak } : {}) });
@@ -166,12 +177,12 @@ export function installHooks(projectRoot: string): { changes: HooksChange[]; not
   if (!paths.prePushPath) {
     notes.push("Not a git repository: the pre-push hook was skipped.");
   } else {
-    const existing = existsSync(paths.prePushPath) ? readFileSync(paths.prePushPath, "utf8") : null;
+    const existing = readTextOrNull(paths.prePushPath);
     const next = addEzyPrePush(existing);
     if (next !== existing) {
-      const bak = existing !== null ? backup(paths.prePushPath, paths.backupDir) : undefined;
+      const bak = existing !== null ? backup(paths.prePushPath, existing, paths.backupDir) : undefined;
       mkdirSync(dirname(paths.prePushPath), { recursive: true });
-      writeFileSync(paths.prePushPath, next, "utf8");
+      writeFileSync(paths.prePushPath, next, { encoding: "utf8", mode: 0o755 });
       chmodSync(paths.prePushPath, 0o755);
       changes.push({ file: paths.prePushPath, action: "added the ezy pre-push block", ...(bak ? { backup: bak } : {}) });
     }
@@ -183,28 +194,27 @@ export function uninstallHooks(projectRoot: string): { changes: HooksChange[]; n
   const paths = hookPaths(projectRoot);
   const changes: HooksChange[] = [];
 
-  if (existsSync(paths.settingsPath)) {
-    const settings = readSettings(paths.settingsPath);
+  const settingsRaw = readTextOrNull(paths.settingsPath);
+  if (settingsRaw !== null) {
+    const settings = parseSettings(paths.settingsPath, settingsRaw);
     const next = removeEzyClaudeHooks(settings);
     if (JSON.stringify(next) !== JSON.stringify(settings)) {
-      const bak = backup(paths.settingsPath, paths.backupDir);
+      const bak = backup(paths.settingsPath, settingsRaw, paths.backupDir);
       writeFileSync(paths.settingsPath, JSON.stringify(next, null, 2) + "\n", "utf8");
       changes.push({ file: paths.settingsPath, action: "removed Ezy's Stop and SubagentStop hooks", backup: bak });
     }
   }
 
-  if (paths.prePushPath && existsSync(paths.prePushPath)) {
-    const existing = readFileSync(paths.prePushPath, "utf8");
-    if (prePushInstalled(existing)) {
-      const bak = backup(paths.prePushPath, paths.backupDir);
-      const next = removeEzyPrePush(existing);
-      if (next === null) {
-        unlinkSync(paths.prePushPath);
-        changes.push({ file: paths.prePushPath, action: "deleted (it held only Ezy's block)", backup: bak });
-      } else {
-        writeFileSync(paths.prePushPath, next, "utf8");
-        changes.push({ file: paths.prePushPath, action: "removed the ezy pre-push block", backup: bak });
-      }
+  const existing = paths.prePushPath ? readTextOrNull(paths.prePushPath) : null;
+  if (paths.prePushPath && existing !== null && prePushInstalled(existing)) {
+    const bak = backup(paths.prePushPath, existing, paths.backupDir);
+    const next = removeEzyPrePush(existing);
+    if (next === null) {
+      unlinkSync(paths.prePushPath);
+      changes.push({ file: paths.prePushPath, action: "deleted (it held only Ezy's block)", backup: bak });
+    } else {
+      writeFileSync(paths.prePushPath, next, "utf8");
+      changes.push({ file: paths.prePushPath, action: "removed the ezy pre-push block", backup: bak });
     }
   }
   return { changes, notes: [] };
@@ -212,9 +222,7 @@ export function uninstallHooks(projectRoot: string): { changes: HooksChange[]; n
 
 export function hooksStatus(projectRoot: string): { stop: boolean; subagentStop: boolean; prePush: boolean | null } {
   const paths = hookPaths(projectRoot);
-  const claude = claudeHooksInstalled(existsSync(paths.settingsPath) ? readSettings(paths.settingsPath) : {});
-  const prePush = paths.prePushPath
-    ? prePushInstalled(existsSync(paths.prePushPath) ? readFileSync(paths.prePushPath, "utf8") : null)
-    : null;
+  const claude = claudeHooksInstalled(parseSettings(paths.settingsPath, readTextOrNull(paths.settingsPath)));
+  const prePush = paths.prePushPath ? prePushInstalled(readTextOrNull(paths.prePushPath)) : null;
   return { ...claude, prePush };
 }
