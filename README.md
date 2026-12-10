@@ -63,29 +63,42 @@ The host agent remains responsible for research, implementation, and execution. 
 
 Work you approve stays approved: `ezy approve` records golden gates in `.ezy/gates.json`, and `ezy verify --run` fails if a later change breaks one. Opt-in extras: `ezy hooks install` makes Claude Code and `git push` run the check automatically, and `ezy rules sync` writes the rules into `AGENTS.md` so subagents follow them too. Details: [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md).
 
-## Current status
+## Quick start
 
-- Phases 0–7: shipped
-- Phase 8 — Launch and Distribution: complete
-- Broker-directed workflow: first slice shipped
-- Phase 9 — Outcome verification: current (0.2.0 shipped golden gates, done-when checks, strict handoff, hooks and rules sync; closes when Pilot 2 gives a receipt)
-- Next: curated skill kit with receipts, then the order in [`VISION.md`](./VISION.md); details in [`docs/ROADMAP.md`](./docs/ROADMAP.md)
-- Lifecycle contracts: exported internal boundary contracts, **not** the controlling CLI/planner pipeline
-
-For exact shipped CLI behavior, read [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md).
-
-## Distribution
-
-`ezy update` updates `make-it-ezy` itself safely (global or local install; `--yes` required non-interactively; `--dry-run` supported; no silent third-party skills). `ezy version`, `ezy --v`, `ezy -v`, `ezy --version` prints `make-it-ezy@<version>` and provenance (mode, CLI path, project root when available). `ezy verify "<outcome>"` records bounded local outcome evidence against brief acceptance criteria (no autonomous repair, no network discovery).
-
-For end users, the intended installation is one public npm package:
+Install once (Node.js 20 or later):
 
 ```bash
 npm install --global make-it-ezy
 ezy --help
 ```
 
-The published CLI package contains the internal core runtime, so users do not need to install a second Ezy package.
+Then, in your project:
+
+```bash
+ezy brief "add a login page"            # prints instructions; your agent researches and writes .ezy/brief.json
+ezy approve brief                       # lock the brief you agree with
+git add .ezy && git commit -m "approve brief"
+                                        # approvals count only once committed: Ezy reads them from your base branch,
+                                        # so an agent on a work branch cannot change them
+ezy next "add a login page" --brief .ezy/brief.json --prompt-only
+                                        # a strict prompt for your agent, or "Clarify first" if a decision is missing
+# ...your agent does the work...
+ezy verify "add a login page" --brief .ezy/brief.json --run
+                                        # prints a run record; its "decision" is PASS / FAIL / UNCERTAIN,
+                                        # from checks Ezy runs itself
+ezy approve file <path>                 # or: ezy approve test <path> --command "<cmd>"
+git add .ezy && git commit -m "approve"  # from now on, a change that breaks it makes verify FAIL
+```
+
+Optional: `ezy hooks install` (Claude Code and `git push` run `ezy verify` for you) and `ezy rules sync` (subagents get the same rules through `AGENTS.md`). Both ask first.
+
+**Using it from your agent (`/ezy`):** copy [`skills/ezy/`](./skills/ezy/) into your project's `.claude/skills/ezy/` (Claude Code) or `.agents/skills/ezy/`. The agent then runs the steps above when you type `/ezy <what you want>`.
+
+Keep it current with `ezy update` (asks first; `--dry-run` to preview). `ezy version` prints the installed version. Every command and flag: [`docs/MVP-SPECIFICATION.md`](./docs/MVP-SPECIFICATION.md).
+
+## Current status
+
+Phase 9 (outcome verification) is current: 0.2.0 shipped golden gates, done-when checks, the strict handoff, hooks and rules sync. Next comes the curated skill kit, following [`VISION.md`](./VISION.md). Exact status and next work: [`docs/ROADMAP.md`](./docs/ROADMAP.md).
 
 ## Development
 
@@ -93,6 +106,7 @@ The published CLI package contains the internal core runtime, so users do not ne
 pnpm install
 pnpm build
 pnpm test
+pnpm check:ci     # everything CI runs; must pass before a push
 ```
 
 For builder-skill setup, read [`CONTRIBUTING.md`](./CONTRIBUTING.md#builder-skills-development-only).
@@ -118,8 +132,7 @@ pnpm ezy next "<outcome>" --local-only
 | Accepted decisions | [`docs/decisions/`](./docs/decisions/) |
 | CI and releases | [`docs/CI.md`](./docs/CI.md) |
 | Contributing and builder skills | [`CONTRIBUTING.md`](./CONTRIBUTING.md) |
-| Past audits (evidence, not work orders) | [`docs/archive/README.md`](./docs/archive/README.md) |
-| Removed docs | [`docs/archive/README.md`](./docs/archive/README.md) |
+| Removed docs and past audits (history, not work orders) | [`docs/archive/README.md`](./docs/archive/README.md) |
 
 ## License
 
