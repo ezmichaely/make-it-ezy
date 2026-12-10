@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
@@ -43,8 +43,18 @@ import {
   loadDefaultCapabilityCatalog,
   loadBundledCapabilityCatalog,
   sanitizeText,
+  parseGates,
+  readAnchoredGates,
+  runGate,
+  runArgv,
+  detectRanNoTests,
+  sha256File,
+  type Gate,
+  type CheckOrigin,
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
+import { RulesSyncError, syncRulesProject } from "./rules-sync.js";
+import { hookPaths, hooksStatus, installHooks, uninstallHooks } from "./hooks.js";
 import {
   buildEzyUpdatePlan,
   detectEzyUpdateMode,
@@ -64,11 +74,12 @@ Usage:
   ezy inspect <skill> [--local-only]
   ezy recommend <query> [--local-only]
   ezy brief "<outcome>"
-  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]
+  ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--base <ref>] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]
   ezy verify export --out <file> [--dir <verification-dir>]
   ezy compare <runA.json> <runB.json> [--json]
   ezy capability plan [--manifest <path>] [--catalog <path>] [--json]
   ezy update [--yes] [--dry-run]
+  ezy rules sync [--yes]
   ezy version
   ezy --v
   ezy brain
@@ -79,6 +90,13 @@ Usage:
   ezy install <skill> [--yes] [--allow-unreviewed] [--source owner/repo] [--local-only]
   ezy install --plan "<outcome>" [--brief <path>] [--yes] [--local-only]
   ezy install --query "<topic>" [--yes] [--local-only]
+  ezy approve test <path> --command "<cmd>"
+  ezy approve file <path>
+  ezy approve brief [<path>]
+  ezy approve list
+  ezy approve remove <id>
+  ezy hooks install|uninstall|status [--yes]
+  ezy verify --hook [--gates-only] --run
 
 Commands:
   doctor      Check Node, pnpm, Git, OS, project root, and remote skill sources (--skip-remote to skip network)
@@ -89,6 +107,7 @@ Commands:
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   verify export  Export local verification records to a deterministic JSON file (no network)
+  hooks       Opt-in: Claude Code Stop/SubagentStop hooks and a git pre-push hook that run ezy verify (asks first)
   compare     Compare two local verification run records (concise delta; no network)
   capability  Plan/inspect capability manifest actions (plan-only; no execution)
   update      Check/update make-it-ezy itself (safe; --yes or TTY confirm before update)
@@ -107,6 +126,7 @@ Flags:
   --dry-run      Show update plan without changing anything
   --source       Explicit skills source (owner/repo)
   --brief        Use an agent-written brief (JSON) instead of heuristics
+  --base         For verify: git base ref for anchored gates (default: origin/main or main)
   --plan         Build candidate list from ezy plan
   --query        Build candidate list from ezy recommend
 
@@ -580,6 +600,35 @@ function handleCapability(argv: string[]): number {
   return 0;
 }
 
+async function handleRules(argv: string[]): Promise<number> {
+  if (argv[0] !== "sync") {
+    process.stderr.write("Usage: ezy rules sync [--yes]\n");
+    return argv.length ? 2 : 1;
+  }
+  let yes = false;
+  for (const a of argv.slice(1)) {
+    if (a === "--yes" || a === "-y") yes = true;
+    else {
+      process.stderr.write(`Unknown rules flag: ${a}\nUsage: ezy rules sync [--yes]\n`);
+      return 2;
+    }
+  }
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+  try {
+    const result = await syncRulesProject(projectRoot, { yes, isTTY: process.stdin.isTTY });
+    for (const p of result.updatedFiles) process.stdout.write(`Updated ${p}\n`);
+    process.stdout.write("commit this file to make rules/gates count\n");
+    return 0;
+  } catch (err) {
+    if (err instanceof RulesSyncError) {
+      process.stderr.write(`${err.message}\n`);
+      return err.exitCode;
+    }
+    throw err;
+  }
+}
+
 async function handleUpdate(argv: string[]): Promise<number> {
   const yes = argv.includes("--yes") || argv.includes("-y");
   const dryRun = argv.includes("--dry-run");
@@ -762,6 +811,150 @@ function captureGitAttribution(cwd: string): GitAttribution | null {
   };
 }
 
+function handleApprove(argv: string[]): number {
+  const sub = argv[0];
+  if (!sub || sub === "--help" || sub === "-h") {
+    process.stderr.write("Usage: ezy approve test <path> --command \"<cmd>\" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>\n");
+    return sub ? 0 : 2;
+  }
+  const cwd = process.cwd();
+  const projectRoot = findProjectRoot(cwd) ?? cwd;
+  const gatesPath = join(projectRoot, ".ezy", "gates.json");
+  const approvedBy = gitText(projectRoot, ["config", "user.name"]) ?? "unknown";
+
+  function readGatesFileSafe(): { gates: Gate[] } {
+    if (!existsSync(gatesPath)) return { gates: [] };
+    try {
+      const raw = readJsonFile(gatesPath);
+      const parsed = parseGates(raw);
+      return { gates: parsed.gates };
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      process.stderr.write(`Invalid .ezy/gates.json: ${msg}\n`);
+      process.exitCode = 2;
+      return { gates: [] };
+    }
+  }
+
+  function writeGatesFile(gates: Gate[]): number {
+    const dir = join(projectRoot, ".ezy");
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    const out = { version: 1 as const, gates };
+    writeFileSync(gatesPath, JSON.stringify(out, null, 2) + "\n", "utf8");
+    process.stdout.write(`Wrote ${gatesPath}\ncommit this file to make the gate count\n`);
+    return 0;
+  }
+
+  if (sub === "list") {
+    if (argv.length > 1) { process.stderr.write("Usage: ezy approve list\n"); return 2; }
+    if (!existsSync(gatesPath)) { process.stdout.write("(no gates)\n"); return 0; }
+    try {
+      const raw = readJsonFile(gatesPath);
+      const parsed = parseGates(raw);
+      if (parsed.gates.length === 0) { process.stdout.write("(no gates)\n"); return 0; }
+      for (const g of parsed.gates) {
+        const extra = g.kind === "test" && g.command ? ` command=${JSON.stringify(g.command.join(" "))}` : "";
+        const sha = g.sha256 ? ` sha256=${g.sha256.slice(0, 12)}...` : "";
+        process.stdout.write(`${g.id} (${g.kind}) path=${g.path}${sha}${extra}\n`);
+      }
+      return 0;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      process.stderr.write(`Invalid .ezy/gates.json: ${msg}\n`);
+      return 2;
+    }
+  }
+
+  if (sub === "remove") {
+    const id = argv[1];
+    if (!id || argv.length > 2) { process.stderr.write("Usage: ezy approve remove <id>\n"); return 2; }
+    const { gates } = readGatesFileSafe();
+    if (process.exitCode === 2) return 2;
+    const next = gates.filter((g) => g.id !== id);
+    if (next.length === gates.length) { process.stderr.write(`No gate with id: ${id}\n`); return 2; }
+    return writeGatesFile(next);
+  }
+
+  if (sub === "file") {
+    const filePath = argv[1];
+    if (!filePath || argv.length > 2 || filePath.startsWith("--")) { process.stderr.write("Usage: ezy approve file <path>\n"); return 2; }
+    const absPath = resolve(cwd, filePath);
+    if (!existsSync(absPath)) { process.stderr.write(`File not found: ${filePath}\n`); return 2; }
+    const relPath = absPath.startsWith(projectRoot) ? absPath.slice(projectRoot.length + 1) : filePath;
+    const hash = sha256File(absPath);
+    const id = `file:${relPath}`;
+    const { gates } = readGatesFileSafe();
+    if (process.exitCode === 2) return 2;
+    const now = new Date().toISOString();
+    const idx = gates.findIndex((g) => g.id === id);
+    const gate = { id, kind: "file" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy };
+    if (idx >= 0) gates[idx] = gate;
+    else gates.push(gate);
+    return writeGatesFile(gates);
+  }
+
+  if (sub === "brief") {
+    let briefPath = argv[1];
+    if (briefPath?.startsWith("--")) { process.stderr.write("Usage: ezy approve brief [<path>]\n"); return 2; }
+    if (!briefPath) {
+      const defaultPath = join(projectRoot, ".ezy", "brief.json");
+      if (existsSync(defaultPath)) briefPath = ".ezy/brief.json";
+      else { process.stderr.write("Usage: ezy approve brief [<path>] (no .ezy/brief.json found)\n"); return 2; }
+    }
+    const absPath = resolve(cwd, briefPath);
+    if (!existsSync(absPath)) { process.stderr.write(`File not found: ${briefPath}\n`); return 2; }
+    const relPath = absPath.startsWith(projectRoot) ? absPath.slice(projectRoot.length + 1) : briefPath;
+    const hash = sha256File(absPath);
+    const id = `brief:${relPath}`;
+    const { gates } = readGatesFileSafe();
+    if (process.exitCode === 2) return 2;
+    const now = new Date().toISOString();
+    const idx = gates.findIndex((g) => g.id === id);
+    const gate = { id, kind: "brief" as const, path: relPath, sha256: hash, approvedAt: now, approvedBy };
+    if (idx >= 0) gates[idx] = gate;
+    else gates.push(gate);
+    return writeGatesFile(gates);
+  }
+
+  if (sub === "test") {
+    const testPath = argv[1];
+    if (!testPath || testPath.startsWith("--")) { process.stderr.write("Usage: ezy approve test <path> --command \"<cmd>\"\n"); return 2; }
+    let cmdStr: string | undefined;
+    for (let i = 2; i < argv.length; i++) {
+      const a = argv[i];
+      if (a === "--command") {
+        cmdStr = argv[++i];
+        if (!cmdStr) { process.stderr.write("--command requires a value\n"); return 2; }
+      } else if (a?.startsWith("--command=")) {
+        cmdStr = a.slice("--command=".length);
+        if (!cmdStr) { process.stderr.write("--command requires a value\n"); return 2; }
+      } else {
+        process.stderr.write(`Unknown flag for approve test: ${a}\n`); return 2;
+      }
+    }
+    if (!cmdStr) { process.stderr.write("Usage: ezy approve test <path> --command \"<cmd>\"\n"); return 2; }
+    if (/[|&;$><`]/.test(cmdStr)) {
+      process.stderr.write("Error: shell metacharacters not allowed in --command (use simple argv). Rejecting: | & ; $ > < `\n");
+      return 2;
+    }
+    const cmdParts = cmdStr.trim().split(/\s+/).filter(Boolean);
+    if (cmdParts.length === 0) { process.stderr.write("--command cannot be empty\n"); return 2; }
+    const relPath = testPath;
+    const id = `test:${relPath}`;
+    const { gates } = readGatesFileSafe();
+    if (process.exitCode === 2) return 2;
+    const now = new Date().toISOString();
+    const idx = gates.findIndex((g) => g.id === id);
+    const gate = { id, kind: "test" as const, path: relPath, command: cmdParts, approvedAt: now, approvedBy };
+    if (idx >= 0) gates[idx] = gate;
+    else gates.push(gate);
+    return writeGatesFile(gates);
+  }
+
+  process.stderr.write(`Unknown approve subcommand: ${sub}\nUsage: ezy approve test <path> --command "<cmd>" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>\n`);
+  return 2;
+}
+
 async function handleVerify(argv: string[]): Promise<number> {
   if (argv[0] === "export") return handleVerifyExport(argv.slice(1));
   const startedAt = new Date();
@@ -774,6 +967,9 @@ async function handleVerify(argv: string[]): Promise<number> {
   let evidencePath: string | undefined;
   let noRun = false;
   let runScripts = false;
+  let baseRef: string | undefined;
+  let hookMode = false;
+  let gatesOnly = false;
   let sessionId = process.env.EZY_SESSION_ID;
   const conditionRaw = process.env.EZY_BENCH_CONDITION?.trim();
   let condition = conditionRaw && conditionRaw.length > 0 ? conditionRaw : null;
@@ -814,8 +1010,25 @@ async function handleVerify(argv: string[]): Promise<number> {
       runScripts = true;
       continue;
     }
+    if (a === "--hook") {
+      hookMode = true;
+      continue;
+    }
+    if (a === "--gates-only") {
+      gatesOnly = true;
+      continue;
+    }
     if (a === "--yes" || a === "-y") {
       // accepted so old commands keep working; does not run scripts
+      continue;
+    }
+    if (a === "--base" || a.startsWith("--base=")) {
+      const v = a.includes("=") ? a.slice("--base=".length) : rest[++i];
+      if (!v || v.startsWith("--")) {
+        process.stderr.write("--base requires a value\n");
+        return 2;
+      }
+      baseRef = v;
       continue;
     }
     if (a === "--session-id") {
@@ -927,9 +1140,21 @@ async function handleVerify(argv: string[]): Promise<number> {
     positional.push(a);
   }
 
-  const outcome = positional.join(" ").trim();
+  if (gatesOnly && !hookMode) {
+    process.stderr.write("--gates-only works only with --hook\n");
+    return 2;
+  }
+  if (hookMode) {
+    const hookInput = readHookInput();
+    // Claude Code sets stop_hook_active when a stop hook already kept it working once; let it stop now.
+    if (hookInput?.stop_hook_active === true) return 0;
+    if (gatesOnly) return runGatesOnlyHook(baseRef, runScripts);
+  }
+
+  let outcome = positional.join(" ").trim();
+  if (!outcome && hookMode) outcome = "Claude Code stop check";
   if (!outcome) {
-    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
+    process.stderr.write('Usage: ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--base <ref>] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]\n');
     return 1;
   }
 
@@ -967,12 +1192,95 @@ async function handleVerify(argv: string[]): Promise<number> {
     brief = loaded.brief;
   }
 
+  const currentBriefFilePath = effectiveBriefPath ? resolve(cwd, effectiveBriefPath) : join(projectRoot, ".ezy", "brief.json");
+  const currentBriefRelPath = relative(projectRoot, currentBriefFilePath);
+  let matchingBriefGate: Gate | undefined;
+
+  // Gate handling (Step 4)
+  const gateNotes: string[] = [];
+  const gateResults: { id: string; kind: string; path: string; passed: boolean; reason: string; origin: "ezy-executed" }[] = [];
+  let anchoredGateCount = 0;
+  try {
+    const anchored = readAnchoredGates(projectRoot, baseRef);
+    anchoredGateCount = anchored.gatesFile?.gates.length ?? 0;
+    if (anchored.note) gateNotes.push(`gates: ${anchored.note}`);
+    matchingBriefGate = anchored.gatesFile?.gates.find((g) => g.kind === "brief" && g.path === currentBriefRelPath);
+    if (anchored.gatesFile && anchored.gatesFile.gates.length > 0) {
+      if (runScripts) {
+        for (const g of anchored.gatesFile.gates) {
+          const r = runGate(g, projectRoot);
+          gateResults.push(r);
+        }
+      } else {
+        gateNotes.push("Gates not run");
+      }
+    }
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    gateNotes.push(`gates: error reading anchored gates: ${msg}`);
+  }
+  // A Stop hook in a project with no brief and no gates has nothing to verify; let Claude stop.
+  if (hookMode && !brief && anchoredGateCount === 0) return 0;
+  // Process gate results
+  const gateFailedChecks: { id: string; passed: boolean; origin: "ezy-executed"; note?: string }[] = [];
+  for (const gr of gateResults) {
+    if (!gr.passed) {
+      gateFailedChecks.push({
+        id: gr.id,
+        passed: false,
+        origin: "ezy-executed",
+        note: `Approved gate broken: ${gr.id} (${gr.path}) - ${gr.reason}`,
+      });
+    } else {
+      gateFailedChecks.push({
+        id: gr.id,
+        passed: true,
+        origin: "ezy-executed",
+        note: gr.reason,
+      });
+    }
+  }
+  const forceGateFail = gateResults.some((g) => !g.passed);
+  const forceGatesNotRun = gateNotes.some((n) => n.includes("Gates not run"));
+
   const verificationInput = evidence.verification ?? {};
   let execution = evidence.execution ?? verificationInput.execution ?? "completed";
   let testsPassed = evidence.testsPassed ?? verificationInput.testsPassed ?? null;
   let buildPassed = evidence.buildPassed ?? verificationInput.buildPassed ?? null;
   // Record every check's origin explicitly; a check without one is agent-claimed.
-  const checks = (evidence.checks ?? verificationInput.checks ?? []).map((c) => ({ ...c, origin: c.origin ?? ("agent-claimed" as const) }));
+  const checks: { id: string; passed: boolean; requirementIds?: string[]; note?: string; origin: CheckOrigin }[] = (
+    evidence.checks ?? verificationInput.checks ?? []
+  ).map((c) => ({ ...c, origin: c.origin ?? ("agent-claimed" as const) }));
+  checks.push(...gateFailedChecks);
+
+  // Brief requirement checks (Step 5 / A3)
+  const briefRequirements = brief?.requirements ?? [];
+  const briefChecksPresent = briefRequirements.some((r) => r.check !== undefined);
+  const requirementCheckFailureReasons: string[] = [];
+  if (runScripts) {
+    for (const req of briefRequirements) {
+      if (!req.check) continue;
+      const timeoutSec = req.check.timeoutSec ?? 300;
+      const res = runArgv(req.check.command, projectRoot, timeoutSec * 1000);
+      let passed = res.ok;
+      let reason = res.reason;
+      if (passed && detectRanNoTests(res.output)) {
+        passed = false;
+        reason = "ran no tests";
+      }
+      if (!passed) {
+        requirementCheckFailureReasons.push(reason === "ran no tests" ? "ran no tests" : `Requirement check failed: ${req.id} (${reason})`);
+      }
+      checks.push({
+        id: `check:${req.id}`,
+        passed,
+        requirementIds: [req.id],
+        note: reason,
+        origin: "ezy-executed",
+      });
+    }
+  }
+
   const artifactProduced = evidence.artifactProduced ?? verificationInput.artifactProduced ?? false;
   const unmetRequirements = evidence.unmetRequirements ?? [];
 
@@ -1039,6 +1347,40 @@ async function handleVerify(argv: string[]): Promise<number> {
       artifactProduced,
     },
   });
+  let finalResult = result;
+  function addFinalReason(msg: string): void {
+    if (finalResult.reasons.includes(msg)) return;
+    finalResult = { ...finalResult, reasons: [...finalResult.reasons, msg] };
+  }
+
+  const approvedBriefChanged =
+    matchingBriefGate?.kind === "brief" &&
+    matchingBriefGate.sha256 !== sha256File(currentBriefFilePath);
+
+  if (forceGateFail) {
+    const failedGate = gateResults.find((g) => !g.passed);
+    const msg = failedGate ? `Approved gate broken: ${failedGate.id} (${failedGate.path})` : "Approved gate broken";
+    finalResult = { ...finalResult, decision: "FAIL" };
+    addFinalReason(msg);
+  } else if (forceGatesNotRun) {
+    finalResult = { ...finalResult, decision: "UNCERTAIN" };
+    addFinalReason("Gates not run");
+  }
+
+  if (approvedBriefChanged) {
+    finalResult = { ...finalResult, decision: "FAIL" };
+    addFinalReason("Approved brief changed");
+  }
+  if (requirementCheckFailureReasons.length > 0) {
+    finalResult = { ...finalResult, decision: "FAIL" };
+    for (const msg of requirementCheckFailureReasons) addFinalReason(msg);
+  }
+  const briefChecksPresentFinal = briefChecksPresent;
+  const forceBriefNotApproved = briefChecksPresentFinal && !matchingBriefGate;
+  if (forceBriefNotApproved) {
+    if (finalResult.decision !== "FAIL") finalResult = { ...finalResult, decision: "UNCERTAIN" };
+    addFinalReason("Brief not approved: run ezy approve brief");
+  }
 
   const endedAt = new Date();
   const runId = randomUUID();
@@ -1092,8 +1434,10 @@ async function handleVerify(argv: string[]): Promise<number> {
     scriptRuns,
     packageManager: packageManagerUsed,
     scriptRunRoot,
-    ...result,
-    manual: result.manual === true,
+    gates: gateResults,
+    gateNotes,
+    ...finalResult,
+    manual: finalResult.manual === true,
     startedAt: startedAt.toISOString(),
     endedAt: endedAt.toISOString(),
     durationMs: endedAt.getTime() - startedAt.getTime(),
@@ -1113,8 +1457,91 @@ async function handleVerify(argv: string[]): Promise<number> {
   mkdirSync(recordsDir, { recursive: true });
   writeFileSync(join(recordsDir, `${runId}.json`), JSON.stringify(record, null, 2) + "\n", "utf8");
 
+  const d = finalResult.decision;
+  if (hookMode) {
+    // Claude Code parses a hook's stdout as JSON on exit 0, so hook mode prints nothing there.
+    if (d === "PASS") return 0;
+    process.stderr.write(
+      `ezy verify: ${d}. Do not stop yet; fix this first:\n${finalResult.reasons.map((r) => `- ${r}`).join("\n")}\n`,
+    );
+    return 2;
+  }
   process.stdout.write(JSON.stringify(record, null, 2) + "\n");
-  return result.decision === "PASS" ? 0 : result.decision === "FAIL" ? 1 : 2;
+  return d === "PASS" ? 0 : d === "FAIL" ? 1 : 2;
+}
+
+/** Read the JSON a Claude Code hook receives on stdin. Null when there is none. */
+function readHookInput(): { stop_hook_active?: unknown } | null {
+  if (process.stdin.isTTY) return null;
+  try {
+    const raw = readFileSync(0, "utf8").trim();
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return asRecord(parsed);
+  } catch {
+    return null;
+  }
+}
+
+/** SubagentStop fast path: run only the anchored gates (decision F). Exit 2 keeps the subagent working. */
+function runGatesOnlyHook(baseRef: string | undefined, run: boolean): number {
+  if (!run) return 0;
+  const projectRoot = findProjectRoot(process.cwd()) ?? process.cwd();
+  const anchored = readAnchoredGates(projectRoot, baseRef);
+  const failed = (anchored.gatesFile?.gates ?? []).map((g) => runGate(g, projectRoot)).filter((r) => !r.passed);
+  if (failed.length === 0) return 0;
+  process.stderr.write(
+    `ezy verify: FAIL. Do not stop yet; an approved gate is broken:\n${failed
+      .map((r) => `- Approved gate broken: ${r.id} (${r.path}) - ${r.reason}`)
+      .join("\n")}\n`,
+  );
+  return 2;
+}
+
+async function handleHooks(argv: string[]): Promise<number> {
+  const sub = argv[0];
+  const yes = argv.includes("--yes") || argv.includes("-y");
+  const unknown = argv.slice(1).filter((a) => a !== "--yes" && a !== "-y");
+  if (!sub || !["install", "uninstall", "status"].includes(sub) || unknown.length > 0) {
+    process.stderr.write("Usage: ezy hooks install|uninstall|status [--yes]\n");
+    return 2;
+  }
+  const projectRoot = findProjectRoot(process.cwd()) ?? process.cwd();
+  try {
+    if (sub === "status") {
+      const st = hooksStatus(projectRoot);
+      const mark = (v: boolean | null) => (v === null ? "n/a (not a git repo)" : v ? "installed" : "not installed");
+      process.stdout.write(
+        `Claude Code Stop hook: ${mark(st.stop)}\nClaude Code SubagentStop hook: ${mark(st.subagentStop)}\ngit pre-push hook: ${mark(st.prePush)}\n`,
+      );
+      return 0;
+    }
+    const paths = hookPaths(projectRoot);
+    const files = [paths.settingsPath, ...(paths.prePushPath ? [paths.prePushPath] : [])];
+    const verb = sub === "install" ? "add Ezy's hooks to" : "remove Ezy's hooks from";
+    process.stdout.write(`This will ${verb}:\n${files.map((f) => `- ${f}`).join("\n")}\nExisting files are backed up to .ezy/backups/ first.\n`);
+    if (!yes) {
+      if (!process.stdin.isTTY) {
+        process.stderr.write("Refusing without confirmation. Re-run with --yes.\n");
+        return 2;
+      }
+      if (!(await confirmYesNo("Continue?"))) {
+        process.stdout.write("Cancelled. Nothing changed.\n");
+        return 0;
+      }
+    }
+    const result = sub === "install" ? installHooks(projectRoot) : uninstallHooks(projectRoot);
+    if (result.changes.length === 0) process.stdout.write("Nothing to change.\n");
+    for (const c of result.changes) {
+      process.stdout.write(`- ${c.file}: ${c.action}${c.backup ? ` (backup: ${c.backup})` : ""}\n`);
+    }
+    for (const n of result.notes) process.stdout.write(`Note: ${n}\n`);
+    if (sub === "install") process.stdout.write("The hooks call `ezy`, so it must be on PATH.\n");
+    return 0;
+  } catch (e) {
+    process.stderr.write(`ezy hooks ${sub} failed: ${e instanceof Error ? e.message : String(e)}\nNothing was overwritten.\n`);
+    return 2;
+  }
 }
 
 function asRecord(v: unknown): Record<string, unknown> | null {
@@ -1285,13 +1712,13 @@ function handleVerifyExport(argv: string[]): number {
     try {
       raw = readJsonFile(full);
     } catch (err) {
-      process.stderr.write(`Invalid verification record: ${full}\n- ${err instanceof Error ? err.message : String(err)}\n`);
-      return 2;
+      process.stderr.write(`Skipping non-record file (invalid JSON): ${full} (${err instanceof Error ? err.message : String(err)})\n`);
+      continue;
     }
     const rec = asRecord(raw);
     if (!rec || typeof rec.runId !== "string" || typeof rec.decision !== "string") {
-      process.stderr.write(`Invalid verification record (expected object with runId/decision): ${full}\n`);
-      return 2;
+      process.stderr.write(`Skipping non-record file: ${full}\n`);
+      continue;
     }
     records.push(rec);
   }
@@ -1418,7 +1845,7 @@ function handleCompare(argv: string[]): number {
   return 0;
 }
 
-async function main(argv: string[]): Promise<number> {
+export async function main(argv: string[]): Promise<number> {
   const args = argv.slice(2);
   const command = args[0];
 
@@ -1589,7 +2016,18 @@ async function main(argv: string[]): Promise<number> {
       brief = loaded.brief;
       briefNotes = loaded.notes;
     }
-    const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}) };
+    const blockingQuestions = (brief?.productProfile?.openQuestions ?? []).filter((q) => q.blocking);
+    if (blockingQuestions.length > 0) {
+      const lines = [`Make It Ezy — ${command}`, "", "Clarify first", ""];
+      for (let i = 0; i < blockingQuestions.length; i++) {
+        const q = blockingQuestions[i];
+        if (!q) continue;
+        lines.push(`${i + 1}. ${q.question}`);
+      }
+      process.stdout.write(lines.join("\n") + "\n");
+      return 2;
+    }
+    const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}), briefPath: briefPath ?? ".ezy/brief.json" };
     noteOnline(opts.localOnly);
     if (command === "plan") {
       const report = await planOutcome(outcome, opts);
@@ -1609,8 +2047,16 @@ async function main(argv: string[]): Promise<number> {
     return handleInstall(args.slice(1));
   }
 
+  if (command === "approve") {
+    return handleApprove(args.slice(1));
+  }
+
   if (command === "verify") {
     return handleVerify(args.slice(1));
+  }
+
+  if (command === "hooks") {
+    return handleHooks(args.slice(1));
   }
 
   if (command === "compare") {
@@ -1619,6 +2065,10 @@ async function main(argv: string[]): Promise<number> {
 
   if (command === "capability") {
     return handleCapability(args.slice(1));
+  }
+
+  if (command === "rules") {
+    return handleRules(args.slice(1));
   }
 
   if (command === "update") {

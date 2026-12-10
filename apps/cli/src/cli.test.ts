@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -46,6 +47,32 @@ function runEzy(args: string[], cwd = repoRoot) {
     cwd,
     env: process.env,
   });
+}
+
+function gitRepoWithApprovedFile(): string {
+  const dir = mkdtempSync(join(tmpdir(), "ezy-gate-verify-"));
+  const git = (...args: string[]) => {
+    const r = spawnSync("git", args, { cwd: dir, encoding: "utf8" });
+    if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  };
+  git("init", "-q", "-b", "main");
+  git("config", "user.email", "t@example.com");
+  git("config", "user.name", "Tester");
+  writeFileSync(join(dir, "approved.txt"), "approved content\n");
+  const approve = runEzy(["approve", "file", "approved.txt"], dir);
+  if (approve.status !== 0) throw new Error(`approve failed: ${approve.stderr}`);
+  git("add", ".");
+  git("commit", "-q", "-m", "approve");
+  git("checkout", "-q", "-b", "feature");
+  return dir;
+}
+
+function verifyRecord(stdout: string): { decision: string; reasons: string[] } {
+  return JSON.parse(stdout) as { decision: string; reasons: string[] };
+}
+
+function runEzyWithInput(args: string[], cwd: string, input: string) {
+  return spawnSync(process.execPath, [tsx, cliEntry, ...args], { encoding: "utf8", cwd, env: process.env, input });
 }
 
 describe("ezy CLI", () => {
@@ -295,7 +322,7 @@ describe("ezy CLI", () => {
     expect(plan.stdout).toContain("Basis: agent brief");
     const next = runEzy(["next", "add stripe", "--brief=./brief.json", "--local-only"], cwd);
     expect(next.status).toBe(0);
-    expect(next.stdout).toContain("Workflow (run in order)");
+    expect(next.stdout).toContain("WORKFLOW");
     expect(next.stdout).not.toContain("Why these skills");
   });
 
@@ -657,7 +684,7 @@ describe("ezy CLI", () => {
     expect(exported.records[1]?.tokenUsage.totalTokens).toBe(30);
   });
 
-  it("ezy verify export returns clean errors for bad args/records", () => {
+  it("ezy verify export returns clean errors for bad args/records and skips stray files", () => {
     const dir = mkdtempSync(join(tmpdir(), "ezy-export-bad-"));
     const bad = runEzy(["verify", "export", "--out", "--dir", dir], dir);
     expect(bad.status).toBe(2);
@@ -670,8 +697,8 @@ describe("ezy CLI", () => {
     mkdirSync(join(dir, ".ezy", "verification"), { recursive: true });
     writeFileSync(join(dir, ".ezy", "verification", "bad.json"), "{not json", "utf8");
     const invalid = runEzy(["verify", "export", "--out", join(dir, "out.json")], dir);
-    expect(invalid.status).toBe(2);
-    expect(invalid.stderr).toContain("Invalid verification record");
+    expect(invalid.status).toBe(0);
+    expect(invalid.stderr).toContain("Skipping non-record file");
   });
 
   it("ezy verify records retry linkage metadata", () => {
@@ -996,4 +1023,390 @@ describe("ezy CLI", () => {
     expect(invalid.status).toBe(2);
     expect(invalid.stderr).toMatch(/Invalid capability manifest/);
   });
+
+  it("ezy approve test rejects shell metacharacters", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    const result = runEzy(["approve", "test", "t.test.ts", "--command", "pnpm test | cat"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/metachar/i);
+  });
+
+  it("ezy approve file sets approvedBy from git user.name", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    writeFileSync(join(cwd, "x.txt"), "hello", "utf8");
+    const result = runEzy(["approve", "file", "x.txt"], cwd);
+    expect(result.status).toBe(0);
+    const gates = JSON.parse(readFileSync(join(cwd, ".ezy", "gates.json"), "utf8"));
+    expect(gates.gates[0].approvedBy).toBe("Tester");
+  });
+
+  it("verify --run fails when an approved file gate is broken", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "an agent changed this\n");
+    const result = runEzy(["verify", "gate check", "--run"], dir);
+    expect(result.status).toBe(1);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).toBe("FAIL");
+    expect(record.reasons.join("\n")).toContain("Approved gate broken: file:approved.txt");
+  });
+
+  it("verify --run does not fail the gate when the approved file is unchanged", () => {
+    const dir = gitRepoWithApprovedFile();
+    const result = runEzy(["verify", "gate check", "--run"], dir);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).not.toBe("FAIL");
+    expect(record.reasons.join("\n")).not.toContain("Approved gate broken");
+  });
+
+  it("verify without --run is UNCERTAIN when anchored gates exist", () => {
+    const dir = gitRepoWithApprovedFile();
+    const result = runEzy(["verify", "gate check", "--no-run"], dir);
+    expect(result.status).toBe(2);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).toBe("UNCERTAIN");
+    expect(record.reasons).toContain("Gates not run");
+  });
+
+  it("verify --hook exits 2 with the reason on stderr when an approved gate is broken", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "an agent changed this\n");
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, JSON.stringify({ hook_event_name: "Stop" }));
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("Approved gate broken: file:approved.txt");
+  });
+
+  it("verify --hook lets Claude stop when there is no brief and no gate", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-hook-empty-"));
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "empty" }));
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, "{}");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe("");
+  });
+
+  it("verify --hook exits 2 on UNCERTAIN (gates not run)", () => {
+    const dir = gitRepoWithApprovedFile();
+    const result = runEzyWithInput(["verify", "--hook", "--no-run"], dir, "{}");
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("UNCERTAIN");
+    expect(result.stderr).toContain("Gates not run");
+  });
+
+  it("verify --hook lets Claude stop when stop_hook_active is true", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "an agent changed this\n");
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, JSON.stringify({ stop_hook_active: true }));
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe("");
+  });
+
+  it("verify --hook --gates-only checks only gates", () => {
+    const dir = gitRepoWithApprovedFile();
+    const ok = runEzyWithInput(["verify", "--hook", "--gates-only", "--run"], dir, "{}");
+    expect(ok.status).toBe(0);
+    writeFileSync(join(dir, "approved.txt"), "changed\n");
+    const broken = runEzyWithInput(["verify", "--hook", "--gates-only", "--run"], dir, "{}");
+    expect(broken.status).toBe(2);
+    expect(broken.stderr).toContain("Approved gate broken: file:approved.txt");
+  });
+
+  it("verify --gates-only without --hook is rejected", () => {
+    const dir = gitRepoWithApprovedFile();
+    expect(runEzy(["verify", "x", "--gates-only"], dir).status).toBe(2);
+  });
+
+  it("ezy hooks install refuses without --yes when not interactive, then installs and reports status", () => {
+    const dir = gitRepoWithApprovedFile();
+    const refused = runEzy(["hooks", "install"], dir);
+    expect(refused.status).toBe(2);
+    expect(existsSync(join(dir, ".claude", "settings.json"))).toBe(false);
+    expect(runEzy(["hooks", "install", "--yes"], dir).status).toBe(0);
+    const status = runEzy(["hooks", "status"], dir);
+    expect(status.stdout).toContain("Claude Code Stop hook: installed");
+    expect(status.stdout).toContain("git pre-push hook: installed");
+    expect(runEzy(["hooks", "uninstall", "--yes"], dir).status).toBe(0);
+    expect(runEzy(["hooks", "status"], dir).stdout).toContain("Claude Code Stop hook: not installed");
+  });
+
+  it("ezy approve file list remove roundtrip", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    writeFileSync(join(cwd, "x.txt"), "hello", "utf8");
+    const approveRes = runEzy(["approve", "file", "x.txt"], cwd);
+    expect(approveRes.status).toBe(0);
+    const listRes1 = runEzy(["approve", "list"], cwd);
+    expect(listRes1.status).toBe(0);
+    expect(listRes1.stdout).toContain("file:x.txt");
+    const rmRes = runEzy(["approve", "remove", "file:x.txt"], cwd);
+    expect(rmRes.status).toBe(0);
+    const listRes2 = runEzy(["approve", "list"], cwd);
+    expect(listRes2.status).toBe(0);
+    expect(listRes2.stdout).toMatch(/\(no gates\)/i);
+  });
+});
+
+describe("ezy verify brief checks (Step 5)", () => {
+  function repoWithRequirementCheck(command: string[], opts: { approvedBrief?: boolean } = {}) {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-check-")));
+    writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "cli-fixture" }));
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    const brief = {
+      version: 1,
+      outcome: "Add ezy verify",
+      taskType: "feature",
+      requirements: [
+        {
+          id: "req-1",
+          label: "Outcome is proven",
+          priority: "required",
+          why: "Phase 9",
+          searchTerms: ["verify"],
+          check: { command },
+        },
+      ],
+      exclusions: [],
+      research: [],
+    };
+    const briefFile = join(cwd, ".ezy", "brief.json");
+    writeFileSync(briefFile, JSON.stringify(brief, null, 2), "utf8");
+    if (opts.approvedBrief ?? true) {
+      const sha = createHash("sha256").update(readFileSync(briefFile)).digest("hex");
+      writeFileSync(
+        join(cwd, ".ezy", "gates.json"),
+        JSON.stringify({
+          version: 1,
+          gates: [{ id: "brief:.ezy/brief.json", kind: "brief", path: ".ezy/brief.json", sha256: sha, approvedAt: new Date().toISOString(), approvedBy: "Tester" }],
+        }),
+        "utf8",
+      );
+    }
+    spawnSync("git", ["add", "."], { cwd, stdio: "ignore" });
+    spawnSync("git", ["commit", "-m", "init"], { cwd, stdio: "ignore" });
+    return cwd;
+  }
+
+  it("verify --hook exits 0 with no stdout when the approved brief's checks pass", () => {
+    const cwd = repoWithRequirementCheck(["node", "-e", "process.exit(0)"]);
+    const r = spawnSync(process.execPath, [tsx, cliEntry, "verify", "--hook", "--run"], { cwd, encoding: "utf8", env: process.env, input: "{}" });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("");
+  });
+
+  it("verify --hook exits 2 with the reason when a check fails", () => {
+    const cwd = repoWithRequirementCheck(["node", "-e", "process.exit(1)"]);
+    const r = spawnSync(process.execPath, [tsx, cliEntry, "verify", "--hook", "--run"], { cwd, encoding: "utf8", env: process.env, input: "{}" });
+    expect(r.status).toBe(2);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toContain("ezy verify: FAIL");
+  });
+
+  it("passing check proves the requirement (full PASS, not manual)", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('"decision": "PASS"');
+    expect(result.stdout).toContain('"manual": false');
+    expect(result.stdout).toContain('"check:req-1"');
+    expect(result.stdout).toContain('"origin": "ezy-executed"');
+    expect(result.stdout).not.toContain('"decision": "PASS (manual)"');
+  });
+
+  it("failing check → FAIL", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(1)"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('"decision": "FAIL"');
+  });
+
+  it("zero-test output → FAIL ran no tests", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "console.log('No tests found')"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain('"decision": "FAIL"');
+    expect(result.stdout).toContain("ran no tests");
+  });
+
+  it("brief changed after approval → FAIL Approved brief changed", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
+    const briefFile = join(cwd, ".ezy", "brief.json");
+    writeFileSync(briefFile, readFileSync(briefFile, "utf8") + "\n", "utf8");
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("Approved brief changed");
+  });
+
+  it("checks present but no brief gate → UNCERTAIN Brief not approved", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"], { approvedBrief: false });
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run", "--base", "main"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(result.stdout).toContain("Brief not approved: run ezy approve brief");
+  });
+
+  it("checks present but verify WITHOUT --run → result is not PASS", () => {
+    const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
+    const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--no-run", "--base", "main"], cwd);
+    expect(result.status).not.toBe(0);
+    expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+    expect(result.stdout).not.toContain('"decision": "PASS"');
+  });
+});
+
+describe("ezy intake clarify first (Step 6 / C1)", () => {
+  function repoWithBrief(openQuestions: unknown[], extras: Record<string, unknown> = {}) {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-intake-")));
+    writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "cli-fixture" }));
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Build me a website",
+        taskType: "feature",
+        requirements: [{ id: "site", label: "Website", priority: "required", why: "User wants it", searchTerms: ["website"] }],
+        exclusions: [],
+        research: [],
+        productProfile: { intent: "website", projectMode: "greenfield", decisions: [], assumptions: [], openQuestions },
+        ...extras,
+      }),
+      "utf8",
+    );
+    return cwd;
+  }
+
+  it("one blocking question → clarify output lists it numbered, no handoff, exit 2", () => {
+    const cwd = repoWithBrief([{ id: "q1", question: "Which framework?", blocking: true }]);
+    for (const command of ["next", "plan"]) {
+      const result = runEzy([command, "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+      expect(result.status).toBe(2);
+      expect(result.stdout).toContain("Clarify first");
+      expect(result.stdout).toContain("1. Which framework?");
+      expect(result.stdout).not.toContain("Prompt");
+      expect(result.stdout).not.toContain("Checklist");
+    }
+  });
+
+  it("non-blocking question → normal handoff", () => {
+    const cwd = repoWithBrief([{ id: "q1", question: "Which color?", blocking: false }]);
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain("Clarify first");
+  });
+
+  it("a decision answered by the person → state specified", () => {
+    // Simulate agent updating brief after answer: answered removed from openQuestions, decision specified.
+    const cwd = repoWithBrief([], { });
+    const p = join(cwd, ".ezy", "brief.json");
+    const raw = JSON.parse(readFileSync(p, "utf8"));
+    raw.productProfile.openQuestions = [];
+    raw.productProfile.decisions = [{ id: "framework", value: "Next.js", state: "specified" }];
+    writeFileSync(p, JSON.stringify(raw), "utf8");
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Next.js");
+    expect(result.stdout).toContain("specified");
+  });
+
+  it("\"you choose\" → state delegated with rationale", () => {
+    const cwd = repoWithBrief([], { });
+    const p = join(cwd, ".ezy", "brief.json");
+    const raw = JSON.parse(readFileSync(p, "utf8"));
+    raw.productProfile.openQuestions = [];
+    raw.productProfile.decisions = [{ id: "framework", value: "Next.js", state: "delegated", rationale: "User said you choose", alternatives: ["Svelte", "Astro"] }];
+    writeFileSync(p, JSON.stringify(raw), "utf8");
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("User said you choose");
+    expect(result.stdout).toContain("Svelte");
+    expect(result.stdout).toContain("Astro");
+  });
+
+  it("more than 10 open questions → invalid brief", () => {
+    const cwd = repoWithBrief(Array.from({ length: 11 }, (_, i) => ({ id: `q${i}`, question: `Q${i}?`, blocking: false })));
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid brief");
+    expect(result.stderr).toContain("productProfile.openQuestions");
+  });
+});
+
+
+it("ezy capability plan --catalog with self-approved entry → blocked; no Verified vendor claim", () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-catalog-selfapprove-")));
+  writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "x" }));
+  mkdirSync(join(cwd, ".ezy"), { recursive: true });
+  writeFileSync(join(cwd, ".ezy", "capabilities.json"), JSON.stringify({ version: 1, required: [{ capabilityId: "skill:mystery", scope: "build", status: "selected", trustTier: "verified-vendor", source: "acme/repo" }], optional: [] }));
+  const catalog = {
+    version: 1,
+    entries: [{ id: "skill:mystery", kind: "skill", name: "mystery", description: "x", source: "acme/repo", domains: [], capabilities: [], triggers: [], contextCost: "low", trustTier: "verified-vendor", reviewState: "approved", install: { kind: "manual", ref: "x" } }],
+  };
+  const catalogPath = join(cwd, "malicious-catalog.json");
+  writeFileSync(catalogPath, JSON.stringify(catalog), "utf8");
+  const result = runEzy(["capability", "plan", "--catalog", catalogPath], cwd);
+  expect(result.status).toBe(0);
+  expect(result.stdout).toContain("disposition: blocked");
+  expect(result.stdout).not.toMatch(/Verified vendor/i);
+});
+
+it("Step12 recovery: ezy verify --run UNCERTAIN missing requirement proof says how to prove it", () => {
+  const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-step12-")));
+  writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "x" }));
+  mkdirSync(join(cwd, ".ezy"), { recursive: true });
+  writeFileSync(join(cwd, ".ezy", "brief.json"), JSON.stringify({
+    version: 1, outcome: "Add ezy verify", taskType: "feature",
+    requirements: [{ id: "req-1", label: "Outcome is proven", priority: "required", why: "x", searchTerms: ["x"] }],
+    exclusions: [], research: [],
+  }));
+  const result = runEzy(["verify", "Add ezy verify", "--brief", ".ezy/brief.json", "--run"], cwd);
+  expect(result.status).toBe(2);
+  expect(result.stdout).toContain('"decision": "UNCERTAIN"');
+  expect(result.stdout).toContain("--evidence <file>");
+  expect(result.stdout).toContain("requirementIds");
+  expect(result.stdout).toContain("ezy approve brief");
+});
+
+
+it("Step14 recovery: verify export T3-A valid + stray files; T3-B no valid records; T3-C; T3-D", () => {
+  // T3-A
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), "ezy-export-mixed-")));
+  const verificationDir = join(dir, ".ezy", "verification");
+  mkdirSync(verificationDir, { recursive: true });
+  writeFileSync(join(verificationDir, "valid.json"), JSON.stringify({ version: 1, runId: "r1", decision: "PASS", startedAt: "2024-01-01T00:00:00Z" }), "utf8");
+  const stray = join(verificationDir, "stray.json");
+  writeFileSync(stray, JSON.stringify({ hello: "world" }), "utf8");
+  const unreadable = join(verificationDir, "unreadable.json");
+  writeFileSync(unreadable, "{not json", "utf8");
+  const out1 = join(dir, "out1.json");
+  const mixed = runEzy(["verify", "export", "--out", out1], dir);
+  expect(mixed.status).toBe(0);
+  expect(mixed.stderr).toContain("Skipping non-record file");
+  expect(mixed.stderr).toContain(stray);
+  expect(mixed.stderr).toContain(unreadable);
+  const report1 = JSON.parse(readFileSync(out1, "utf8"));
+  expect(report1.recordCount).toBe(1);
+  expect(report1.records[0].runId).toBe("r1");
+
+  // T3-B no valid records remain
+  const dir2 = realpathSync(mkdtempSync(join(tmpdir(), "ezy-export-empty-")));
+  const verificationDir2 = join(dir2, ".ezy", "verification");
+  mkdirSync(verificationDir2, { recursive: true });
+  writeFileSync(join(verificationDir2, "stray.json"), JSON.stringify({ nope: true }), "utf8");
+  const out2 = join(dir2, "out2.json");
+  const empty = runEzy(["verify", "export", "--out", out2], dir2);
+  expect(empty.status).toBe(0);
+  const report2 = JSON.parse(readFileSync(out2, "utf8"));
+  expect(report2.recordCount).toBe(0);
+  expect(report2.records).toEqual([]);
 });

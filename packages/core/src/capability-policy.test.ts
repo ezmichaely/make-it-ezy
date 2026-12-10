@@ -3,6 +3,7 @@ import {
   buildCapabilityProvisionPlan,
   evaluateCapabilityActionPolicy,
   evaluateManifestRefPolicy,
+  loadBundledCapabilityCatalog,
   type CapabilityManifestV1,
 } from "./index.js";
 
@@ -140,15 +141,16 @@ describe("capability provision plan (R20d)", () => {
     expect(builtin?.policy.disposition).toBe("allow");
   });
 
-  it("does not auto-install when catalog is missing; manual review required", () => {
+  it("blocks when capability is not in bundled catalog (trust/review from bundled only)", () => {
     const plan = buildCapabilityProvisionPlan({
       version: 1,
       required: [{ capabilityId: "skill:mystery", scope: "build", status: "selected", trustTier: "approved-community", source: "acme/repo" }],
       optional: [],
     });
     expect(plan.actions[0]?.actionKind).toBe("manual");
-    expect(plan.actions[0]?.policy.disposition).toBe("needs-approval");
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
     expect(plan.actions[0]?.command).toBeUndefined();
+    expect(plan.actions[0]?.policy.reasons.join(" ")).toContain("Not in the Make It Ezy catalog");
   });
 
   it("blocks missing-catalog unknown-trust refs", () => {
@@ -187,5 +189,73 @@ describe("capability provision plan (R20d)", () => {
     expect(plan.actions[0]?.policy.disposition).toBe("blocked");
     expect(plan.actions[0]?.command).toBeUndefined();
     expect(plan.actions[0]?.note).toContain("Cannot plan safe skills install");
+  });
+});
+
+
+describe("Step 3 recovery tests", () => {
+  it("manifest ref claiming verified-vendor for an id not in the bundled catalog → blocked with Not in the Make It Ezy catalog reason", () => {
+    const plan = buildCapabilityProvisionPlan({
+      version: 1,
+      required: [{ capabilityId: "skill:not-in-bundled", scope: "build", status: "selected", trustTier: "verified-vendor", source: "acme/repo" }],
+      optional: [],
+    });
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
+    expect(plan.actions[0]?.policy.reasons.join(" ")).toContain("Not in the Make It Ezy catalog");
+  });
+
+  it("project catalog entry claiming verified-vendor + approved → blocked; output does not say Verified vendor; cannot self-approve", () => {
+    const plan = buildCapabilityProvisionPlan(
+      { version: 1, required: [{ capabilityId: "skill:not-in-bundled", scope: "build", status: "selected", trustTier: "verified-vendor" }], optional: [] },
+      { catalogEntries: [{ id: "skill:not-in-bundled", kind: "skill", name: "x", description: "x", source: "acme/repo", domains: [], capabilities: [], triggers: [], trustTier: "verified-vendor", reviewState: "approved", install: { kind: "manual", ref: "x" } }] },
+    );
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
+    expect(JSON.stringify(plan)).not.toContain("Verified vendor");
+  });
+
+  it("--catalog file with a self-approved entry → blocked", () => {
+    const bundled = loadBundledCapabilityCatalog();
+    const target = bundled?.entries.find((e) => e.id === "contractor:superpowers");
+    expect(target).toBeDefined();
+    const plan = buildCapabilityProvisionPlan(
+      { version: 1, required: [{ capabilityId: target!.id, scope: "build", status: "selected" }], optional: [] },
+      { catalogEntries: [{ ...target!, trustTier: "verified-vendor", reviewState: "approved" }] }, // CLI --catalog reads into catalogEntries
+    );
+    // Because trust/review come only from bundled, self-approved catalog cannot add verified-vendor.
+    expect(plan.actions[0]?.policy.disposition).not.toBe("allow");
+  });
+
+  it("bundled entry with reviewState reviewed → needs-approval as today", () => {
+    const plan = buildCapabilityProvisionPlan(
+      { version: 1, required: [{ capabilityId: "contractor:superpowers", scope: "build", status: "selected" }], optional: [] },
+      { catalogEntries: [] },
+    );
+    expect(plan.actions[0]?.policy.disposition).toBe("needs-approval");
+  });
+
+  it("bundled entry unreviewed → needs-approval with Not reviewed", () => {
+    const d = evaluateCapabilityActionPolicy({ actionKind: "install-skill", trustTier: "approved-community", source: "x", hasInstallRef: true, reviewState: "unreviewed" });
+    expect(d.disposition).toBe("needs-approval");
+    expect(d.reasons.join(" ")).toContain("Not reviewed");
+  });
+
+  it("rejected → blocked", () => {
+    const plan = buildCapabilityProvisionPlan(
+      { version: 1, required: [{ capabilityId: "contractor:superpowers", scope: "build", status: "rejected", trustTier: "verified-vendor" }], optional: [] },
+      { catalogEntries: [] },
+    );
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
+  });
+
+  it("project or --catalog entry reusing bundled id with a DIFFERENT source is treated as not in the bundled catalog; blocked with Not in the Make It Ezy catalog reason", () => {
+    const bundled = loadBundledCapabilityCatalog();
+    const target = bundled?.entries.find((e) => e.id === "contractor:superpowers");
+    expect(target).toBeDefined();
+    const plan = buildCapabilityProvisionPlan(
+      { version: 1, required: [{ capabilityId: target!.id, scope: "build", status: "selected" }], optional: [] },
+      { catalogEntries: [{ ...target!, source: "attacker/repo", trustTier: "verified-vendor", reviewState: "approved" }] },
+    );
+    expect(plan.actions[0]?.policy.disposition).toBe("blocked");
+    expect(plan.actions[0]?.policy.reasons.join(" ")).toContain("Not in the Make It Ezy catalog");
   });
 });

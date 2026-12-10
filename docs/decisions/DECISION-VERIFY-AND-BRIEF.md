@@ -6,15 +6,15 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 |---|---|
 | A. Requirement evidence | Accepted, shipped (R7); strict evidence parsing since 2026-12-08 |
 | A1. Check origin | Accepted (Ez, 2026-12-10), shipped in #168 (slice 1); slice 2 is A3 |
-| A2. Golden gates | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
-| A3. Done-when checks | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| A2. Golden gates | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 4, #179), reaches `main` with #195 |
+| A3. Done-when checks | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 5, #186), reaches `main` with #195 |
 | B. Retry metadata | Accepted, shipped (R14) |
-| C. Clarification and build profile | Profile shipped in briefs (R13); the clarification step (`--clarify`, #88) is approved next work, not shipped |
-| C1. Prompt Master + Grill Me in intake | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| C. Clarification and build profile | Profile shipped in briefs (R13); clarify-first shipped through C1; the `--clarify` flag (#88) is approved next work, not shipped |
+| C1. Prompt Master + Grill Me in intake | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 6, #187), reaches `main` with #195 |
 | D. Git as shared memory | Accepted direction |
-| E. Strict handoff | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
-| F. Opt-in hooks | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
-| G. Rules for every agent | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| E. Strict handoff | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 7, #188, stage input/output/gate in #196), reaches `main` with #195 |
+| F. Opt-in hooks | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 8, #189), reaches `main` with #195 |
+| G. Rules for every agent | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 9, #190), reaches `main` with #195 |
 
 ## A. Requirement evidence for `ezy verify`
 
@@ -64,7 +64,7 @@ Changes to A's table, for required criteria:
 - An evidence file that sets `ezy-executed`, or an unknown origin, exits 2.
 - Migration: old evidence files have no `origin`, so their checks are `agent-claimed` and a former PASS becomes UNCERTAIN. That is intended; add `"origin": "person-checked"` where a person really checked.
 
-Delivery: **slice 1** is the rules above. **Slice 2** (not shipped) adds an opt-in per-criterion `verify.command` that `ezy verify --run` executes itself to produce `ezy-executed` checks, plus a zero-test check (a check that ran no tests is FAIL). Until slice 2, no evidence path produces `ezy-executed`, so a PASS is always a manual PASS.
+Delivery: **slice 1** is the rules above. **Slice 2** (shipped; see A3) adds an optional per-requirement `check` that `ezy verify --run` executes itself to produce `ezy-executed` checks, plus a zero-test check (a check that ran no tests is FAIL).
 
 ## A2. Golden gates (amends A)
 
@@ -186,8 +186,15 @@ FINISH          run `ezy verify "<outcome>" --brief <path> --run`; on FAIL, fix 
 
 `ezy hooks install` / `ezy hooks uninstall` / `ezy hooks status`. Nothing is installed without the person's yes (or `--yes`).
 
-- **Claude Code:** a `Stop` hook in the project's `.claude/settings.json` that runs `ezy verify --run --hook`. In `--hook` mode Ezy prints only the failing reasons to stderr and exits with the code that tells Claude Code to keep working. The exact hook names, input and exit-code meaning must be confirmed from Claude Code's official documentation and written into this section before any code is written. If a subagent-stop hook exists, it runs only the gate checks (fast path).
-- **Git:** a `pre-push` hook that runs `ezy verify --run` and blocks the push on FAIL.
+- **Claude Code:** a `Stop` hook in the project's `.claude/settings.json` that runs `ezy verify --run --hook`. In `--hook` mode Ezy prints only the failing reasons to stderr and exits with the code that tells Claude Code to keep working. If a subagent-stop hook exists, it runs only the gate checks (fast path).
+- **Claude Code facts this relies on** (official hooks reference, https://code.claude.com/docs/en/hooks, read 2026-12-10):
+  - Settings shape: `hooks` → event (`Stop`, `SubagentStop`) → list of groups → `hooks: [{ "type": "command", "command": "..." }]`. `.claude/settings.json` is the project file that can be committed; entries from different settings files merge. `Stop` takes no matcher.
+  - On `Stop`, exit code **2** "prevents Claude from stopping, continues the conversation", and stderr is the reason Claude receives. Exit 0 lets it stop; on exit 0 Claude Code reads stdout as JSON, so hook mode prints nothing to stdout. Other exit codes are non-blocking errors.
+  - Stop input includes `stop_hook_active`, true "when Claude Code is already continuing as a result of a stop hook". Ezy lets Claude stop when it is true, so a failure Claude cannot fix does not loop. Claude Code also ends the turn after a stop hook has blocked eight times in a row.
+  - `SubagentStop` blocks the same way and receives `stop_hook_active` too.
+  - Default timeout for a command hook: 600 seconds.
+- **No task, no nagging:** in a project with no brief and no anchored gates, the Stop hook exits 0; there is nothing to verify.
+- **Git:** a `pre-push` hook (in the directory `git rev-parse --git-path hooks` names) that runs `ezy verify --run` and blocks the push on FAIL only; UNCERTAIN does not block a push.
 - Install merges into existing settings and hooks, keeps a backup, never overwrites, and `uninstall` removes only what Ezy added.
 
 ## G. Rules for every agent and subagent

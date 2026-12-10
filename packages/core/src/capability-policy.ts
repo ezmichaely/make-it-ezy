@@ -19,6 +19,7 @@ export type CapabilityActionPolicyInput = {
   source?: string | undefined;
   reviewState?: "unreviewed" | "reviewed" | "approved" | "rejected" | undefined;
   hasInstallRef?: boolean | undefined;
+  bundledMissing?: boolean | undefined;
 };
 
 export type CapabilityActionPolicy = {
@@ -97,8 +98,18 @@ export function evaluateCapabilityActionPolicy(input: CapabilityActionPolicyInpu
     };
   }
 
-  // No-op actions are safe to plan/report.
+  // No-op actions are safe to plan/report, unless review is required.
   if (input.actionKind === "none") {
+    if (input.reviewState === "unreviewed" && isKnownTrust(trustTier)) {
+      return {
+        actionKind: input.actionKind,
+        risk: "low",
+        disposition: "needs-approval",
+        requiresApproval: true,
+        autoRunAllowed: false,
+        reasons: [...reasons, "Not reviewed"],
+      };
+    }
     return {
       actionKind: input.actionKind,
       risk: "low",
@@ -109,8 +120,13 @@ export function evaluateCapabilityActionPolicy(input: CapabilityActionPolicyInpu
     };
   }
 
+  if (input.reviewState === "unreviewed" && isKnownTrust(trustTier)) reasons.push("Not reviewed");
+
   // Unknown trust: default deny for any non-noop action.
   if (!isKnownTrust(trustTier)) {
+    if (input.bundledMissing) {
+      reasons.push("Not in the Make It Ezy catalog: trust and review come only from the bundled catalog.");
+    }
     reasons.push(`Trust tier "${trustTier}" is not routable/provisionable without review.`);
     reasons.push("Unknown or unapproved capabilities must not be auto-installed or executed.");
     return { actionKind: input.actionKind, risk, disposition: "blocked", requiresApproval: true, autoRunAllowed: false, reasons };

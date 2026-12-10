@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -88,9 +89,9 @@ describe("buildHandoff", () => {
     expect(skill!.path).toMatch(/\.agents[/\\]skills[/\\]frontend-design$/);
     expect(report.checklist.some((c) => /paste the prompt/i.test(c))).toBe(true);
     expect(report.checklist.some((c) => c.includes("ezy install frontend-design"))).toBe(false);
-    expect(report.prompt).toContain("Outcome:");
-    expect(report.prompt).toContain("read each SKILL.md");
-    expect(report.prompt).toContain("do not invent skills");
+    expect(report.prompt).toContain("TASK");
+    expect(report.prompt).toContain("SKILLS");
+    expect(report.prompt).toContain("No others.");
     expect(report.prompt).not.toContain("---\nname:");
     expect(report.notes.some((n) => /does not install or run/i.test(n))).toBe(true);
   });
@@ -331,7 +332,7 @@ describe("buildHandoff", () => {
     expect(report.basis).toBe("brief");
     expect(report.research).toHaveLength(1);
     expect(report.skills[0]?.covers.length).toBeGreaterThan(0);
-    expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).toContain("WORKFLOW");
     expect(report.prompt).not.toContain("Why these skills");
     expect(report.prompt).toContain("Use Stripe Checkout sessions");
   });
@@ -423,7 +424,7 @@ describe("buildHandoff", () => {
     expect(report.excluded).toEqual([{ label: "Subscriptions", why: "Out of scope" }]);
     expect(report.notes).toContain("Plan note");
     expect(report.notes.filter((n) => n === "Plan note")).toHaveLength(1);
-    expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).toContain("WORKFLOW");
     expect(report.prompt).toContain("webhooks");
     expect(report.prompt).not.toContain("Uncovered (handle directly): webhooks — Receive events");
     const text = formatHandoff(report);
@@ -472,7 +473,7 @@ describe("buildHandoff", () => {
       availability: "missing",
     });
     expect(report.checklist).toContain("ezy install superpowers --source obra/superpowers");
-    expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).toContain("WORKFLOW");
     expect(report.prompt).toMatch(/must be installed first/i);
     expect(report.prompt).toMatch(/if your host already provides/i);
     expect(report.prompt).toContain("ezy install superpowers --source obra/superpowers");
@@ -497,7 +498,7 @@ describe("buildHandoff", () => {
       entrySkill: "using-superpowers",
     });
     expect(report.checklist).not.toContain("ezy install superpowers --source obra/superpowers");
-    expect(report.prompt).toContain("Workflow (run in order)");
+    expect(report.prompt).toContain("WORKFLOW");
     expect(report.prompt).toContain("Start with its using-superpowers skill.");
     expect(report.prompt).not.toMatch(/must be installed first/i);
     const text = formatHandoff(report);
@@ -598,8 +599,8 @@ describe("buildHandoff", () => {
     const report = await buildHandoff("Build a website", { cwd: root, localOnly: true, brief });
     expect(report.productProfile?.projectMode).toBe("greenfield");
     expect(report.stages?.[0]?.id).toBe("s1");
-    expect(report.prompt).toContain("Clarification profile");
-    expect(report.prompt).toContain("Task stages");
+    expect(report.prompt).toContain("CONTEXT");
+    expect(report.prompt).toContain("WORKFLOW");
     const text = formatHandoff(report);
     expect(text).toContain("Clarification");
     expect(text).toContain("Stages");
@@ -757,5 +758,208 @@ describe("contractor availability from the host", () => {
     );
     expect(report.workflow[0]).toMatchObject({ availability: "host" });
     expect(report.checklist.join("\n")).not.toContain("Requires host skill");
+  });
+});
+
+describe("strict handoff (Step 7 / decision E)", () => {
+  const ORDER = ["TASK", "SETTLED", "DONE WHEN", "DO NOT CHANGE", "SKILLS", "WORKFLOW", "CONTEXT", "RULES", "FINISH"];
+
+  function sections(prompt: string): string[] {
+    const set = new Set(ORDER);
+    return prompt.split("\n").filter((line) => set.has(line));
+  }
+
+  it("prints strict section order; RULES and FINISH always; no Optional in prompt", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-strict-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [], productProfile: { intent: "x", projectMode: "greenfield", decisions: [], assumptions: [], openQuestions: [] } }, { cwd: root });
+    const order = sections(report.prompt);
+    expect(order).toEqual(ORDER.filter((s) => order.includes(s)));
+    expect(order.indexOf("RULES")).toBe(order.length - 2);
+    expect(order.indexOf("FINISH")).toBe(order.length - 1);
+    expect(report.prompt).toContain("RULES");
+    expect(report.prompt).toContain("FINISH");
+    expect(report.prompt).not.toContain("Optional");
+    expect(report.prompt).not.toContain("Optional (only if needed)");
+    const promptOnly = formatHandoffPromptOnly(report);
+    expect(promptOnly).not.toContain("Optional");
+    // FULL strict order when all present:
+    const full = composeHandoffFromItems(
+      "x",
+      {
+        recommended: [{ hit: { name: "a", source: "x", sourceKind: "local", id: "a", description: "", url: null, score: 1, installs: null, installedLocally: true, path: null }, reason: "" }],
+        optional: [],
+        research: [{ kind: "project", finding: "x", source: null }],
+        requirements: [{ id: "r1", label: "R", priority: "required", why: "", searchTerms: [] }],
+        productProfile: { intent: "x", projectMode: "greenfield", decisions: [{ id: "d", value: "v", state: "specified" }], assumptions: [], openQuestions: [] },
+      },
+      { cwd: root },
+    );
+    // add contractor? workflow owner can come from recommended; DO NOT CHANGE omitted if no anchored gates. Order still matches filtered.
+    expect(sections(full.prompt)).toEqual(ORDER.filter((s) => sections(full.prompt).includes(s)));
+  });
+
+  it("RULES text exactly as decision E (six rules)", () => {
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [] }, { cwd: process.cwd() });
+    expect(report.prompt).toContain(
+      [
+        "RULES",
+        "1. Use exactly the skills listed, at the stage listed. No others.",
+        "2. Do not swap, skip or add a skill because you prefer another.",
+        "3. If a listed skill does not fit, stop and tell the person why. Do not continue with your own choice.",
+        "4. Do not change anything in DO NOT CHANGE.",
+        "5. When you hand work to a subagent, copy DO NOT CHANGE and RULES into its instructions.",
+        "6. Done means `ezy verify --run` printed PASS. Never say \"done\" yourself.",
+      ].join("\n"),
+    );
+    expect(report.prompt).toContain("FINISH\nrun `ezy verify \"x\" --brief .ezy/brief.json --run`; on FAIL, fix what it names and run it again");
+  });
+
+  it("SETTLED from specified/delegated only; DONE WHEN required + check or manual; contractor/no-other contradiction gone", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-strict-settled-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    const report = composeHandoffFromItems(
+      "x",
+      {
+        recommended: [],
+        optional: [],
+        requirements: [
+          { id: "a", label: "A", priority: "required", why: "", searchTerms: [], check: { command: ["pnpm", "vitest", "run", "a.test.ts"] } },
+          { id: "b", label: "B", priority: "required", why: "", searchTerms: [] },
+          { id: "c", label: "C", priority: "optional", why: "", searchTerms: [], check: { command: ["x"] } },
+        ],
+        productProfile: {
+          intent: "x",
+          projectMode: "greenfield",
+          decisions: [
+            { id: "i", value: "1", state: "inferred" },
+            { id: "s", value: "S", state: "specified" },
+            { id: "d", value: "D", state: "delegated", rationale: "you choose", alternatives: ["E"] },
+          ],
+          assumptions: [],
+          openQuestions: [],
+        },
+      },
+      { cwd: root },
+    );
+    expect(report.prompt).toContain("- s: S [specified]; do not ask again");
+    expect(report.prompt).toContain("- d: D [delegated]; do not ask again; rationale: you choose; alternatives: E");
+    expect(report.prompt).not.toContain("- i:");
+    expect(report.prompt).toContain('- A; check command: ["pnpm","vitest","run","a.test.ts"]');
+    expect(report.prompt).toContain("- B; (no check: manual)");
+    expect(report.prompt).not.toContain("- C;");
+  });
+
+  it("DO NOT CHANGE lists anchored gates from readAnchoredGates", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-anchor-handoff-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    mkdirSync(join(root, ".ezy"), { recursive: true });
+    execSync("git init -b main", { cwd: root, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: root, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: root, stdio: "ignore" });
+    writeFileSync(join(root, "keep.txt"), "x", "utf8");
+    writeFileSync(
+      join(root, ".ezy", "gates.json"),
+      JSON.stringify({ version: 1, gates: [{ id: "file:keep.txt", kind: "file", path: "keep.txt", sha256: "abc", approvedAt: new Date().toISOString(), approvedBy: "t" }] }),
+      "utf8",
+    );
+    execSync("git add .", { cwd: root, stdio: "ignore" });
+    execSync('git commit -m init', { cwd: root, stdio: "ignore" });
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [] }, { cwd: root });
+    expect(report.prompt).toContain("DO NOT CHANGE");
+    expect(report.prompt).toContain("- file: keep.txt");
+  });
+
+  it("an unreadable gates.json is shown in DO NOT CHANGE, never dropped", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-bad-gates-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    mkdirSync(join(root, ".ezy"), { recursive: true });
+    execSync("git init -b main", { cwd: root, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: root, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: root, stdio: "ignore" });
+    writeFileSync(join(root, ".ezy", "gates.json"), JSON.stringify({ version: 1, gates: [{ id: "file:a", kind: "file", path: "a" }] }), "utf8");
+    execSync("git add .", { cwd: root, stdio: "ignore" });
+    execSync("git commit -m init", { cwd: root, stdio: "ignore" });
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [] }, { cwd: root });
+    expect(report.prompt).toContain("DO NOT CHANGE");
+    expect(report.prompt).toContain("could not be read");
+    expect(report.prompt).toContain("Stop and tell the person before changing any file.");
+  });
+
+  it("no gates.json at all → no DO NOT CHANGE section and no warning", () => {
+    const root = mkdtempSync(join(tmpdir(), "ezy-no-gates-"));
+    writeFileSync(join(root, "package.json"), JSON.stringify({ name: "x" }));
+    execSync("git init -b main", { cwd: root, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: root, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: root, stdio: "ignore" });
+    execSync("git add .", { cwd: root, stdio: "ignore" });
+    execSync("git commit -m init", { cwd: root, stdio: "ignore" });
+    const report = composeHandoffFromItems("x", { recommended: [], optional: [] }, { cwd: root });
+    expect(report.prompt).not.toContain("DO NOT CHANGE\n");
+    expect(report.prompt).not.toContain("could not be read");
+  });
+});
+
+describe("workflow stage contract (decision E: input, output, gate)", () => {
+  const checked = { id: "login", label: "Login page", priority: "required" as const, why: "", searchTerms: [], check: { command: ["npm", "test"] } };
+  const manual = { id: "style", label: "Styled form", priority: "required" as const, why: "", searchTerms: [] };
+  const skillHit = { name: "auth", source: "x/auth", sourceKind: "local" as const, id: "auth", description: "", url: null, score: 1, installs: null, installedLocally: true, path: null };
+
+  function root(): string {
+    const r = mkdtempSync(join(tmpdir(), "ezy-stage-"));
+    writeFileSync(join(r, "package.json"), JSON.stringify({ name: "x" }));
+    return r;
+  }
+
+  it("each stage names input, output and a gate from its own DONE WHEN items", () => {
+    const report = composeHandoffFromItems(
+      "x",
+      {
+        recommended: [{ hit: skillHit, reason: "r" }],
+        optional: [],
+        requirements: [checked, manual],
+        coversByName: new Map([["auth", ["login"]]]),
+        uncovered: [{ id: "style", label: "Styled form", rationale: "make it look right", priority: "required" }],
+      },
+      { cwd: root() },
+    );
+    const wf = report.prompt.slice(report.prompt.indexOf("WORKFLOW"), report.prompt.indexOf("\nRULES"));
+    expect(wf).toContain("1. Skill auth");
+    expect(wf).toContain("   Input: TASK, SETTLED, DONE WHEN and DO NOT CHANGE above");
+    expect(wf).toContain("   Output: Login page");
+    expect(wf).toContain("   Gate: the DONE WHEN checks for Login page pass (run them); then stage 2");
+    expect(wf).toContain("2. Uncovered — Styled form");
+    expect(wf).toContain("   Input: the result of stage 1");
+    expect(wf).toContain("   Output: Styled form");
+    expect(wf).toContain("   Gate: Styled form shown to the person (no check: manual); then FINISH");
+  });
+
+  it("a contractor followed by other stages owns the plan; the later stages own the checks", () => {
+    const report = composeHandoffFromItems(
+      "x",
+      {
+        recommended: [],
+        optional: [],
+        requirements: [checked],
+        contractors: [{ contractor: SUPERPOWERS_CONTRACTOR, reason: "feature" }],
+        uncovered: [{ id: "login", label: "Login page", rationale: "build it", priority: "required" }],
+      },
+      { cwd: root(), hostSkills: [], homeDir: root() },
+    );
+    expect(report.prompt).toContain("   Output: a plan from its own process that covers every DONE WHEN item");
+    expect(report.prompt).toContain("   Gate: the plan names every DONE WHEN item; then stage 2");
+    expect(report.prompt).toContain("   Gate: the DONE WHEN checks for Login page pass (run them); then FINISH");
+  });
+
+  it("a contractor that is the only stage must pass every DONE WHEN item", () => {
+    const report = composeHandoffFromItems(
+      "x",
+      { recommended: [], optional: [], requirements: [checked, manual], contractors: [{ contractor: SUPERPOWERS_CONTRACTOR, reason: "feature" }] },
+      { cwd: root(), hostSkills: [], homeDir: root() },
+    );
+    expect(report.prompt).toContain("   Output: its own plan and the work for the whole TASK");
+    expect(report.prompt).toContain(
+      "   Gate: the DONE WHEN checks for Login page pass (run them) and Styled form shown to the person (no check: manual); then FINISH",
+    );
   });
 });

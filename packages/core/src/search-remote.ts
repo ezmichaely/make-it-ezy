@@ -8,6 +8,8 @@ type SkillsShHit = {
   slug?: string;
   skillId?: string;
   name?: string;
+  description?: string;
+  summary?: string;
   installs?: number;
 };
 
@@ -104,13 +106,14 @@ export async function searchSkillsSh(
       const name = sanitizeText(item.slug ?? item.name ?? item.skillId ?? "unknown");
       const source = sanitizeText(item.source ?? "unknown");
       const installs = typeof item.installs === "number" ? item.installs : null;
-      const description = `${name} from ${source}`;
-      const base = scoreSkillText(tokens, name, description);
+      const rawDesc = sanitizeText(item.description ?? item.summary ?? "");
+      const scoreText = rawDesc ? rawDesc : `${name} from ${source}`;
+      const base = scoreSkillText(tokens, name, scoreText);
       const installBoost = installs ? Math.min(3, Math.log10(installs + 1)) : 0;
       hits.push({
         id: item.id ?? `skills.sh:${source}/${name}`,
         name,
-        description: `Catalog hit from ${source}`,
+        description: rawDesc ? rawDesc : `Catalog hit from ${source}`,
         source,
         sourceKind: "skills.sh",
         path: null,

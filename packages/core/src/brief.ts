@@ -128,12 +128,61 @@ function parseRequirement(
   const searchTerms = readList(v.searchTerms, `${path}.searchTerms`, 1, errors).map((t, i) =>
     readString(t, `${path}.searchTerms[${String(i)}]`, errors),
   );
+  let checkResult: BriefRequirement["check"] | undefined;
+  if (v.check !== undefined) {
+    if (!isRecord(v.check)) {
+      errors.push(`${path}.check: must be an object`);
+    } else {
+      const cmdPath = `${path}.check.command`;
+      if (!Array.isArray(v.check.command)) {
+        errors.push(`${cmdPath}: must be an array`);
+      } else {
+        const cmds = v.check.command as unknown[];
+        if (cmds.length < 1 || cmds.length > 20) {
+          errors.push(`${cmdPath}: must have 1 to 20 items`);
+        } else {
+          const cmdStrings: string[] = [];
+          let cmdOk = true;
+          for (let i = 0; i < cmds.length; i++) {
+            const c = cmds[i];
+            if (typeof c !== "string") {
+              errors.push(`${cmdPath}[${i}]: must be a string`);
+              cmdOk = false;
+            } else {
+              const sc = sanitizeText(c);
+              if (sc.length === 0) {
+                errors.push(`${cmdPath}[${i}]: must not be empty`);
+                cmdOk = false;
+              } else if (sc.length > 200) {
+                errors.push(`${cmdPath}[${i}]: at most 200 characters`);
+                cmdOk = false;
+              } else {
+                cmdStrings.push(sc);
+              }
+            }
+          }
+          if (cmdOk) {
+            let timeoutSec = 300;
+            if (v.check.timeoutSec !== undefined) {
+              if (typeof v.check.timeoutSec !== "number" || !Number.isInteger(v.check.timeoutSec) || v.check.timeoutSec < 1 || v.check.timeoutSec > 1800) {
+                errors.push(`${path}.check.timeoutSec: must be an integer between 1 and 1800`);
+              } else {
+                timeoutSec = v.check.timeoutSec;
+              }
+            }
+            checkResult = { command: cmdStrings, timeoutSec };
+          }
+        }
+      }
+    }
+  }
   return {
     id,
     label,
     priority: v.priority === "optional" ? "optional" : "required",
     why,
     searchTerms,
+    ...(checkResult ? { check: checkResult } : {}),
   };
 }
 
@@ -168,6 +217,9 @@ function parseProfileDecision(v: unknown, path: string, errors: string[]): Profi
   if (!state) errors.push(`${path}.state: must be one of ${DECISION_STATES.join(", ")}`);
   const value = v.value === null || v.value === undefined ? null : readString(v.value, `${path}.value`, errors, true);
   const rationale = v.rationale === undefined ? undefined : readString(v.rationale, `${path}.rationale`, errors, true);
+  if (state === "delegated" && (rationale === undefined || rationale.trim().length === 0)) {
+    errors.push(`${path}.rationale: must not be empty when state is delegated`);
+  }
   const alternatives = v.alternatives === undefined
     ? undefined
     : readList(v.alternatives, `${path}.alternatives`, 0, errors).map((a, i) => readString(a, `${path}.alternatives[${String(i)}]`, errors));
@@ -290,7 +342,8 @@ const SCHEMA_EXAMPLE = `{
       "label": "Stripe payments",   // what capability is needed
       "priority": "required",       // required | optional
       "why": "Users must pay by card",
-      "searchTerms": ["stripe", "payments"]   // used to search for skills
+      "searchTerms": ["stripe", "payments"],   // used to search for skills
+      "check": { "command": ["pnpm", "vitest", "run", "tests/login.test.ts"] }  // optional: command Ezy runs to prove this requirement
     }
   ],
   "exclusions": [
@@ -334,6 +387,15 @@ export function formatBriefInstructions(outcome: string, project: PlanProjectSum
     `- Language: ${project.language ?? "(unknown)"}`,
     `- Frameworks: ${project.frameworks.length ? project.frameworks.join(", ") : "(none detected)"}`,
     `- Local skills: ${skills.length}${skills.length ? ` (${shown}${more})` : ""}`,
+    "",
+    "Sharpen first (Prompt Master rules)",
+    "Adapted from `nidhinjs/prompt-master` (MIT, commit `49b3a72469b1e7287d66387004ccfcca90e5968a`).",
+    "1. Keep every detail the person gave (names, numbers, limits, \"do not\" items).",
+    "2. Drop filler and repetition; every word must carry meaning.",
+    "3. Add nothing the person did not say or the repository does not show. Anything assumed goes to `productProfile.assumptions`, never into the outcome line.",
+    "4. Keep the person's own terms; do not rename things.",
+    "Rewrite into one outcome line for `outcome`; keep normalized intent in `productProfile.intent` when present. The original request is kept word for word (its first 200 characters if longer, the brief's string limit) in `research` as `{ \"kind\": \"project\", \"finding\": \"<original request>\", \"source\": \"person\" }`, so the rewrite can always be checked against it.",
+    "A question in `productProfile.openQuestions` is `blocking` only when its answer would change the product, the architecture, the capability choice, the plan or the acceptance criteria; blocking questions stop `ezy next` and `ezy plan` until answered; non-blocking questions do not.",
     "",
     "Instructions for the agent",
     "1. Classify the research type(s) this outcome needs (technical, repository, web, decision, empirical, scientific, project, verification).",

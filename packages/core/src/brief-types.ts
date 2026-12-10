@@ -23,6 +23,10 @@ export type BriefRequirement = {
   priority: "required" | "optional";
   why: string;
   searchTerms: string[];
+  check?: {
+    command: string[];
+    timeoutSec?: number;
+  };
 };
 
 export type Exclusion = { label: string; why: string };

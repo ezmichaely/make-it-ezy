@@ -196,16 +196,18 @@ export function evaluateOutcome(input: OutcomeEvaluationInput): OutcomeEvaluatio
   if (required.length > 0 && missingRequirementEvidence.length > 0) {
     const claimOnly = missingRequirementEvidence.filter((r) => claimedIds.has(r.id));
     const noEvidence = missingRequirementEvidence.filter((r) => !claimedIds.has(r.id));
+    const reasons: string[] = [
+      "Required acceptance criteria exist, but one or more lack requirement-specific verified evidence; tests, builds, and unmapped checks are supporting evidence only.",
+    ];
+    for (const r of claimOnly) {
+      reasons.push(`Claim-only evidence for: ${r.label}. Its mapped checks are agent-claimed or model-graded, which cannot prove a criterion; add a person-checked check.`);
+    }
+    for (const r of noEvidence) {
+      reasons.push(`Missing requirement-specific evidence: ${r.label}. To prove it: add a check command to that requirement in the brief and run ezy approve brief (A3), or provide --evidence <file> with requirementIds and origin "person-checked".`);
+    }
     return {
       decision: "UNCERTAIN",
-      reasons: [
-        "Required acceptance criteria exist, but one or more lack requirement-specific verified evidence; tests, builds, and unmapped checks are supporting evidence only.",
-        ...claimOnly.map(
-          (r) =>
-            `Claim-only evidence for: ${r.label}. Its mapped checks are agent-claimed or model-graded, which cannot prove a criterion; add a person-checked check.`,
-        ),
-        ...noEvidence.map((r) => `Missing requirement-specific evidence: ${r.label}.`),
-      ],
+      reasons,
       unmetRequirements: [],
       evidence,
       nextAction: "escalate",

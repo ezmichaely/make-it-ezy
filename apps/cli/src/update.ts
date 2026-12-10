@@ -26,10 +26,6 @@ export type EzyUpdatePlan = {
 
 const PACKAGE_NAME = "make-it-ezy";
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function readJson(path: string): Record<string, unknown> | null {
   try {
     return JSON.parse(readFileSync(path, "utf8")) as Record<string, unknown>;
@@ -152,29 +148,45 @@ function safeRealpath(path: string): string {
   }
 }
 
-export function detectEzyUpdateMode(cwd: string, cliPath: string, projectRoot: string | null): EzyUpdateMode {
-  const resolvedCli = safeRealpath(cliPath);
-  const root = projectRoot ? safeRealpath(projectRoot) : null;
+export function detectEzyUpdateMode(
+  cwd: string,
+  cliPath: string,
+  projectRoot: string | null,
+  realpath: (path: string) => string = safeRealpath,
+): EzyUpdateMode {
+  const resolvedCli = realpath(cliPath);
+  const root = projectRoot ? realpath(projectRoot) : null;
 
-  if (root) {
-    const pkg = readJson(join(root, "package.json"));
-    const name = pkg?.name;
-    const hasSourceLayout = existsSync(join(root, "apps", "cli")) && existsSync(join(root, "packages", "core"));
-    if (name === PACKAGE_NAME && hasSourceLayout) return "workspace";
-    const nodeModules = join(root, "node_modules");
-    const sep = process.platform === "win32" ? "\\" : "/";
-    if (resolvedCli.startsWith(nodeModules + sep)) {
-      return "local";
+  // 1) Workspace: running from make-it-ezy repo source (CLI inside workspace with apps/cli + packages/core).
+  // Walk up from resolvedCli to find a workspace root.
+  let dir = dirname(resolvedCli);
+  for (let i = 0; i < 10; i++) {
+    const pkg = readJson(join(dir, "package.json"));
+    if (pkg?.name === PACKAGE_NAME && existsSync(join(dir, "apps", "cli")) && existsSync(join(dir, "packages", "core"))) {
+      return "workspace";
     }
-    const dependencies = pkg?.dependencies;
-    const devDependencies = pkg?.devDependencies;
-    const deps: Record<string, unknown> = {
-      ...(isRecord(dependencies) ? dependencies : {}),
-      ...(isRecord(devDependencies) ? devDependencies : {}),
-    };
-    if (Object.prototype.hasOwnProperty.call(deps, PACKAGE_NAME)) return "local";
+    const parent = dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
   }
 
+  // 2) Local: CLI resolved inside *this project's* node_modules, not global npm.
+  const sep = process.platform === "win32" ? "\\" : "/";
+  const localRoots = [root, realpath(cwd)].filter((v): v is string => Boolean(v));
+  for (const localRoot of localRoots) {
+    const projectNodeModules = join(localRoot, "node_modules") + sep;
+    if (resolvedCli.startsWith(projectNodeModules)) return "local";
+  }
+
+  // 3) Supporting evidence from working directory: if cwd/projectRoot is a workspace, treat as workspace.
+  if (root) {
+    const pkg = readJson(join(root, "package.json"));
+    if (pkg?.name === PACKAGE_NAME && existsSync(join(root, "apps", "cli")) && existsSync(join(root, "packages", "core"))) {
+      return "workspace";
+    }
+  }
+
+  // Default: global install
   return "global";
 }
 

@@ -40,6 +40,8 @@ export type WorkflowStage =
       skillName: string;
       skillSource: string;
       installed: boolean;
+      /** Requirement ids this stage delivers. */
+      covers: string[];
     }
   | {
       type: "custom";
@@ -47,6 +49,8 @@ export type WorkflowStage =
       task: string;
       reason: string;
       instructions: string;
+      /** Requirement ids this stage delivers. */
+      covers: string[];
     };
 
 export type HandoffReport = {

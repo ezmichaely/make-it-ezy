@@ -14,10 +14,10 @@
 3. Ezy analyzes the project and derives requirements.
 4. Ezy discovers local, curated and remote candidates.
 5. Ezy selects a minimum useful set (and may route to a contractor workflow).
-6. Ezy prints a handoff: requirements, skills, workflow stages, checklist, prompt.
+6. If the brief has blocking open questions, Ezy prints "Clarify first" and stops; otherwise it prints a strict handoff: TASK, SETTLED, DONE WHEN, DO NOT CHANGE, SKILLS, WORKFLOW (input, output, gate per stage), CONTEXT, RULES, FINISH.
 7. The user approves any installation (ezy install, gated).
 8. The host agent reads the selected skills and does the work.
-9. Optional: ezy verify records outcome evidence (PASS | FAIL | UNCERTAIN).
+9. ezy verify --run runs the done-when checks and the approved gates (read from the base branch) and records PASS | FAIL | UNCERTAIN. Opt-in hooks run it when the agent stops or pushes.
 ```
 
 Planner path: `analyze → requirements → search → select → plan → handoff`.
@@ -32,7 +32,8 @@ Planner path: `analyze → requirements → search → select → plan → hando
 | External skill installation | gates and previews | approves |
 | Skill execution, coding, research | — | ✓ |
 | Capability manifest / provisioning plan | plan only (`ezy capability plan`); never executes | acts on it |
-| Outcome verification | bounded evidence slice (`ezy verify`) | still verifies |
+| Outcome verification | runs done-when checks and approved gates with `--run` (`ezy verify`); opt-in hooks | still verifies |
+| Approved work (golden gates) | records with `ezy approve`; reads from the base branch only | must not change them |
 
 Ezy never executes external skill instructions. `ezy verify` runs the project's own test/build scripts only with `--run` (or an interactive yes), never repairs anything, and does not replace host verification.
 
@@ -78,6 +79,19 @@ ranking / selection
 A contractor is an external workflow that owns a whole task. Built-ins: **Superpowers** (feature, bugfix, refactor, greenfield, ui-change) and **deep-research** (research tasks). Routing needs a brief task type and respects each contractor's trust tier. `ezy next` prints ordered stages: contractor → selected skills → custom uncovered steps. A contractor counts as available when it is installed whole in the project or its skills are provided by the host agent (declared in `EZY_HOST_SKILLS` or found in the global skill folders); see `docs/MVP-SPECIFICATION.md` (Broker workflow).
 
 This does **not** mean Superpowers is mandatory, that Ezy executes it, or that the contractor catalog is complete.
+
+## Selection paths
+
+Each path below has one job. They differ on purpose; do not merge them (audited for #155, 2026-12-11).
+
+| Path | Code | Decides | Used by |
+|---|---|---|---|
+| Shortlist | `recommend.ts` | Up to 3 strong matches for a free-text query, plus Optional and Not needed. A browse aid, not a plan. | `ezy recommend`, the `ezy install` picker |
+| Minimum set | `select.ts` via `plan.ts` | The fewest skills that cover every required requirement, with why-selected, excluded and uncovered reasons. | `ezy plan`, `ezy next` (the handoff) |
+| Contractor | `contractors.ts` | Which built-in workflow owns the task, by task type and trust. | `ezy plan`, `ezy next` |
+| Provisioning | `capability-provision.ts` | What a manifest ref may do; trust and review come only from the bundled catalog. | `ezy capability plan` |
+
+So the same query can show three skills in `ezy recommend` and one in `ezy plan`: the shortlist lists every strong match, the plan keeps only what a requirement needs. `selection-audit.test.ts` pins this. Only the minimum set reaches the agent.
 
 ## Capability model
 

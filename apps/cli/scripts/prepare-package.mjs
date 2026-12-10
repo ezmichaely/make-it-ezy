@@ -62,6 +62,21 @@ if (!rewritten.includes("./core/index.js")) {
 }
 
 writeFileSync(entry, rewritten, "utf8");
+
+const rulesSyncPath = resolve(distDir, "rules-sync.js");
+let rulesSyncSource = null;
+try {
+  rulesSyncSource = readFileSync(rulesSyncPath, "utf8");
+} catch (err) {
+  if (err?.code !== "ENOENT") throw err;
+}
+if (rulesSyncSource !== null) {
+  const rulesSyncRewritten = rulesSyncSource
+    .replaceAll('"@make-it-ezy/core"', '"./core/index.js"')
+    .replaceAll("'@make-it-ezy/core'", "'./core/index.js'");
+  writeFileSync(rulesSyncPath, rulesSyncRewritten, "utf8");
+}
+
 chmodSync(entry, 0o755);
 
 console.log("Prepared self-contained npm package:");
