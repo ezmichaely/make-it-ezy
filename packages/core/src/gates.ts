@@ -136,6 +136,11 @@ export function readAnchoredGates(projectRoot: string, baseRef?: string): { gate
     if (!mergeBase) {
       return { gatesFile: null, baseRef: base, note: "Could not determine merge-base." };
     }
+    try {
+      execFileSync("git", ["cat-file", "-e", `${mergeBase}:.ezy/gates.json`], { cwd: projectRoot, stdio: "ignore" });
+    } catch {
+      return { gatesFile: null, baseRef: base, note: "No .ezy/gates.json at base." };
+    }
     const raw = execFileSync("git", ["show", `${mergeBase}:.ezy/gates.json`], { cwd: projectRoot, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
     const parsed = JSON.parse(raw) as unknown;
     const gatesFile = parseGates(parsed);

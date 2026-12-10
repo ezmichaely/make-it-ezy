@@ -27,6 +27,11 @@ describe("replaceMarkedBlock", () => {
   it("creates block when no markers", () => {
     expect(replaceMarkedBlock("hello", "BLOCK")).toContain("hello\n\nBLOCK");
   });
+  it("an appended or new block ends the file with a newline", () => {
+    expect(replaceMarkedBlock("hello", "BLOCK")).toBe("hello\n\nBLOCK\n");
+    expect(replaceMarkedBlock("hello\n", "BLOCK")).toBe("hello\n\nBLOCK\n");
+    expect(replaceMarkedBlock("", "BLOCK")).toBe("BLOCK\n");
+  });
   it("updates in place; outside markers byte-identical", () => {
     const before = `pre\r\n${BEGIN_MARKER}\nold\n${END_MARKER}\r\npost`;
     const after = replaceMarkedBlock(before, `${BEGIN_MARKER}\nnew\n${END_MARKER}`);

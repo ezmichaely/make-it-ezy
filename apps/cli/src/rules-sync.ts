@@ -49,10 +49,11 @@ export function replaceMarkedBlock(existing: string, block: string): string {
   if (start >= 0 && end >= 0) {
     return existing.slice(0, start) + block + existing.slice(end + END_MARKER.length);
   }
-  if (existing.length === 0) return block;
+  // Appended blocks end with a newline so the file does too.
+  if (existing.length === 0) return block + "\n";
   const endsWithNewline = existing.endsWith("\n") || existing.endsWith("\r");
   const prefix = endsWithNewline ? "\n" : "\n\n";
-  return existing + prefix + block;
+  return existing + prefix + block + "\n";
 }
 
 function isErrnoException(err: unknown, code: string): err is NodeJS.ErrnoException {
