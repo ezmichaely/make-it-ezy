@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { findProjectRoot } from "./find-project-root.js";
 import { readAnchoredGates } from "./gates.js";
+import { readAlwaysOn, skillAvailability } from "./always-on.js";
 import type { ContractorRecommendation } from "./contractors.js";
 import { contractorUnitSkills } from "./contractors.js";
 import { contractorAvailability, contractorRequiredSkills, type HostSkillOptions } from "./host-skills.js";
@@ -270,7 +271,9 @@ function renderDoneWhen(requirements: import("./brief-types.js").BriefRequiremen
     });
 }
 
-function renderSkills(skills: HandoffSkill[], workflow: WorkflowStage[]): string[] {
+type PromptAlwaysOn = { skills: { name: string; installed: boolean }[]; error?: string };
+
+function renderSkills(skills: HandoffSkill[], workflow: WorkflowStage[], alwaysOn: PromptAlwaysOn = { skills: [] }): string[] {
   const recommended = skills.filter((s) => s.bucket === "recommended");
   const contractor = workflow.find((w): w is Extract<WorkflowStage, { type: "contractor" }> => w.type === "contractor");
   const firstSkill = workflow.find((w): w is Extract<WorkflowStage, { type: "skill" }> => w.type === "skill");
@@ -284,14 +287,20 @@ function renderSkills(skills: HandoffSkill[], workflow: WorkflowStage[]): string
   }
   add(owner);
   for (const s of recommended) add(s.name);
-  if (names.length === 0) return [];
   const byName = new Map(recommended.map((sk) => [sk.name.toLowerCase(), sk]));
-  return names.map((n) => {
+  const lines = names.map((n) => {
     const sk = byName.get(n.toLowerCase());
     if (!sk) return `- ${n}`;
     const loc = sk.installed ? (sk.path ?? "(path unknown)") : `${sk.path ?? "(path unknown)"} (install first)`;
     return `- ${n} (${sk.source}) — ${loc}`;
   });
+  // Decision H: the owner's always-on skills join every task, so Rule 1 covers them.
+  for (const a of alwaysOn.skills) {
+    if (names.some((n) => n.toLowerCase() === a.name.toLowerCase())) continue;
+    lines.push(`- ${a.name} (always on, set by the owner; use in every stage)${a.installed ? "" : " — not installed; tell the person"}`);
+  }
+  if (alwaysOn.error) lines.push(`- (${alwaysOn.error.replace(/: .*$/, "")} could not be read: ${alwaysOn.error.replace(/^[^:]*: /, "")}; tell the person)`);
+  return lines;
 }
 
 function renderContext(projectSummary?: string | null, research: ResearchFinding[] = [], productProfile?: import("./brief-types.js").BuildProductProfile): string[] {
@@ -330,6 +339,7 @@ function buildPrompt(
   requirements: import("./brief-types.js").BriefRequirement[] = [],
   briefPath = ".ezy/brief.json",
   doNotChange: PromptGate[] | { unreadable: string } = [],
+  alwaysOn: PromptAlwaysOn = { skills: [] },
 ): string {
   const lines: string[] = [];
 
@@ -349,7 +359,7 @@ function buildPrompt(
       ];
   pushSection(lines, "DO NOT CHANGE", doNotChangeLines);
 
-  const skillsSection = renderSkills(skills, workflow);
+  const skillsSection = renderSkills(skills, workflow, alwaysOn);
   pushSection(lines, "SKILLS", skillsSection);
 
   if (workflow.length) {
@@ -470,6 +480,11 @@ export function composeHandoffFromItems(
     ...(options.hostSkills !== undefined ? { hostSkills: options.hostSkills } : {}),
   };
   const workflow = buildWorkflow(contractors, skills, uncovered, trimmed, cwd, hostOptions);
+  const alwaysOnFile = readAlwaysOn(projectRoot);
+  const alwaysOn: PromptAlwaysOn = {
+    skills: alwaysOnFile.skills.map((name) => ({ name, installed: skillAvailability(name, projectRoot, hostOptions) !== "missing" })),
+    ...(alwaysOnFile.error ? { error: alwaysOnFile.error } : {}),
+  };
 
   const checklist: string[] = [];
   const seenInstall = new Set<string>();
@@ -488,6 +503,9 @@ export function composeHandoffFromItems(
       seenInstall.add(s.name);
       checklist.push(`ezy install ${s.name} --source ${s.source}`);
     }
+  }
+  for (const a of alwaysOn.skills) {
+    if (!a.installed) checklist.push(`Always-on skill not installed: ${a.name}`);
   }
   if (workflow.length) {
     checklist.push("Follow the Workflow section in order (contractor → skills → uncovered)");
@@ -511,6 +529,7 @@ export function composeHandoffFromItems(
       items.requirements ?? [],
       items.briefPath ?? ".ezy/brief.json",
       readPromptGates(projectRoot),
+      alwaysOn,
     ),
     notes: [...new Set([...BASE_NOTES, ...(items.notes ?? [])])],
     basis: items.basis ?? "heuristic",

@@ -15,6 +15,7 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 | E. Strict handoff | Accepted (Ez, 2026-12-10); shipped in 0.2.0 (runbook step 7, #188, stage input/output/gate in #196) |
 | F. Opt-in hooks | Accepted (Ez, 2026-12-10); shipped in 0.2.0 (runbook step 8, #189) |
 | G. Rules for every agent | Accepted (Ez, 2026-12-10); shipped in 0.2.0 (runbook step 9, #190) |
+| H. Always-on skills | Accepted (Ez, 2026-12-11); built, not released |
 
 ## A. Requirement evidence for `ezy verify`
 
@@ -200,3 +201,18 @@ FINISH          run `ezy verify "<outcome>" --brief <path> --run`; on FAIL, fix 
 ## G. Rules for every agent and subagent
 
 `ezy rules sync` writes a block between `<!-- ezy:begin -->` and `<!-- ezy:end -->` in the project's `AGENTS.md` (and `CLAUDE.md` if it exists): the RULES list from E and the anchored gates. It never changes text outside the markers, is idempotent, and creates `AGENTS.md` only with the person's yes. Subagents that never see the handoff still read these files.
+
+## H. Always-on skills (owner-set)
+
+**Decision (Ez, 2026-12-11):** the project owner can name skills that apply to every task, for example a workflow (Superpowers) and behavior guidelines (Karpathy guidelines, Ponytail). The owner decides; Ezy does not pick them.
+
+- The owner writes `.ezy/always-on.json`: `{ "version": 1, "skills": ["<skill folder name>", …] }`, at most 10, lowercase letters, digits and hyphens. Commit it like any project rule.
+- `ezy next` lists each one under SKILLS as "always on, set by the owner; use in every stage", after the workflow owner and the recommended skills, so Rule 1 ("use exactly the skills listed") covers them instead of forbidding them.
+- A skill that is not in the project's `.agents/skills` or `.claude/skills`, not declared by the host (`EZY_HOST_SKILLS`) and not in the global skill folders is marked "not installed; tell the person", with a checklist line. Ezy never installs it from this file.
+- An unreadable or invalid file is shown in SKILLS, never dropped silently.
+- `ezy rules sync` adds an `ALWAYS ON` list to its block, so subagents see it.
+
+**Why:** the strict handoff (E) only lists skills the plan picks, so standing guidelines that fit every task were forbidden by Rule 1. Found while dogfooding Ezy on its own repository. This is a first slice of the curated kit's "when each loads" (VISION); the kit decision may replace the file format.
+
+**Not in scope:** choosing always-on skills automatically, per-task exceptions, installing them.
+

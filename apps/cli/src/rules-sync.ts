@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { composeHandoffFromItems, readAnchoredGates } from "@make-it-ezy/core";
+import { composeHandoffFromItems, readAlwaysOn, readAnchoredGates } from "@make-it-ezy/core";
 import { confirmYesNo } from "./select.js";
 
 export const BEGIN_MARKER = "<!-- ezy:begin -->";
@@ -36,6 +36,10 @@ function renderDoNotChange(projectRoot: string): string[] {
 
 export function renderRulesSyncBlock(projectRoot: string): string {
   const parts = [BEGIN_MARKER, renderRulesList(projectRoot)];
+  const alwaysOn = readAlwaysOn(projectRoot);
+  if (alwaysOn.skills.length > 0) {
+    parts.push("", "ALWAYS ON (set by the owner; use in every task)", ...alwaysOn.skills.map((n) => `- ${n}`));
+  }
   const doNotChange = renderDoNotChange(projectRoot);
   if (doNotChange.length > 0) parts.push("", "DO NOT CHANGE", ...doNotChange);
   else parts.push("", "DO NOT CHANGE", "- (no anchored gates)");
