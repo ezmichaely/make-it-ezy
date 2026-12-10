@@ -175,7 +175,7 @@ Current:
 
 ## Bounded `ezy verify` outcome evidence slice
 
-`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
+`ezy verify "<outcome>" [--brief <path>] [--evidence <path>] [--run] [--no-run] [--yes] [--base <ref>] [--session-id <id>] [--condition <value>] [--retry-of <runId>] [--retry-reason <text>] [--interrupted] [--time-budget-ms <n>] [--token-input <n>] [--token-output <n>] [--total-tokens <n>] [--cost-usd <n>]`
 
 - Loads acceptance criteria from `.ezy/brief.json` or `--brief`; `.ezy/brief.json` is optional validated intake.
 - `--run` runs existing package `test` and `build` scripts in the detected project root using the detected package manager; no autonomous repair; no installs; no third-party execution beyond project scripts; no network discovery. Script output goes to stderr; each script has a 15-minute timeout. A script that cannot start, times out or is killed is recorded as not run (`execution: unknown`, so `UNCERTAIN`), not as a failed test.
@@ -209,6 +209,15 @@ Minimal R20c+d planning surface (local, no auto-execution):
 - returns per-capability action plan + policy disposition (`allow|needs-approval|blocked`);
 - for known safe `skills-cli` install refs, emits a **plan-only** command preview (pinned skills CLI) but does **not execute** it;
 - never installs, enables tools, configures providers, or runs provisioning actions.
+
+## `ezy approve`
+
+`ezy approve test <path> --command "<cmd>" | ezy approve file <path> | ezy approve brief [<path>] | ezy approve list | ezy approve remove <id>`
+
+- Writes/updates `.ezy/gates.json` (v1). Record the file in git so gates count in CI/reviews.
+- `test` gates run an argv command with `shell: false`, a 300s timeout, and a 1 MiB output cap; shell metacharacters are rejected.
+- `file` and `brief` gates store a SHA-256 of the approved file.
+- `ezy verify --run --base <ref>` (or default base detection) runs anchored gates from the merge-base; a failed gate fails verification (`Approved gate broken: ...`). Without `--run`, anchored gates cause `UNCERTAIN` (`Gates not run`).
 
 ## `ezy verify export`
 
