@@ -28,7 +28,7 @@ Each item still needs its own issue and branch; none is shipped.
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
 | Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); results in the kit, section 7. Pilot 2 (does Ezy stop rework: broken approvals, false dones, tokens per correct result) is declared in the protocol; runbook step 17 builds its kit, then Ez runs it |
 | Contractor ↔ repo compatibility check | #80 | |
-| Golden gates, done-when checks, Prompt Master + Grill Me in intake, strict handoff, verify hooks, rules sync, plus open issues #151, #152, #154, #155, #157, the Pilot 1 correctness fixes and the Pilot 2 kit (steps 0–18 in [`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`](./runbooks/RUNBOOK-GATES-AND-HANDOFF.md), owner instruction 2026-12-10) | in progress on `staging` | decisions accepted 2026-12-10 (A2, A3, C1, E, F, G). On `staging`, not released: steps 2, 3, 4 (golden gates), 5, 10–14; step 6 in progress on `task/grill-intake` |
+| Golden gates, done-when checks, Prompt Master + Grill Me in intake, strict handoff, verify hooks, rules sync, plus open issues #151, #152, #154, #155, #157, the Pilot 1 correctness fixes and the Pilot 2 kit (steps 0–18 in [`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`](./runbooks/RUNBOOK-GATES-AND-HANDOFF.md), owner instruction 2026-12-10) | in progress on `staging` | decisions accepted 2026-12-10 (A2, A3, C1, E, F, G). On `staging`, not released: steps 2, 3, 4 (golden gates), 5, 6, 8 (hooks), 10–14 |
 
 ## Phases
 

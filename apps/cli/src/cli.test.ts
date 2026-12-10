@@ -71,6 +71,10 @@ function verifyRecord(stdout: string): { decision: string; reasons: string[] } {
   return JSON.parse(stdout) as { decision: string; reasons: string[] };
 }
 
+function runEzyWithInput(args: string[], cwd: string, input: string) {
+  return spawnSync(process.execPath, [tsx, cliEntry, ...args], { encoding: "utf8", cwd, env: process.env, input });
+}
+
 describe("ezy CLI", () => {
   it("prints help", () => {
     const result = runEzy(["--help"]);
@@ -1069,6 +1073,68 @@ describe("ezy CLI", () => {
     expect(record.reasons).toContain("Gates not run");
   });
 
+  it("verify --hook exits 2 with the reason on stderr when an approved gate is broken", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "an agent changed this\n");
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, JSON.stringify({ hook_event_name: "Stop" }));
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).toContain("Approved gate broken: file:approved.txt");
+  });
+
+  it("verify --hook lets Claude stop when there is no brief and no gate", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-hook-empty-"));
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "empty" }));
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, "{}");
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe("");
+  });
+
+  it("verify --hook exits 2 on UNCERTAIN (gates not run)", () => {
+    const dir = gitRepoWithApprovedFile();
+    const result = runEzyWithInput(["verify", "--hook", "--no-run"], dir, "{}");
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("UNCERTAIN");
+    expect(result.stderr).toContain("Gates not run");
+  });
+
+  it("verify --hook lets Claude stop when stop_hook_active is true", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "an agent changed this\n");
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, JSON.stringify({ stop_hook_active: true }));
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe("");
+  });
+
+  it("verify --hook --gates-only checks only gates", () => {
+    const dir = gitRepoWithApprovedFile();
+    const ok = runEzyWithInput(["verify", "--hook", "--gates-only", "--run"], dir, "{}");
+    expect(ok.status).toBe(0);
+    writeFileSync(join(dir, "approved.txt"), "changed\n");
+    const broken = runEzyWithInput(["verify", "--hook", "--gates-only", "--run"], dir, "{}");
+    expect(broken.status).toBe(2);
+    expect(broken.stderr).toContain("Approved gate broken: file:approved.txt");
+  });
+
+  it("verify --gates-only without --hook is rejected", () => {
+    const dir = gitRepoWithApprovedFile();
+    expect(runEzy(["verify", "x", "--gates-only"], dir).status).toBe(2);
+  });
+
+  it("ezy hooks install refuses without --yes when not interactive, then installs and reports status", () => {
+    const dir = gitRepoWithApprovedFile();
+    const refused = runEzy(["hooks", "install"], dir);
+    expect(refused.status).toBe(2);
+    expect(existsSync(join(dir, ".claude", "settings.json"))).toBe(false);
+    expect(runEzy(["hooks", "install", "--yes"], dir).status).toBe(0);
+    const status = runEzy(["hooks", "status"], dir);
+    expect(status.stdout).toContain("Claude Code Stop hook: installed");
+    expect(status.stdout).toContain("git pre-push hook: installed");
+    expect(runEzy(["hooks", "uninstall", "--yes"], dir).status).toBe(0);
+    expect(runEzy(["hooks", "status"], dir).stdout).toContain("Claude Code Stop hook: not installed");
+  });
+
   it("ezy approve file list remove roundtrip", () => {
     const cwd = fixtureWithSkill();
     spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
@@ -1130,6 +1196,21 @@ describe("ezy verify brief checks (Step 5)", () => {
     spawnSync("git", ["commit", "-m", "init"], { cwd, stdio: "ignore" });
     return cwd;
   }
+
+  it("verify --hook exits 0 with no stdout when the approved brief's checks pass", () => {
+    const cwd = repoWithRequirementCheck(["node", "-e", "process.exit(0)"]);
+    const r = spawnSync(process.execPath, [tsx, cliEntry, "verify", "--hook", "--run"], { cwd, encoding: "utf8", env: process.env, input: "{}" });
+    expect(r.status).toBe(0);
+    expect(r.stdout).toBe("");
+  });
+
+  it("verify --hook exits 2 with the reason when a check fails", () => {
+    const cwd = repoWithRequirementCheck(["node", "-e", "process.exit(1)"]);
+    const r = spawnSync(process.execPath, [tsx, cliEntry, "verify", "--hook", "--run"], { cwd, encoding: "utf8", env: process.env, input: "{}" });
+    expect(r.status).toBe(2);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toContain("ezy verify: FAIL");
+  });
 
   it("passing check proves the requirement (full PASS, not manual)", () => {
     const cwd = repoWithRequirementCheck([process.execPath, "-e", "process.exit(0)"]);
