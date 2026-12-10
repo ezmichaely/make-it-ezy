@@ -54,7 +54,7 @@ Refine each phase only when the previous one is complete. Appearing here is not 
 - **Phase 12 — Host Integration Expansion:** prove one or two hosts end-to-end (Codex, Claude Code, Cursor, OpenCode, Qwen Code…), standardize adapter boundaries, keep the core host-agnostic.
 - **Phase 13 — Project Continuity:** Project Brain as a durable current-state model; reliable resume after long gaps; decisions, blockers and next actions preserved.
 - **Phase 14 — Broader Domain Expansion (conditional):** only after the coding workflow is stable; one domain at a time on the same core.
-- **Beyond:** agent-control/router integration, model/provider routing, Home Ezy Node, single UI + control plane. Unscheduled and decision-gated; see [`VISION.md`](../../VISION.md).
+- **Beyond:** agent-control/router integration, model/provider routing, Home Ezy Node, single UI + control plane. Unscheduled and decision-gated; see [`VISION.md`](../VISION.md).
 
 ## Deliberately not current
 
