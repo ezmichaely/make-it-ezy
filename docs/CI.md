@@ -18,6 +18,8 @@ All workflows pin third-party actions to full commit SHAs (version in a trailing
 | Windows | `windows-install-spawn`: `npx` spawn smoke, then the built CLI (`--help`, `doctor --skip-remote`, `plan … --local-only`) | Windows-only spawn and path bugs |
 | PR title | `pr-title.yml`: Conventional Commit title, no internal task codes; sets changelog labels | Release notes that say nothing to users |
 
+A separate `owner-approval` workflow (`.github/workflows/owner-approval.yml`) fails the PR if protected files change (`VISION.md`, `AGENTS.md`, or any file under `docs/decisions/`) and the PR does not have the `owner-approved` label.
+
 Locally, `pnpm check:ci` (build → lint → typecheck → test → prod audit) mirrors the code-quality gates; CI adds the packaged smoke, the Windows job and CodeQL. Run it before every push ([`skills/ci-before-push/SKILL.md`](../skills/ci-before-push/SKILL.md)).
 
 Required checks on `main` (ruleset "only merge via PR") are the two `check` matrix jobs (Node 20 and 22). Renaming the job or its matrix breaks the ruleset; change both together. The PR workflow itself is in [`AGENTS.md`](../AGENTS.md) §6.

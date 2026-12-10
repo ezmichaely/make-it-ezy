@@ -5,7 +5,7 @@ Durable product and architecture decisions. Not brainstorms, audits, research, p
 | File | Covers | Status |
 |---|---|---|
 | [`DECISION-CAPABILITY-SYSTEM.md`](./DECISION-CAPABILITY-SYSTEM.md) | Skill sources, catalog V1, trust and provenance, manifest and provisioning, security-reviewer installs | Accepted; parts shipped (see file) |
-| [`DECISION-VERIFY-AND-BRIEF.md`](./DECISION-VERIFY-AND-BRIEF.md) | Requirement evidence, retry metadata, clarification and build profile, Git as shared memory | Accepted; `--clarify` not shipped |
+| [`DECISION-VERIFY-AND-BRIEF.md`](./DECISION-VERIFY-AND-BRIEF.md) | Requirement evidence, check origin, golden gates, done-when checks, clarification and intake, strict handoff, hooks, rules sync, retry metadata, Git as shared memory | Accepted; A1 shipped (#168); A2, A3, C1, E, F, G accepted 2026-12-10, not shipped |
 | [`DECISION-PLATFORM-AND-RELEASE.md`](./DECISION-PLATFORM-AND-RELEASE.md) | Agent bootstrap adapters, Windows, single-package distribution | Accepted, shipped |
 | [`DECISION-ORCHESTRATOR.md`](./DECISION-ORCHESTRATOR.md) | Capability routing design, improvement proposals | Design accepted; minimal slice is approved next work |
 

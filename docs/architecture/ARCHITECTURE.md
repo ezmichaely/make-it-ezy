@@ -115,4 +115,4 @@ External skills, skill metadata, briefs, repository content and generated resear
 | Build layer | Aids for building Ezy itself: builder skills, Graphify, Superpowers, Ponytail |
 | Product layer | The end-user CLI and the `skills/ezy` adapter |
 
-Build-layer tools are not product runtime dependencies. Long-term direction: [`FUTURE-ECOSYSTEM.md`](./FUTURE-ECOSYSTEM.md).
+Build-layer tools are not product runtime dependencies. Long-term direction: [`VISION.md`](../../VISION.md).

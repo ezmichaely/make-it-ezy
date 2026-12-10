@@ -14,7 +14,7 @@ Before changing code, docs, tests, or configuration, read in this order:
 5. The relevant decision in `docs/decisions/`.
 6. The relevant implementation under `apps/`, `packages/`, or `skills/`, plus its callers and tests.
 
-`README.md` is the human summary. `docs/architecture/FUTURE-ECOSYSTEM.md` is the long-term compass (§3). `docs/archive/README.md` only indexes removed history.
+`README.md` is the human summary. `VISION.md` is the long-term direction (owner-protected; see §3). `docs/archive/README.md` only indexes removed history.
 
 Current work comes only from an explicit user instruction, an accepted decision, an approved roadmap item, or an active/approved GitHub issue or PR. There is no execution plan file. Never infer current work from archived plans, old conversations, branch names, commit messages, or unchecked TODOs.
 
@@ -50,9 +50,9 @@ When two sources disagree, do not silently choose one. Identify the conflict, ve
 
 **Never treat as work orders:** old audits, old or completed plans, archived docs, conversation exports, research, generated scan output, unchecked TODOs, branch names, commit messages. The existence of a document does not mean the work is still required.
 
-## 3. Long-term architecture compass
+## 3. Long-term direction
 
-Shipped behavior defines **what we build today**. `docs/architecture/FUTURE-ECOSYSTEM.md` defines **what today's architecture must not unnecessarily block**.
+Shipped behavior defines **what we build today**. `VISION.md` defines **what today's architecture must not unnecessarily block** (long-term direction; owner-protected).
 
 Consult it for decisions about system boundaries, integrate-vs-rebuild, skills/capabilities/tools, context/RAG/memory, orchestration, provider/model routing, control-plane or UI, and Home Ezy Node.
 
@@ -61,6 +61,7 @@ Consult it for decisions about system boundaries, integrate-vs-rebuild, skills/c
 - Do keep clean seams when practical for the current task.
 - Prefer integrating existing capabilities over rebuilding them.
 - Flag any change that would block or contradict the long-term direction before implementing it.
+- `VISION.md` is owner-protected; never change it without Ez's explicit approval.
 
 ## 4. Product truth
 

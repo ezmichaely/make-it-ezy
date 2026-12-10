@@ -1,0 +1,54 @@
+name: owner-approval
+
+on:
+  pull_request:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - labeled
+      - unlabeled
+
+permissions:
+  contents: read
+
+jobs:
+  check-owner-approval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Check for protected file changes
+        run: |
+          set -euo pipefail
+          BASE_REF="${{ github.base_ref }}"
+          CHANGED_FILES="$(git diff --name-only "origin/${BASE_REF}...HEAD")"
+          PROTECTED_CHANGED="false"
+          while IFS= read -r file; do
+            if [ -z "$file" ]; then
+              continue
+            fi
+            if [ "$file" = "VISION.md" ] || [ "$file" = "AGENTS.md" ] || [[ "$file" == docs/decisions/* ]]; then
+              PROTECTED_CHANGED="true"
+              echo "Protected file changed: $file"
+            fi
+          done <<< "$CHANGED_FILES"
+
+          if [ "$PROTECTED_CHANGED" = "false" ]; then
+            echo "No protected files changed."
+            exit 0
+          fi
+
+          HAS_LABEL="$(node -e "const labels = (process.env.LABELS || '').split(',').map(s => s.trim()).filter(Boolean); process.stdout.write(labels.includes('owner-approved') ? 'yes' : 'no');")"
+          if [ "$HAS_LABEL" = "yes" ]; then
+            echo "Protected files changed and owner-approved label is present."
+            exit 0
+          fi
+
+          echo "ERROR: Protected files (VISION.md, AGENTS.md, or files under docs/decisions/) changed without the 'owner-approved' label."
+          echo "Ask the repository owner to add the 'owner-approved' label before merging."
+          exit 1
+        env:
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
