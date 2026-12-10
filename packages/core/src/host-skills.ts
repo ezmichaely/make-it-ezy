@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { Contractor } from "./contractors.js";
-import { isSkillInstalledLocally } from "./install.js";
+import { missingContractorSkills } from "./install.js";
 
 /** Where a contractor's skills can be found. Availability only; never trust. */
 export type ContractorAvailability = "local" | "host" | "missing";
@@ -37,7 +37,7 @@ export function contractorRequiredSkills(contractor: Contractor): string[] {
 }
 
 /**
- * local: in the project's .agents/skills (the contractor itself or all its member skills).
+ * local: every unit skill is in the project's .agents/skills (the contractor is installed whole).
  * host: all required skills declared by the host or present in ~/.claude/skills or ~/.agents/skills.
  * missing: otherwise. A partial member set counts as missing.
  */
@@ -47,12 +47,7 @@ export function contractorAvailability(
   options: HostSkillOptions = {},
 ): ContractorAvailability {
   const required = contractorRequiredSkills(contractor);
-  if (
-    isSkillInstalledLocally(contractor.name, cwd) ||
-    required.every((name) => isSkillInstalledLocally(name, cwd))
-  ) {
-    return "local";
-  }
+  if (missingContractorSkills(contractor, cwd).length === 0) return "local";
   const declared = new Set(
     (options.hostSkills ?? parseHostSkills(process.env.EZY_HOST_SKILLS)).map((s) => s.toLowerCase()),
   );

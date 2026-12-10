@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { EventEmitter } from "node:events";
 import { describe, expect, it, vi } from "vitest";
 import { buildInstallPreview, isSkillInstalledLocally, runInstall } from "./install.js";
+import { SUPERPOWERS_CONTRACTOR } from "./contractors.js";
 
 function fixtureWithSkill(): string {
   const root = mkdtempSync(join(tmpdir(), "ezy-install-"));
@@ -353,6 +354,90 @@ describe("installerEnv", () => {
     });
     expect(result.stderr.endsWith("[output truncated]")).toBe(true);
     expect(Buffer.byteLength(result.stderr.replace(/\uFFFD/g, ""))).toBeLessThanOrEqual(64);
+  });
+
+  describe("contractor installed as one unit", () => {
+    const unit = SUPERPOWERS_CONTRACTOR.unitSkills ?? [];
+
+    function writeSkills(root: string, names: readonly string[]): void {
+      for (const name of names) {
+        const dir = join(root, ".agents", "skills", name);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, "SKILL.md"), `---\nname: ${name}\n---\n`);
+      }
+    }
+
+    it("previews every skill in the source, with * quoted for a shell", async () => {
+      const root = fixtureEmpty();
+      const preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+      expect(preview.commandArgs).toEqual(["--yes", "skills@1.9.1", "add", "obra/superpowers", "--skill", "*"]);
+      expect(preview.command).toBe("npx --yes skills@1.9.1 add obra/superpowers --skill '*'");
+      expect(preview.unitSkills).toEqual(unit);
+      expect(preview.alreadyInstalled).toBe(false);
+      expect(preview.destination).toBe(join(root, ".agents", "skills"));
+    });
+
+    it("resolves the contractor's source when none is given, without a remote lookup", async () => {
+      const root = fixtureEmpty();
+      const fetchImpl = vi.fn();
+      const preview = await buildInstallPreview("superpowers", { cwd: root, fetchImpl: fetchImpl as unknown as typeof fetch });
+      expect(preview.source).toBe("obra/superpowers");
+      expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
+    it("installs an ordinary skill when the source is not the contractor's", async () => {
+      const root = fixtureEmpty();
+      const preview = await buildInstallPreview("superpowers", { cwd: root, source: "someone/else" });
+      expect(preview.commandArgs).toEqual(["--yes", "skills@1.9.1", "add", "someone/else", "--skill", "superpowers"]);
+      expect(preview.unitSkills).toBeUndefined();
+    });
+
+    it("counts the contractor as installed only when its whole unit is present", async () => {
+      const root = fixtureEmpty();
+      writeSkills(root, ["superpowers", "brainstorming"]);
+      const partial = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+      expect(partial.alreadyInstalled).toBe(false);
+      expect(partial.notes.join("\n")).toMatch(/missing: using-superpowers/);
+      writeSkills(root, unit);
+      const whole = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+      expect(whole.alreadyInstalled).toBe(true);
+    });
+
+    it("runs the installer with every skill and passes when the unit lands", async () => {
+      const root = fixtureEmpty();
+      const preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+      const spawnImpl = fakeChild((ee) => {
+        writeSkills(root, unit);
+        ee.emit("close", 0);
+      });
+      const result = await runInstall(preview, { cwd: root, spawnImpl });
+      expect(result.ok).toBe(true);
+      const calls = (spawnImpl as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+      expect(calls[0]?.[1]).toEqual(["--yes", "skills@1.9.1", "add", "obra/superpowers", "--skill", "*"]);
+    });
+
+    it("fails when the installer exits 0 but part of the unit is missing", async () => {
+      const root = fixtureEmpty();
+      const preview = await buildInstallPreview("superpowers", { cwd: root, source: "obra/superpowers" });
+      const result = await runInstall(preview, {
+        cwd: root,
+        spawnImpl: fakeChild((ee) => {
+          writeSkills(root, ["using-superpowers", "brainstorming"]);
+          ee.emit("close", 0);
+        }),
+      });
+      expect(result.ok).toBe(false);
+      expect(result.error).toMatch(/contractor superpowers is incomplete; missing: writing-plans/);
+    });
+
+    it("does not let a preview widen an ordinary skill install to every skill", async () => {
+      const root = fixtureEmpty();
+      const preview = await buildInstallPreview("taste", { cwd: root, source: "Leonxlnx/taste-skill" });
+      const spawnImpl = fakeChild((ee) => ee.emit("close", 1));
+      await runInstall({ ...preview, unitSkills: ["a", "b"] }, { cwd: root, spawnImpl });
+      const calls = (spawnImpl as unknown as { mock: { calls: unknown[][] } }).mock.calls;
+      expect(calls[0]?.[1]).toEqual(["--yes", "skills@1.9.1", "add", "Leonxlnx/taste-skill", "--skill", "taste"]);
+    });
   });
 });
 

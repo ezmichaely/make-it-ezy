@@ -75,7 +75,7 @@ ranking / selection
 
 ## Contractors and workflow
 
-A contractor is an external workflow that owns a whole task. Built-ins: **Superpowers** (feature, bugfix, refactor, greenfield, ui-change) and **deep-research** (research tasks). Routing needs a brief task type and respects each contractor's trust tier. `ezy next` prints ordered stages: contractor → selected skills → custom uncovered steps. A contractor counts as available when its skills are in the project or provided by the host agent (declared in `EZY_HOST_SKILLS` or found in the global skill folders); see `docs/MVP-SPECIFICATION.md` (Broker workflow).
+A contractor is an external workflow that owns a whole task. Built-ins: **Superpowers** (feature, bugfix, refactor, greenfield, ui-change) and **deep-research** (research tasks). Routing needs a brief task type and respects each contractor's trust tier. `ezy next` prints ordered stages: contractor → selected skills → custom uncovered steps. A contractor counts as available when it is installed whole in the project or its skills are provided by the host agent (declared in `EZY_HOST_SKILLS` or found in the global skill folders); see `docs/MVP-SPECIFICATION.md` (Broker workflow).
 
 This does **not** mean Superpowers is mandatory, that Ezy executes it, or that the contractor catalog is complete.
 
