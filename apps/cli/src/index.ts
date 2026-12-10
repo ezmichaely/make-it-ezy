@@ -1873,6 +1873,17 @@ async function main(argv: string[]): Promise<number> {
       brief = loaded.brief;
       briefNotes = loaded.notes;
     }
+    const blockingQuestions = (brief?.productProfile?.openQuestions ?? []).filter((q) => q.blocking);
+    if (blockingQuestions.length > 0) {
+      const lines = [`Make It Ezy — ${command}`, "", "Clarify first", ""];
+      for (let i = 0; i < blockingQuestions.length; i++) {
+        const q = blockingQuestions[i];
+        if (!q) continue;
+        lines.push(`${i + 1}. ${q.question}`);
+      }
+      process.stdout.write(lines.join("\n") + "\n");
+      return 2;
+    }
     const opts = { localOnly: flags.has("--local-only"), ...(brief ? { brief } : {}) };
     noteOnline(opts.localOnly);
     if (command === "plan") {

@@ -295,3 +295,27 @@ describe("formatBriefInstructions escaping", () => {
     expect(out).toContain('ezy next "say \\"hi\\" \\$HOME \\`x\\`" --brief .ezy/brief.json');
   });
 });
+describe("formatBriefInstructions sharpen first (Step 6 / C1)", () => {
+  it("contains four sharpen-first rules, keep-original rule, credit, and blocking rule", () => {
+    const out = formatBriefInstructions("build me a website", {
+      projectRoot: null,
+      packageName: null,
+      language: null,
+      frameworks: [],
+      localSkills: [],
+    });
+    expect(out).toContain("Sharpen first");
+    expect(out).toContain("Keep every detail the person gave");
+    expect(out).toContain("Drop filler and repetition");
+    expect(out).toContain("Add nothing the person did not say or the repository does not show");
+    expect(out).toContain("Keep the person's own terms; do not rename things");
+    expect(out).toContain("original request is kept word for word");
+    expect(out).toContain("first 200 characters if longer");
+    expect(out).toContain("nidhinjs/prompt-master");
+    expect(out).toContain("49b3a72469b1e7287d66387004ccfcca90e5968a");
+    expect(out).toContain("source\": \"person");
+    expect(out).toContain("kind\": \"project");
+    expect(out).toContain("`blocking`");
+    expect(out).toContain("would change the product, the architecture, the capability choice, the plan or the acceptance criteria");
+  });
+});
