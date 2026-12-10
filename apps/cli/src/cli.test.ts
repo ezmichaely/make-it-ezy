@@ -1428,3 +1428,28 @@ describe("ezy adapter (CLI)", () => {
     expect(bad.status).toBe(2);
   });
 });
+
+describe("ezy verify human summary", () => {
+  it("ends stderr with a one-line decision, its reasons and the record path; stdout stays the JSON record", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "changed\n");
+    const result = runEzy(["verify", "x", "--run"], dir);
+    expect(result.status).toBe(1);
+    const record = verifyRecord(result.stdout);
+    expect(record.decision).toBe("FAIL");
+    const tail = result.stderr.trimEnd().split("\n");
+    const at = tail.findIndex((l) => l === "ezy verify: FAIL");
+    expect(at).toBeGreaterThanOrEqual(0);
+    expect(tail.slice(at).join("\n")).toContain("- Approved gate broken: file:approved.txt (approved.txt)");
+    expect(tail[tail.length - 1]).toMatch(/^Record: \.ezy\/verification\/[0-9a-f-]+\.json$/);
+  });
+
+  it("hook mode keeps its own message and prints no summary", () => {
+    const dir = gitRepoWithApprovedFile();
+    writeFileSync(join(dir, "approved.txt"), "changed\n");
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, "{}");
+    expect(result.status).toBe(2);
+    expect(result.stdout).toBe("");
+    expect(result.stderr).not.toContain("Record: ");
+  });
+});

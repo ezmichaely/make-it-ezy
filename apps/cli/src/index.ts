@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
   analyzeProject,
@@ -1470,6 +1470,15 @@ async function handleVerify(argv: string[]): Promise<number> {
     return 2;
   }
   process.stdout.write(JSON.stringify(record, null, 2) + "\n");
+  // stdout stays the machine-readable record; people read this summary, printed last on stderr.
+  process.stderr.write(
+    [
+      "",
+      `ezy verify: ${d}`,
+      ...finalResult.reasons.map((r) => `- ${r}`),
+      `Record: ${relative(projectRoot, join(recordsDir, `${runId}.json`)).split(sep).join("/")}`,
+    ].join("\n") + "\n",
+  );
   return d === "PASS" ? 0 : d === "FAIL" ? 1 : 2;
 }
 
