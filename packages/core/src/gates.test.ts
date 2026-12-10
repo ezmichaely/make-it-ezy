@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { parseGates } from "./gates.js";
+import { writeFileSync, mkdirSync, mkdtempSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { execSync } from "node:child_process";
+import { parseGates, runGate, sha256File, readAnchoredGates } from "./gates.js";
 
 describe("parseGates", () => {
   it("rejects non-object root", () => {
@@ -25,15 +29,9 @@ describe("parseGates", () => {
   });
 });
 
-import { writeFileSync, mkdirSync } from "node:fs";
-import { join } from "node:path";
-import { tmpdir } from "node:os";
-import { runGate, sha256File } from "./gates.js";
-
 describe("runGate file", () => {
   it("passes when unchanged", () => {
-    const dir = join(tmpdir(), "ezy-gate-test-" + Date.now());
-    mkdirSync(dir, { recursive: true });
+    const dir = mkdtempSync(join(tmpdir(), "ezy-gate-test-"));
     const f = join(dir, "test.txt");
     writeFileSync(f, "hello", "utf8");
     const hash = sha256File(f);
@@ -41,8 +39,7 @@ describe("runGate file", () => {
     expect(res.passed).toBe(true);
   });
   it("fails when edited", () => {
-    const dir = join(tmpdir(), "ezy-gate-test2-" + Date.now());
-    mkdirSync(dir, { recursive: true });
+    const dir = mkdtempSync(join(tmpdir(), "ezy-gate-test2-"));
     const f = join(dir, "test.txt");
     writeFileSync(f, "hello", "utf8");
     const hash = sha256File(f);
@@ -60,5 +57,20 @@ describe("runGate test", () => {
   it("fails when command exits 1", () => {
     const res = runGate({ id: "test:fail", kind: "test", path: ".", command: ["node", "-e", "process.exit(1)"], approvedAt: "", approvedBy: "cli" }, process.cwd());
     expect(res.passed).toBe(false);
+  });
+});
+
+describe("readAnchoredGates", () => {
+  it("returns null gates when no .ezy/gates.json at base in a git repo", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-anchor-nofile-"));
+    mkdirSync(join(dir, ".ezy"), { recursive: true });
+    execSync("git init -b main", { cwd: dir, stdio: "ignore" });
+    execSync('git config user.email "t@t.com"', { cwd: dir, stdio: "ignore" });
+    execSync('git config user.name "t"', { cwd: dir, stdio: "ignore" });
+    writeFileSync(join(dir, "README.md"), "hi", "utf8");
+    execSync("git add .", { cwd: dir, stdio: "ignore" });
+    execSync('git commit -m "init"', { cwd: dir, stdio: "ignore" });
+    const res = readAnchoredGates(dir, "main");
+    expect(res.gatesFile).toBeNull();
   });
 });
