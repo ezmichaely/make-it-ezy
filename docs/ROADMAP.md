@@ -9,13 +9,13 @@
 - Scope today: coding tasks in a repository, JS/TS first, Python next. Other domains later, one at a time.
 - Planning path: `analyze → requirements → search → select → plan → handoff`.
 - Ezy decides what is needed; the host agent does the work.
-- Shipped (details in `docs/MVP-SPECIFICATION.md`): CLI, discovery, selection, gated install and adapters, project-aware planning, `ezy brief` with validated `.ezy/brief.json`, Project Brain (`.ezy/brain.json`), `ezy next` handoff (`--prompt-only` for agents), contractor routing (Superpowers, deep-research), plan-only `ezy capability plan`, and a bounded `ezy verify` evidence slice (`PASS|FAIL|UNCERTAIN`; not autonomous verification).
+- Shipped (details in `docs/MVP-SPECIFICATION.md`): CLI, discovery, selection, gated install and adapters, project-aware planning, `ezy brief` with validated `.ezy/brief.json`, Project Brain (`.ezy/brain.json`), `ezy next` handoff (`--prompt-only` for agents), contractor routing (Superpowers, deep-research), plan-only `ezy capability plan`, a bounded `ezy verify` evidence slice (`PASS|FAIL|UNCERTAIN`; not autonomous verification) that runs done-when checks and approved golden gates with `--run`, `ezy approve`, clarify-first intake (Prompt Master + Grill Me), the strict handoff (TASK … FINISH, with input/output/gate per stage), opt-in `ezy hooks`, and `ezy rules sync`. These shipped in 0.2.0 (decisions A2, A3, C1, E, F, G; runbook closed 2026-12-11, see `docs/archive/README.md`).
 - `packages/core/src/lifecycle.ts` holds boundary contracts. Only `evaluateOutcome` is used (by `ezy verify`); they do not control the CLI pipeline.
 - Current audit: [`docs/audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md`](./audits/FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md) (evidence, not a work order).
 
 ### Release coordination
 
-- 0.1.8 is released. PR #148 (release 0.1.9) merges after the staging PR #195 reaches `main`, so 0.1.9 ships the runbook work below.
+- 0.1.8 is released. PR #148 (release 0.2.0) ships the runbook work merged with #195; 0.2.0 because it contains breaking changes.
 
 ### Approved next work (owner decisions, 2026-12-08)
 
@@ -23,12 +23,12 @@ Each item still needs its own issue and branch; none is shipped.
 
 | Item | Issue | Note |
 |---|---|---|
-| Correctness fixes still open: `brain.json` write notice, typechecked tests | to open | The rest of this list (PASS hint, remote scoring, one contractor source, selection paths, full "Not needed" list, adapter conformance test) is done in runbook steps 11–16 |
-| Rest of #88: build targets beyond one framework, profile consumed by capability resolution | #88 | Clarify-first (Prompt Master + Grill Me, `specified`/`delegated` decisions, blocking questions stop `ezy next`/`ezy plan`) shipped with decision C1 (runbook step 6). The `--clarify` flag via `buildIntentIntake` still needs a lifecycle decision first |
+| Correctness fixes still open: `brain.json` write notice, typechecked tests | to open | The rest of this list (PASS hint, remote scoring, one contractor source, selection paths, full "Not needed" list, adapter conformance test) shipped in 0.2.0 |
+| Rest of #88: build targets beyond one framework, profile consumed by capability resolution | #88 | Clarify-first (Prompt Master + Grill Me, `specified`/`delegated` decisions, blocking questions stop `ezy next`/`ezy plan`) shipped with decision C1 in 0.2.0. The `--clarify` flag via `buildIntentIntake` still needs a lifecycle decision first |
 | Engineering Orchestrator minimal slice | #93 | scope set by the same decision |
-| Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); results in the kit, section 7. Pilot 2 (does Ezy stop rework: broken approvals, false dones, tokens per correct result) is declared in the protocol; runbook step 17 builds its kit, then Ez runs it |
+| Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74), #158 | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); results in the kit, section 7. Pilot 2 (does Ezy stop rework: broken approvals, false dones, tokens per correct result) is declared in the protocol; its kit is in `benchmarks/pilot-2/` (#194); Ez runs it next |
 | Contractor ↔ repo compatibility check | #80 | |
-| Golden gates, done-when checks, Prompt Master + Grill Me in intake, strict handoff, verify hooks, rules sync, plus open issues #151, #152, #154, #155, #157, the Pilot 1 correctness fixes and the Pilot 2 kit (steps 0–18 in [`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`](./runbooks/RUNBOOK-GATES-AND-HANDOFF.md), owner instruction 2026-12-10) | in progress on `staging` | decisions accepted 2026-12-10 (A2, A3, C1, E, F, G); A2, A3, C1, E, F, G shipped. On `staging`, not released: steps 2–17 (16 was docs-only: the selection paths differ on purpose, see ARCHITECTURE.md) |
+| Caveman reply style (voice only) to cut agent output tokens | #199 (+#74) | Measure with Pilot 2 before claiming savings |
 
 ## Phases
 

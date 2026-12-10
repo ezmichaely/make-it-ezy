@@ -153,7 +153,7 @@ Left out on purpose: the `brain.json` write notice (the code already prints "Cac
 
 **Question.** Ez's real problem is rework: an agent "fixes" something and breaks what Ez already approved, then reports done when it is not. Pilot 2 asks: **with the same agent, model and skills, does the full Ezy flow (grill, gates, strict handoff, hooks, verify) produce more correct work, fewer broken approvals, and fewer total tokens per correct result than the same setup without Ezy?** It replaces the earlier Pilot 2 draft (skill selection), which waits for the skill kit decision.
 
-**Status.** Declared by Ez (owner instruction, 2026-12-10). Merging this section approves the design. The kit is built in runbook step 17 (`docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md`); runs start only after step 17 merges and the hidden-test commit below is filled in.
+**Status.** Declared by Ez (owner instruction, 2026-12-10). Merging this section approves the design. The kit is in `benchmarks/pilot-2/` (built in #194); runs start only after the hidden-test commit below is filled in.
 
 ### Setup
 

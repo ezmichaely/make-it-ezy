@@ -48,6 +48,12 @@ Deleted as history (completed work, superseded plans, evidence):
 | `docs/archive/conversations/README.md`, `docs/archive/handoff/README.md` | Summaries of removed chat exports and handoffs |
 | `docs/archive/specs/**`, `docs/archive/work-plans/**` | Completed Phase 2–8 Superpowers design specs and implementation plans, plus `FOLLOW-UP-WORK-PLAN-2026-11-25.md` |
 
+## 2026-12-11 runbook close-out (recover from `a830b4e`)
+
+| Removed | What it was |
+|---|---|
+| `docs/runbooks/RUNBOOK-GATES-AND-HANDOFF.md` | Owner runbook for steps 0–18 (golden gates, done-when checks, clarify-first, strict handoff, hooks, rules sync, issue fixes, Pilot 2 kit). Finished: steps 2–17 reached `main` with #195, follow-ups #196–#198; deleted so it cannot become a stale work order |
+
 ## Earlier removals
 
 - 2026-11-29: `docs/superpowers/` moved under `docs/archive/` (now deleted, see above); `apps/cli/CHANGELOG.md` removed (root `CHANGELOG.md` is the only changelog); `docs/execution/` removed.
