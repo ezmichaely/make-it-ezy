@@ -996,4 +996,44 @@ describe("ezy CLI", () => {
     expect(invalid.status).toBe(2);
     expect(invalid.stderr).toMatch(/Invalid capability manifest/);
   });
+
+  it("ezy approve test rejects shell metacharacters", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    const result = runEzy(["approve", "test", "t.test.ts", "--command", "pnpm test | cat"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toMatch(/metachar/i);
+  });
+
+  it("ezy approve file sets approvedBy from git user.name", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    writeFileSync(join(cwd, "x.txt"), "hello", "utf8");
+    const result = runEzy(["approve", "file", "x.txt"], cwd);
+    expect(result.status).toBe(0);
+    const gates = JSON.parse(readFileSync(join(cwd, ".ezy", "gates.json"), "utf8"));
+    expect(gates.gates[0].approvedBy).toBe("Tester");
+  });
+
+  it("ezy approve file list remove roundtrip", () => {
+    const cwd = fixtureWithSkill();
+    spawnSync("git", ["init", "-b", "main"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.email", "t@t.com"], { cwd, stdio: "ignore" });
+    spawnSync("git", ["config", "user.name", "Tester"], { cwd, stdio: "ignore" });
+    writeFileSync(join(cwd, "x.txt"), "hello", "utf8");
+    const approveRes = runEzy(["approve", "file", "x.txt"], cwd);
+    expect(approveRes.status).toBe(0);
+    const listRes1 = runEzy(["approve", "list"], cwd);
+    expect(listRes1.status).toBe(0);
+    expect(listRes1.stdout).toContain("file:x.txt");
+    const rmRes = runEzy(["approve", "remove", "file:x.txt"], cwd);
+    expect(rmRes.status).toBe(0);
+    const listRes2 = runEzy(["approve", "list"], cwd);
+    expect(listRes2.status).toBe(0);
+    expect(listRes2.stdout).toMatch(/\(no gates\)/i);
+  });
 });
