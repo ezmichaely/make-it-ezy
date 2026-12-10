@@ -6,15 +6,15 @@ Covers requirement evidence for `ezy verify`, retry metadata, the clarification 
 |---|---|
 | A. Requirement evidence | Accepted, shipped (R7); strict evidence parsing since 2026-12-08 |
 | A1. Check origin | Accepted (Ez, 2026-12-10), shipped in #168 (slice 1); slice 2 is A3 |
-| A2. Golden gates | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
-| A3. Done-when checks | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| A2. Golden gates | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 4, #179), reaches `main` with #195 |
+| A3. Done-when checks | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 5, #186), reaches `main` with #195 |
 | B. Retry metadata | Accepted, shipped (R14) |
-| C. Clarification and build profile | Profile shipped in briefs (R13); the clarification step (`--clarify`, #88) is approved next work, not shipped |
-| C1. Prompt Master + Grill Me in intake | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| C. Clarification and build profile | Profile shipped in briefs (R13); clarify-first shipped through C1; the `--clarify` flag (#88) is approved next work, not shipped |
+| C1. Prompt Master + Grill Me in intake | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 6, #187), reaches `main` with #195 |
 | D. Git as shared memory | Accepted direction |
-| E. Strict handoff | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
-| F. Opt-in hooks | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
-| G. Rules for every agent | Accepted (Ez, 2026-12-10); not shipped yet, see runbook steps 4–9 |
+| E. Strict handoff | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 7, #188, stage input/output/gate in #196), reaches `main` with #195 |
+| F. Opt-in hooks | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 8, #189), reaches `main` with #195 |
+| G. Rules for every agent | Accepted (Ez, 2026-12-10); shipped on `staging` (runbook step 9, #190), reaches `main` with #195 |
 
 ## A. Requirement evidence for `ezy verify`
 
