@@ -1174,3 +1174,78 @@ describe("ezy verify brief checks (Step 5)", () => {
     expect(result.stdout).toContain("Brief not approved: run ezy approve brief");
   });
 });
+
+describe("ezy intake clarify first (Step 6 / C1)", () => {
+  function repoWithBrief(openQuestions: unknown[], extras: Record<string, unknown> = {}) {
+    const cwd = realpathSync(mkdtempSync(join(tmpdir(), "ezy-intake-")));
+    writeFileSync(join(cwd, "package.json"), JSON.stringify({ name: "cli-fixture" }));
+    mkdirSync(join(cwd, ".ezy"), { recursive: true });
+    writeFileSync(
+      join(cwd, ".ezy", "brief.json"),
+      JSON.stringify({
+        version: 1,
+        outcome: "Build me a website",
+        taskType: "feature",
+        requirements: [{ id: "site", label: "Website", priority: "required", why: "User wants it", searchTerms: ["website"] }],
+        exclusions: [],
+        research: [],
+        productProfile: { intent: "website", projectMode: "greenfield", decisions: [], assumptions: [], openQuestions },
+        ...extras,
+      }),
+      "utf8",
+    );
+    return cwd;
+  }
+
+  it("one blocking question → clarify output lists it numbered, no handoff, exit 2", () => {
+    const cwd = repoWithBrief([{ id: "q1", question: "Which framework?", blocking: true }]);
+    for (const command of ["next", "plan"]) {
+      const result = runEzy([command, "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+      expect(result.status).toBe(2);
+      expect(result.stdout).toContain("Clarify first");
+      expect(result.stdout).toContain("1. Which framework?");
+      expect(result.stdout).not.toContain("Prompt");
+      expect(result.stdout).not.toContain("Checklist");
+    }
+  });
+
+  it("non-blocking question → normal handoff", () => {
+    const cwd = repoWithBrief([{ id: "q1", question: "Which color?", blocking: false }]);
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).not.toContain("Clarify first");
+  });
+
+  it("a decision answered by the person → state specified", () => {
+    // Simulate agent updating brief after answer: answered removed from openQuestions, decision specified.
+    const cwd = repoWithBrief([], { });
+    const p = join(cwd, ".ezy", "brief.json");
+    const raw = JSON.parse(readFileSync(p, "utf8"));
+    raw.productProfile.openQuestions = [];
+    raw.productProfile.decisions = [{ id: "framework", value: "Next.js", state: "specified" }];
+    writeFileSync(p, JSON.stringify(raw), "utf8");
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("Next.js");
+    expect(result.stdout).toContain("specified");
+  });
+
+  it("\"you choose\" → state delegated with rationale", () => {
+    const cwd = repoWithBrief([], { });
+    const p = join(cwd, ".ezy", "brief.json");
+    const raw = JSON.parse(readFileSync(p, "utf8"));
+    raw.productProfile.openQuestions = [];
+    raw.productProfile.decisions = [{ id: "framework", value: "Next.js", state: "delegated", rationale: "User said you choose", alternatives: ["Svelte", "Astro"] }];
+    writeFileSync(p, JSON.stringify(raw), "utf8");
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(0);
+  });
+
+  it("more than 10 open questions → invalid brief", () => {
+    const cwd = repoWithBrief(Array.from({ length: 11 }, (_, i) => ({ id: `q${i}`, question: `Q${i}?`, blocking: false })));
+    const result = runEzy(["next", "Build me a website", "--brief", ".ezy/brief.json", "--local-only"], cwd);
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("Invalid brief");
+    expect(result.stderr).toContain("productProfile.openQuestions");
+  });
+});

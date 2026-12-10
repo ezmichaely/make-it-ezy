@@ -27,6 +27,19 @@ If the binary/dist is missing, run `pnpm build` inside the Make It Ezy repo and 
 
 Always run commands with **cwd = the project the user wants changed** (not the Make It Ezy repo, unless that *is* the project).
 
+## Grill me (intake)
+
+If `.ezy/brief.json` (or the brief about to be written) has `productProfile.openQuestions` with `blocking: true`, sharpen first. **Sharpen first (Prompt Master):** rewrite one outcome line; keep every detail; drop filler; add nothing unsaid; keep the person's own terms; keep original request verbatim (first 200 chars) in `research` as `{kind: project, finding, source: person}`. Credit: adapted from Prompt Master (`nidhinjs/prompt-master`, MIT, commit `49b3a72469b1e7287d66387004ccfcca90e5968a`). Ask only when the answer would change the product, architecture, capability choice, plan or acceptance criteria.
+
+**Procedure** (adapted from Grilling in `mattpocock/skills`, MIT, commit `1fffdf0c54d934d4cde43044cdf7477ec5284dfd`; credit it):
+
+1. Look in the repository first; never ask what the code or brief already answers.
+2. Ask in rounds. Each round asks every question whose prerequisites are already answered, numbered, each with a recommended answer.
+3. Wait for answers before the next round. At most 3 rounds and 10 questions in total.
+4. The person may answer "you choose": pick, and record why and what else it considered.
+
+After answers: answered questions leave `openQuestions`; person-given decisions → `specified`; "you choose" → `delegated` with `rationale` + `alternatives`. Then re-run `ezy next`. `ezy next`/`ezy plan` print `Clarify first` numbered blocking questions and no handoff, exit 2, until none remain.
+
 ## Procedure
 
 1. **Clarify the outcome** in one short phrase if the user was vague.

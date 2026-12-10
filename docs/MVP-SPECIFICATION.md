@@ -133,6 +133,7 @@ Shipped (minimal):
 - `.ezy/brief.json` may include optional `stages[]` (R13) with `id`, `title`, `objective`, `dependsOn[]`, `checkpoint`.
 - Requirements may include optional `check` `{ command: string[]; timeoutSec?: number }`; `command` is argv (1–20 non-empty strings, each ≤200 chars); `timeoutSec` is an integer 1–1800 (default 300).
 - `ezy plan` / `ezy next` surface profile/stages in report, prompt, and handoff output when present in the brief.
+- **Clarify first:** when `productProfile.openQuestions` has any `blocking: true`, `ezy plan` / `ezy next` print a `Clarify first` section listing blocking questions numbered, print no handoff, and exit 2 (not-ready-to-plan; distinct from invalid brief). A question is blocking only when its answer would change the product, the architecture, the capability choice, the plan or acceptance criteria. Non-blocking questions proceed. Answered questions leave `openQuestions`; person-specified answers → `specified`; "you choose" → `delegated` with rationale + alternatives. Brief instructions include Prompt Master sharpen-first rules + original-word-for-word preservation.
 - No mandatory questionnaire; no autonomous architecture choice; no autonomous multi-agent runtime.
 
 ## Broker workflow — first slice
