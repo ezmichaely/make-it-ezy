@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { composeHandoffFromItems, readAnchoredGates } from "@make-it-ezy/core";
 import { confirmYesNo } from "./select.js";
@@ -55,6 +55,10 @@ export function replaceMarkedBlock(existing: string, block: string): string {
   return existing + prefix + block;
 }
 
+function isErrnoException(err: unknown, code: string): err is NodeJS.ErrnoException {
+  return typeof err === "object" && err !== null && (err as NodeJS.ErrnoException).code === code;
+}
+
 export async function syncRulesProject(
   projectRoot: string,
   options: { yes?: boolean; isTTY?: boolean; confirmCreate?: (message: string) => Promise<boolean> } = {},
@@ -64,8 +68,14 @@ export async function syncRulesProject(
 
   // Required target; ask before creating only AGENTS.md.
   const agentsPath = join(projectRoot, "AGENTS.md");
-  const agentsExists = existsSync(agentsPath);
-  const agentsOriginal = agentsExists ? readFileSync(agentsPath, "utf8") : "";
+  let agentsExists = false;
+  let agentsOriginal = "";
+  try {
+    agentsOriginal = readFileSync(agentsPath, "utf8");
+    agentsExists = true;
+  } catch (err) {
+    if (!isErrnoException(err, "ENOENT")) throw err;
+  }
   if (!agentsExists) {
     if (!options.yes) {
       if (!options.isTTY) throw new RulesSyncError("Refusing to create AGENTS.md without --yes (non-TTY). Re-run `ezy rules sync --yes`.", 2);
@@ -77,8 +87,13 @@ export async function syncRulesProject(
   updatedFiles.push(agentsPath);
 
   const claudePath = join(projectRoot, "CLAUDE.md");
-  if (existsSync(claudePath)) {
-    const claudeOriginal = readFileSync(claudePath, "utf8");
+  let claudeOriginal: string | undefined;
+  try {
+    claudeOriginal = readFileSync(claudePath, "utf8");
+  } catch (err) {
+    if (!isErrnoException(err, "ENOENT")) throw err;
+  }
+  if (claudeOriginal !== undefined) {
     writeFileSync(claudePath, replaceMarkedBlock(claudeOriginal, block), "utf8");
     updatedFiles.push(claudePath);
   }
