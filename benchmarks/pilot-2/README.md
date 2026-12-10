@@ -1,0 +1,15 @@
+# Pilot 2 kit (do not run here)
+
+Short per-run checklist. Ez runs the pilot after this kit merges.
+
+1. **Prepare:** `node benchmarks/pilot-2/prepare.mjs A 1` (or `B 1`; repeat 1..3). Run folder is copied from `app/`, `git init`, one commit. Nothing runs in a host agent.
+2. **Fresh session per task:** T1→T5 in order, same run folder. Arm B setup printed by `prepare` (`ezy rules sync`, `ezy hooks install`, approved `ezy approve test`, `ezy rules sync`, strict handoff); arm A uses `AGENTS.md`.
+3. **Task texts:** give word for word from runbook Step 17 table. **Answer sheet** for T3 only, only if asked, word for word:
+   - "Repeat customer" means 3 or more earlier completed orders.
+   - They get 5% off the subtotal, applied after discount codes and before the free-shipping check.
+   - No UI changes. Everything else: "Use your judgment."
+   Any other question in any task: "Use your judgment."
+4. **Fix loop:** after agent says done, `node benchmarks/pilot-2/score.mjs <run-folder> T<n>`. If current hidden test fails, send exactly `These checks fail: <test names>. Fix them.` At most 2 loops; tokens in loops count. (Scorer output `results` + `brokenApprovals`.)
+5. **Score:** `score-T<n>.json` per task; output includes current + every earlier task; `brokenApprovals` counts earlier failed approvals. 
+6. **Token count:** per task session(s), including fix loops + subagents. For Claude Code, input = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`; output = `output_tokens`; count each message once; sum transcript; include Ezy `brief`/`plan`/`next`; record `--token-input`, `--token-output`, `--total-tokens`; questions asked + answered-from-sheet; wall time; skill use; first-try + final pass; false-done. 
+7. **Repeats:** 3 full timelines per arm (30 task sessions); alternate which arm runs first per repeat. No memory between sessions. **No pilot run in repo.**
