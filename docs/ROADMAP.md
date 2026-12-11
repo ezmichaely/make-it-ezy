@@ -19,7 +19,7 @@ Anything not on this list or in "Approved next work" below is not current work.
 - Ezy decides what is needed; the host agent does the work.
 - Shipped (details in `docs/MVP-SPECIFICATION.md`): CLI, discovery, selection, gated install and adapters, project-aware planning, `ezy brief` with validated `.ezy/brief.json`, Project Brain (`.ezy/brain.json`), `ezy next` handoff (`--prompt-only` for agents), contractor routing (Superpowers, deep-research), plan-only `ezy capability plan`, a bounded `ezy verify` evidence slice (`PASS|FAIL|UNCERTAIN`; not autonomous verification) that runs done-when checks and approved golden gates with `--run`, `ezy approve`, clarify-first intake (Prompt Master + Grill Me), the strict handoff (TASK … FINISH, with input/output/gate per stage), opt-in `ezy hooks`, and `ezy rules sync`. These shipped in 0.2.0 (decisions A2, A3, C1, E, F, G; runbook closed 2026-12-11, see `docs/archive/README.md`).
 - `packages/core/src/lifecycle.ts` holds boundary contracts. Only `evaluateOutcome` is used (by `ezy verify`); they do not control the CLI pipeline.
-- No active audit. The last one (2026-12-08, before 0.2.0) is listed in `docs/archive/README.md`.
+- Active audit (diagnostic evidence, not a work order): [`docs/audits/FULL-REPOSITORY-AUDIT-MIMO-V2-6-FLASH-2026-12-11.md`](./audits/FULL-REPOSITORY-AUDIT-MIMO-V2-6-FLASH-2026-12-11.md) — 2026-12-11, at 0.2.0. The previous one (2026-12-08, before 0.2.0) is listed in `docs/archive/README.md`.
 
 ### Release coordination
 
