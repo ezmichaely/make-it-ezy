@@ -10,7 +10,9 @@ import type { SkillHit } from "./search-types.js";
 
 function hit(partial: Partial<SkillHit> & Pick<SkillHit, "name" | "source">): SkillHit {
   return {
-    sourceKind: "remote",
+    id: `id:${partial.source}/${partial.name}`,
+    sourceKind: "github",
+    path: null,
     description: "",
     url: null,
     score: 5,
@@ -132,6 +134,7 @@ describe("planOutcome", () => {
       curatedCount: 0,
       remoteCount: 3,
       remoteError: null,
+      sourceStates: {},
       notes: [],
     }));
 

@@ -25,7 +25,7 @@ describe("parseGates", () => {
       gates: [{ id: "file:x", kind: "file", path: "x.txt", sha256: "abc", approvedAt: "2024-01-01T00:00:00Z", approvedBy: "cli" }],
     });
     expect(g.gates.length).toBe(1);
-    expect(g.gates[0].kind).toBe("file");
+    expect(g.gates[0]!.kind).toBe("file");
   });
 });
 

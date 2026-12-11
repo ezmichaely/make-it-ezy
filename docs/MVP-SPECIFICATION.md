@@ -124,6 +124,7 @@ Shipped:
 - `ezy brain refresh` rewrites the machine slice from analyze;
 - `ezy brain enrich` prints instructions for maintaining the agent slice;
 - `brain.json` is treated as untrusted repo content: on load, every machine-slice string is stripped of control and invisible characters and length-capped, and non-string list entries are dropped, before anything reaches terminal output or a handoff prompt. `.ezy/capabilities.json` strings are cleaned the same way;
+- when a plan updates the brain, `plan` and `next` print the note `Cached project summary at .ezy/brain.json (updated).` (a failed write prints a warning instead);
 - brain does not replace the brief or become an autonomous planner.
 
 ## Brief clarification and decomposition (R12/R13 minimal slice)

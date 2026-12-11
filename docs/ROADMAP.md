@@ -31,7 +31,7 @@ Each item still needs its own issue and branch; none is shipped.
 
 | Item | Issue | Note |
 |---|---|---|
-| Correctness fixes still open: `brain.json` write notice, typechecked tests | to open | The rest of this list (PASS hint, remote scoring, one contractor source, selection paths, full "Not needed" list, adapter conformance test) shipped in 0.2.0 |
+| Correctness fixes: `brain.json` write notice (documented), typechecked tests | PR (task/correctness-fixes) | The rest of this list (PASS hint, remote scoring, one contractor source, selection paths, full "Not needed" list, adapter conformance test) shipped in 0.2.0 |
 | Rest of #88: build targets beyond one framework, profile consumed by capability resolution | #88 | Clarify-first (Prompt Master + Grill Me, `specified`/`delegated` decisions, blocking questions stop `ezy next`/`ezy plan`) shipped with decision C1 in 0.2.0. The `--clarify` flag via `buildIntentIntake` still needs a lifecycle decision first |
 | Benchmark pilot (`docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md`, protocol approved 2026-12-08, amended after #158) | #73 (+#74) | Pilot 1 (overhead and outcome on Ezy-repo bugfixes) ran on 2026-12-09: no pre-registered reading (4 comparable pairs, model-graded); same passes as baseline at 1.37× the tokens; summary in the protocol, raw records on #73. Pilot 2 (does Ezy stop rework: broken approvals, false dones, tokens per correct result) is declared in the protocol; its kit is in `benchmarks/pilot-2/` (#194); Ez runs it next |
 | Contractor ↔ repo compatibility check | #80 | |

@@ -9,7 +9,7 @@ All workflows pin third-party actions to full commit SHAs (version in a trailing
 | Gate | Tool | Catches |
 |---|---|---|
 | Lint | ESLint + `typescript-eslint` strictTypeChecked | Style, unsafe types, common bugs |
-| Types | `tsc --noEmit` (strict) | Type errors |
+| Types | `tsc --noEmit` (strict), source and test files (`tsconfig.test.json`) | Type errors |
 | Tests | Vitest | Regressions |
 | Build | `pnpm build` | Broken compile |
 | Packaged smoke (`check` job) | `pnpm pack` + global install + smoke commands | Broken published artifact or layout |

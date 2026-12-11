@@ -126,7 +126,7 @@ describe("GitHubSkillSource direct repository discovery", () => {
     expect(result.error).toContain("repository not found");
     expect(result.hits).toEqual([]);
     // Must not have issued a code-search request for an explicit repo ref.
-    expect((fetchImpl as { requested: string[] }).requested.some((u) => new URL(u).pathname.startsWith("/search/code"))).toBe(false);
+    expect((fetchImpl as unknown as { requested: string[] }).requested.some((u) => new URL(u).pathname.startsWith("/search/code"))).toBe(false);
   });
 
   it("reports HTTP failures from repository metadata", async () => {
@@ -190,7 +190,7 @@ describe("GitHubSkillSource code search", () => {
     expect(result.state).toBe("available");
     expect(result.hits).toEqual([]);
     expect(
-      (fetchImpl as { requested: string[] }).requested.some((u) => {
+      (fetchImpl as unknown as { requested: string[] }).requested.some((u) => {
         try {
           return new URL(u).hostname === "raw.githubusercontent.com";
         } catch {
