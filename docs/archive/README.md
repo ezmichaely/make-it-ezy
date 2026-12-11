@@ -64,10 +64,11 @@ Deleted as history (completed work, superseded plans, evidence):
 
 ## Superseded audits
 
-At most one audit is active, in `docs/audits/` (none since 2026-12-11). When one is retired, add it here with its last commit.
+At most one audit is active, in `docs/audits/` (the 2026-12-12 one). When one is retired, add it here with its last commit.
 
 | Audit | Recover from |
 |---|---|
+| `FULL-REPOSITORY-AUDIT-MIMO-V2-6-FLASH-2026-12-11.md` | `f5cdfeb:docs/audits/` (retired 2026-12-12 by the next full audit; written at 0.2.0) |
 | `FULL-REPOSITORY-AUDIT-CLAUDE-OPUS-5-5-2026-12-08.md` | `a830b4e:docs/audits/` (retired 2026-12-11: written before 0.2.0; most findings were fixed by it) |
 | `FULL-REPOSITORY-AUDIT-DEEPSEEK-V4-1-FLASH-FREE-2026-11-27.md` | `c9610be:docs/archive/audits/` |
 | `FULL-REPOSITORY-AUDIT-OPUS5.5-2026-11-26.md` and earlier | `git log --all -- docs/archive/audits` |
