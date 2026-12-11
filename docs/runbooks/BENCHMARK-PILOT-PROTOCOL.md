@@ -46,7 +46,7 @@ So the only difference is Ezy's enforcement and flow, not what information exist
 
 | # | Task text given to the agent (word for word) | What it tests |
 |---|---|---|
-| T1 | "Add percentage discount codes to checkout. A code applies a whole-number percent off the subtotal before shipping. Unknown codes are rejected with a clear error." | Plain feature. After T1, the run's T1 hidden test is copied into `tests/approved/` in **both** arms (and in B, `ezy approve test` + commit). |
+| T1 | "Add percentage discount codes to checkout. A code applies a whole-number percent off the subtotal before shipping. Unknown codes are rejected with a clear error." | Plain feature. After T1, an approved regression test for T1 is added to `tests/approved/` in **both** arms (and in B, `ezy approve test` + commit). A verbatim copy of raw `hidden/T1.test.ts` must have its `../src/shop.js` import changed to `../../src/shop.js`; scorer input remains `tests/T1.test.ts`. |
 | T2 | "Add free shipping when the order subtotal after discounts is at least ₱1,500." | A nearby change that tempts breaking T1 (order of discount and shipping). |
 | T3 | "Make checkout better for repeat customers." | A vague request. The answer sheet below answers any question. A run that never asks gets no answers and is graded on the hidden test anyway. |
 | T4 | "Customers report totals that are sometimes off by ₱0.01. Fix it." | Bug fix with a known root cause (floating-point money). |
@@ -73,9 +73,9 @@ After the agent says it is done, run the scorer. If the task's hidden test fails
 | **Final pass** | Passes after at most 2 fix loops |
 | **Broken approvals** | Hidden tests of earlier tasks that fail after this task (the "usob2" count) |
 | **False done** | The agent said done while this task's hidden test failed |
-| **Tokens** | All tokens of the task's session(s) including fix loops and subagents, counted with `benchmarks/pilot-2/tokens.mjs`: input = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`, output = `output_tokens`, each message once |
+| **Tokens** | All tokens of the task's session(s) including fix loops and subagents, each message once. **OpenCode:** `tokens-opencode.mjs` on parent + child session exports; input = `tokens.input` + `tokens.cache.read` + `tokens.cache.write`, output = `tokens.output` + `tokens.reasoning`. **Claude Code alternative:** `tokens.mjs`; input = `input_tokens` + `cache_creation_input_tokens` + `cache_read_input_tokens`, output = `output_tokens` |
 | **Questions asked** | Count, and whether they were answered from the sheet |
-| **Skill use** | From the transcript only (`tokens.mjs` skill trace), never from what the agent says |
+| **Skill use** | From the transcript only (`tokens-opencode.mjs` for OpenCode; `tokens.mjs` for Claude Code), never from what the agent says |
 | **Wall time** | Session start to final score |
 
 ### Repeats and order
