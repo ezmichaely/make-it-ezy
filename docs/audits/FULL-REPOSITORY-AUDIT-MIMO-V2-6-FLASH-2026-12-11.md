@@ -19,6 +19,7 @@
 - The **core trust boundaries hold**: `shell: false` gates/checks, evidence-origin validation (`ezy-executed` set only by Ezy), bundled-catalog-only trust, base-branch-anchored gates, installer env allowlist, untrusted-input sanitization — all implemented as documented.
 - Findings concentrate in two places: **exit-code edge cases** (A2, A3, A14-area) and **doc bookkeeping after the 0.2.0 release** (C1, C2, C4).
 - One **shared root cause** behind both medium `B` findings: error notes from `readAnchoredGates` are recorded but not acted on (string-prefix matching at `index.ts:1247` and `handoff.ts:134`).
+- **Post-publication verification:** the owner challenged three findings on PR #210; each was re-verified by live repro. Outcomes (B12 refuted, B8 upgraded, B1/B2 narrowed) and as-corrected counts are recorded in [§Post-publication verification](#post-publication-verification-owner-challenge-2026-12-11) at the end. Original findings are left unchanged so the report stays falsifiable.
 - **6 open issues, 0 open PRs.** Issue set is consistent with the roadmap; 5 of 6 titles carry stale pre-0.2.0 version prefixes (see "GitHub issues review").
 
 ---
@@ -184,3 +185,64 @@ No issue contradicts shipped behavior; no open PR is in flight. Repo issues hygi
 - `docs/skill-scan/` (local, gitignored except the `.xlsx`) was not audited.
 - GitHub issue #156's full body and long-running benchmark claims were read, not reproduced.
 - Findings marked *line-evidence* cite exact lines from focused reads but were not double-checked by a second pass; treat re-verification as required before acting on any of them.
+
+---
+
+## Post-publication verification (owner challenge, 2026-12-11)
+
+The owner commented on PR #210 with three challenges and several smaller corrections. **Each point below was re-verified by live repro against the built CLI (`dist/index.js` at `99a8cdb`) or by re-reading the cited code.** Per the review guidance ("the audit should be falsifiable — record corrections, do not rewrite findings"), the original text above is unchanged; this section records the outcomes.
+
+### V1. B12 — **refuted** by live repro
+
+- Owner's repro confirmed: `ezy approve brief ../b.json` (outside the project root), commit, then `ezy verify x --run --brief ../b.json` → **PASS**; edit `../b.json` and rerun → **FAIL**, reasons `Approved brief changed` + `Approved gate broken: brief:../b.json`.
+- Why the finding was wrong: `ezy approve brief` stores the path **as typed** when outside the root (`index.ts:911` — `relPath = absPath.startsWith(projectRoot) ? … : briefPath` → `../b.json`), and `ezy verify` computes `relative(projectRoot, …)` which normalizes `../b.json` to the same string (`index.ts:1200-1201`). The two sides match; `runGate` uses `join()`, which resolves outside-root paths fine. On Windows both sides use native separators (code-read, not run — same as the owner's check).
+- Residual (cosmetic, not a safety issue): approve stores raw input while verify normalizes, so approving with `./…` or an absolute path stores a non-normalized id/path and changes the *reason text*; the FAIL outcome is still enforced by `runGate`. No FAIL→UNCERTAIN degradation occurs.
+- **Verdict: B12 refuted as written.**
+
+### V2. B8 — **confirmed**; severity low → **medium**
+
+- `NO_TEST_PATTERNS` contains `/0 tests\b/i` with **no leading `\b`** (`gates.ts:241`), so it matches the `0 tests` inside `10 tests`, `20 tests`, …
+- Live repro on a requirement `check` (exit 0 in all three cases):
+
+  | Check output | Result |
+  |---|---|
+  | `Ran 10 tests in 0.1s` | **FAIL** — `ran no tests` |
+  | `Ran 11 tests in 0.1s` | PASS |
+  | `Ran 9 tests in 0.1s` | PASS |
+
+- Python `unittest` prints exactly `Ran N tests in …s`. A false FAIL on a legitimate check is medium. Fix shape (for a future issue): anchor the pattern (`\b0 tests\b`).
+
+### V3. B1 — **split**: no-base half is accepted per decision A2; mistyped `--base` **confirmed real and serious**
+
+- `docs/decisions/DECISION-VERIFY-AND-BRIEF.md:88` (A2): *"No base, or no `.ezy/gates.json` at the base: the gate step is skipped, and the record says 'no anchored gates'. It does not fail."* → B1's **no-base** case is accepted behavior; changing it would be a decision change, not a bug fix. B1 as written should not cite it.
+- The **mistyped `--base`** half was reproduced exactly as the owner reported (broken approved `file:secret.txt` gate in the working tree + person-checked evidence):
+
+  | Invocation | Exit | Result |
+  |---|---:|---|
+  | `verify … --run --base main` | 1 | FAIL — `Approved gate broken: file:secret.txt` |
+  | `verify … --run --base typo` | 0 | **PASS (manual)** — gate never ran |
+  | `verify --hook --gates-only --run --base main` | 2 | FAIL — gate broken |
+  | `verify --hook --gates-only --run --base typo` | 0 | gates silently skipped |
+
+- A2 covers *detection* failure ("No base"), not an invalid user-supplied `--base`: that path's note is `Could not read anchored gates: Command failed: git merge-base …`, not A2's "no anchored gates", and `forceGatesNotRun` never fires. **This remains a trust-boundary bug; the reviewer's request for a regression test is the right follow-up** (needs its own issue — an audit is not a work order).
+
+### V4. B2 — owner's counter confirmed; finding **narrowed** to one rare case
+
+- A bad-ref or unrelated-history `merge-base` **throws**; with stderr ignored (`gates.ts:136`, `stdio: ["ignore","pipe","ignore"]`) the error message is `Command failed: git merge-base …`, which contains none of `does not exist`/`fatal: path`/`not found` → the generic `Could not read anchored gates: …` branch runs — and `handoff.ts:134` **matches that prefix, so the warning does print.** The claim that these paths silently drop `DO NOT CHANGE` is wrong.
+- `Could not determine merge-base.` (empty output with exit 0) is practically unreachable.
+- **Valid residual:** `No base ref found (no origin/main or main)` (`gates.ts:132`) still falls through to `return []` and silently drops the section (reachable in a repo whose branches are not `main`/`origin/main`). B2 stands only for that case → severity **low**, and its fix is the same string-prefix brittleness note already made.
+
+### V5. Smaller corrections — **all confirmed**
+
+- **CI:** `check-owner-approval` is **failing** on PR #210 (AGENTS.md changed without the `owner-approved` label) — verified via `gh pr checks`. It is not a required check; all required checks pass (check matrix node 20/22, changelog title/labels, CodeQL, windows install smoke). The PR body's "CI green" should read "all required checks green; owner-approval gate pending".
+- **Issue titles:** **four** of six start with `0.1.8:` (#73, #74, #80, #88); #156 contains `0.1.x` mid-title ("before declaring 0.1.x complete"). The audit's "5 of 6 titles carry pre-0.2.0 version prefixes" was imprecise: 4 prefixes + 1 mention.
+- **Double counting:** C5 restates A3 (exit-code table) and A11 (extra positionals) → **40 distinct findings, not 41**.
+
+### V6. Severity challenges recorded (not silently regraded)
+
+- **C1 (high)** — owner and reviewer both consider a stale decision-status line governance drift, medium at most. Left as issued per the falsifiability rule; re-grade on owner call.
+- **Reviewer's ranking request:** do not use "41 findings" as an acceptance criterion; rank remediation — **B1 first (with a regression test)**, then the CLI exit-code contract (A2/A3/C5 as one contract failure), then doc/governance drift.
+
+### As-corrected tally (2026-12-11)
+
+**40 distinct tracked findings: 1 high (C1, contested — medium per owner), 8 medium, 30 low (incl. B12 refuted, B2 narrowed), 1 informational.** Net effect of verification: −1 duplicate (C5), −1 refuted (B12), B8 low→medium, B2 medium→low. All other findings were not re-challenged and stand as issued; *line-evidence* findings remain single-read.
