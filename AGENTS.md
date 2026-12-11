@@ -46,7 +46,7 @@ If you cannot establish these, investigate. Do not fill the gap with assumptions
 7. Current implementation and tests for actual behavior.
 8. Audits, research, archive, conversations, and generated output: evidence only.
 
-Current audit: [`docs/audits/FULL-REPOSITORY-AUDIT-MIMO-V2-6-FLASH-2026-12-11.md`](./docs/audits/FULL-REPOSITORY-AUDIT-MIMO-V2-6-FLASH-2026-12-11.md) (2026-12-11, 0.2.0). An audit is diagnostic evidence, never an automatic work order. The previous one (2026-12-08) is listed in `docs/archive/README.md`.
+Current audit: [`docs/audits/FULL-REPOSITORY-AUDIT-SUBQ-SAVANT-1-4-FREE-2026-12-12.md`](./docs/audits/FULL-REPOSITORY-AUDIT-SUBQ-SAVANT-1-4-FREE-2026-12-12.md) (2026-12-12, 0.2.1). An audit is diagnostic evidence, never an automatic work order. Earlier audits are listed in `docs/archive/README.md`.
 
 When two sources disagree, do not silently choose one. Identify the conflict, verify the implementation, and update the owning document. If you cannot resolve it, stop and report the conflicting statements, their locations, current behavior, and the smallest decision needed.
 
