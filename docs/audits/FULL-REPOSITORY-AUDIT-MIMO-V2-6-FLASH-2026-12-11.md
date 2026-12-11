@@ -246,3 +246,72 @@ The owner commented on PR #210 with three challenges and several smaller correct
 ### As-corrected tally (2026-12-11)
 
 **40 distinct tracked findings: 1 high (C1, contested — medium per owner), 8 medium, 30 low (incl. B12 refuted, B2 narrowed), 1 informational.** Net effect of verification: −1 duplicate (C5), −1 refuted (B12), B8 low→medium, B2 medium→low. All other findings were not re-challenged and stand as issued; *line-evidence* findings remain single-read.
+
+---
+
+## Second adversarial pass (owner, 2026-12-11)
+
+The owner asked for behavioral validation of five specific findings, a spot-check of A4–A16, an evidence classification across the whole audit, and corrected PR metadata. **Every challenged item was re-run live against the built CLI in a scratch harness; PR #210's title/body were updated to the corrected tally.**
+
+### The five challenged findings — outcomes
+
+#### B7 (gate path containment) — **confirmed, reproduced**; approval model is the real mitigation
+
+- Repro: `ezy approve file ../outside.txt` (a path outside the project root), commit, then `ezy verify x --run` — the run record shows the gate **ran and hashed the outside file**: `file:../outside.txt … passed: false, reason: content changed (expected 5af7d2c04faf…, got 7f8b1dfc466b…)`, and `7f8b1dfc…` is the actual SHA-256 of the tampered file outside the root. `join(projectRoot, gate.path)` (`gates.ts:268`) does not contain the path.
+- **Consequence is bounded:** read-only hash disclosure in the record (12-char prefixes in stderr), no content leak for `file`/`brief` gates. `test` gates run only person-approved argv with `shell: false`, cwd = project root.
+- **Why the approval/read-only model is the operative mitigation (not containment):** gates are honored only from the base branch's merge-base, so an agent cannot inject a crafted `gates.json` through its own branch — reaching the base requires a person-reviewed merge, and `ezy approve file ../x` is itself an explicit person action. The boundary crossing is real; the trust decision is "what enters the base branch", exactly as designed. Severity **low stands**; no doc claims containment.
+
+#### B10 (home-directory project detection) — **confirmed, reproduced**
+
+- On this machine `~/.agents/skills` exists; `cd ~ && ezy version` prints **`projectRoot: /Users/michael.yucor`**. `find-project-root.ts:38` skips home only when it is *above* the start (`current === home && current !== start`), so `start == home` evaluates `hasWorkspaceSkillsRoot(home)` → matches → returns home (and the marker/`?? cwd` fallbacks land on home anyway).
+- Consequence: `ezy install` from `~` writes to `~/.agents/skills` (global, all projects) and `.ezy/` artifacts into home — contradicting `SECURITY-MODEL.md:53` ("installs never land in `~/.agents/skills` by accident") and the doc-comment's own last sentence at `find-project-root.ts:26-27`. Realistic setup (terminal opened at `~`); trust impact = broader blast radius of a global install, no path escapes home. Severity **low stands**; the doc claim is the defect.
+
+#### B9 (`--hook --gates-only` without `--run`) — **confirmed, reproduced**; both framings true
+
+- Repro with two gates present, one broken: `--hook --gates-only` (no `--run`) → **exit 0, empty stderr**; plain `--hook` (no `--run`) → **exit 2**; `--hook --gates-only --run` → **exit 2** naming the broken gate. The silent-0 path is a genuine inconsistency (MVP:261 does not define it).
+- Owner's counter also holds: the installed hook commands always append `--run` (`hooks.ts:12`), so the path is reachable only by hand-typed invocation — permissive behavior the shipped hooks never rely on. Severity **low stands**.
+
+#### B6 (unquoted `--brief` in FINISH) — **confirmed, reproduced**
+
+- Repro: `ezy next "do the thing" --brief ".ezy/my brief.json" --prompt-only` prints `FINISH\nrun \`ezy verify "do the thing" --brief .ezy/my brief.json --run\``. Following it literally resolves the brief to `.ezy/my` (invalid → exit 2) and appends `brief.json` to the outcome. The outcome is escaped; the path is not (`handoff.ts:375-381`).
+- Note: `MVP:161` documents the FINISH command with an unquoted `<path>` too — spec and code share the flaw. Severity **low stands**.
+
+#### C3 (precedence hierarchies) — **confirmed as a genuine conflict on one pair, not just different scopes**
+
+- `docs/decisions/README.md:3` (read verbatim): "Precedence is defined **only** in AGENTS.md §2." — falsified by the existence of a second precedence statement.
+- `DECISION-VERIFY-AND-BRIEF.md` part D (read verbatim): "Precedence: **architecture** (what Ezy is) → **decisions** (why) → roadmap …". AGENTS.md §2 ranks accepted decisions (3) **above** `docs/architecture/` (6); part D ranks architecture **above** decisions. Both are authority orderings for resolving disagreements, so the architecture↔ decisions pair is directly inverted — the narrower layer list in D (it omits MVP-SPEC and AGENTS.md) does not dissolve the inversion. Impact is not demonstrated today (no active architecture-vs-decision disagreement), which is a severity argument, not a consistency one. Severity **medium stands** as a governance defect.
+
+### A4–A16 spot-check — **every one reproduced** (no systematic over-calling)
+
+| # | Reproduced how | Result |
+|---|---|---|
+| A4 | existing `AGENTS.md`, non-TTY, no `--yes` → `ezy rules sync` | exit 0, block written, **no ask** (MVP:41 "asks first" contradicted; MVP:269 matches) |
+| A5 | bare `ezy install` | `Searching skills.sh and GitHub…` **then** usage, exit 1 — no lookup happened |
+| A6 | `ezy verify x -y` vs `--bogus` | `-y`: 0 unknown-flag errors; `--bogus`: 1 → alias accepted, undocumented |
+| A7 | `ezy help` | exit 0 (undocumented alias) |
+| A8 | `EZY_SESSION_ID=sess-abc ezy verify x --no-run` | record contains `"sessionId": "sess-abc"` |
+| A9 | `--session-id=` vs `--condition=` | `--session-id requires a value` vs **silently accepted** (proceeds to record output) |
+| A10 | `ezy plan "fix bug" -z --local-only` | exit 0, outcome = `fix bug -z` |
+| A11 | `ezy update extra-arg --yes` (pass 1) | exit 0, extra arg ignored |
+| A12 | pseudo-TTY (`script`), answered `n` to "Create AGENTS.md?" | file not created, yet **"commit this file to make rules/gates count"** printed, exit 0 |
+| A14 | manifest present; `--catalog /nonexistent.json` vs broken project `catalog/capabilities.v1.json` | **exit 2** `Invalid catalog: ENOENT` vs **warning + exit 0** `Warning: ignoring broken capability catalog …` |
+| A15 | `ezy verify export --dir <missing>` | exit 1, `Verification directory not found: …` |
+| A16 | `ezy --help` Commands block | no `approve`/`rules` entries; `capability  Plan/inspect …` though only `plan` exists |
+
+Verdict: the audit is **not** systematically treating implementation details as contract violations — 12/12 spot-checks held (A13 was already folded into B9).
+
+### Evidence classification — all 40 findings
+
+Classes: **R** = reproduced by running the built CLI this session; **C** = confirmed by direct read of both sides (code/doc/git) with the behavior following from it; **I** = line-evidence/inference only.
+
+- **R — reproduced (24):** A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A14, A15, A16, B1 (typo-`--base` half; no-base half is decision-confirmed), B6, B7, B8, B9, B10, **B11** (upgraded this pass: `--hook --gates-only --run` writes **no** run record — only the plain-hook run of the same batch produced one, resolving MVP:261's ambiguity against the doc), B12 *(reproduced as **refuted**)*, C8, C13.
+- **C — confirmed by direct evidence (15):** A1, B2, B3, B4, B5, C1, C2, C3, C4, C6, C7, C9, C10, C11, C12.
+- **I — line-evidence/inference (1):** **B13** (non-atomic search-cache write: `writeFileSync` + swallowed error are read-confirmed, but a torn write was not observed). This is the audit's only remaining inference-class finding. (C12's *snapshot date* is text-confirmed; the underlying license facts were never re-checked — noted, not counted.)
+
+### New incidental found during this pass (not counted in the 40)
+
+**B14 (low, code-confirmed + observed once):** non-hook stderr names only the **first** broken gate — `const failedGate = gateResults.find((g) => !g.passed)` (`index.ts:1363-1365`) — while the count line says `N verification checks failed`; hook mode names all (`index.ts:1507`). Observed in the B7 run: 2 gates failed, 1 named. An agent acting on stderr fixes one gate per rerun; the record has all. Fold into the exit-code/UX remediation item.
+
+### Final tally (unchanged count, corrected metadata)
+
+**40 distinct: 1 high (C1, contested), 8 medium, 30 low, 1 informational — 24 reproduced, 15 confirmed by read, 1 inference (B13); 1 of the 40 (B12) stands refuted.** PR #210 title and body updated from "41 findings / 9 medium" to the corrected numbers.
