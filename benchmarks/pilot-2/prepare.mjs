@@ -47,7 +47,7 @@ function main() {
     console.log("\n# arm B setup (printed only; run nothing in a host agent automatically)");
     console.log(`cd ${q}`);
     console.log("ezy rules sync --yes");
-    console.log("ezy hooks install --yes");
+    console.log("ezy hooks install --yes --host opencode");
     console.log("# Register approved tests as gates as each task's approved test is added, e.g.:");
     console.log('ezy approve test tests/approved/T1.test.ts --command "npm test -- tests/approved/T1.test.ts"');
     console.log("# Then start a fresh session per task with strict handoff from `ezy next`.");

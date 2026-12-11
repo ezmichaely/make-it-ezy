@@ -6,7 +6,7 @@ Short per-run checklist. Ez runs the pilot after this kit merges.
 2. **Skill-pool snapshot** (both arms, before each session): list every `SKILL.md` the host can load and keep the file with the run record:
    `find -L ~/.claude/skills ~/.claude/plugins .claude/skills .agents/skills -name SKILL.md 2>/dev/null | sed "s#^$PWD/##" | sort > <records>/<arm>-<repeat>-T<n>.skills.txt`
    `diff` the two arms' files: the only allowed differences are the Ezy adapter and Ezy's hooks.
-3. **Fresh session per task:** T1→T5 in order, same run folder. Arm B setup printed by `prepare` (`ezy rules sync`, `ezy hooks install`, approved `ezy approve test`, `ezy rules sync`, strict handoff); arm A uses `AGENTS.md`.
+3. **Fresh session per task:** T1→T5 in order, same run folder. Arm B setup printed by `prepare` (`ezy rules sync --yes`, `ezy hooks install --yes --host opencode`, approved `ezy approve test`, `ezy rules sync --yes`, strict handoff); arm A uses `AGENTS.md`.
 4. **Task texts:** give word for word from the task table in `docs/runbooks/BENCHMARK-PILOT-PROTOCOL.md` (Pilot 2, Tasks). **Answer sheet** for T3 only, only if asked, word for word:
    - "Repeat customer" means 3 or more earlier completed orders.
    - They get 5% off the subtotal, applied after discount codes and before the free-shipping check.

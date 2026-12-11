@@ -26,16 +26,19 @@ The full kit and protocol text are in git: see [`docs/archive/README.md`](../arc
 - **Each run copies `app/` to a fresh temp folder outside any repo** (`git init` there, one commit). The agent never sees `benchmarks/pilot-2/hidden/`.
 - **Hidden tests:** `benchmarks/pilot-2/hidden/T<n>.test.ts`, written before any run, each failing on the base app. Their commit is recorded here before run 1: `6287fccb71a0a180295477b58e77b13be8190757`.
 - **Scorer:** `benchmarks/pilot-2/score.mjs <run-folder> <task>` copies the hidden tests in, runs them with the app's own test runner, and writes `score-T<n>.json`. Grading never uses `ezy verify` and never asks a model.
-- **CLI (arm B):** `make-it-ezy@0.2.0` from npm, the first release with gates, hooks, rules sync and the strict handoff (`cliVersion` recorded per run).
+- **CLI (arm B):** `make-it-ezy@0.2.1` from npm, the release-please 0.2.1 package (`cliVersion` recorded per run); verify `npm view make-it-ezy version` returns `0.2.1` before run 1.
 - **Same for both arms:** host, model, effort, permission mode, and the pinned skill pool (Superpowers + Karpathy guidelines; each skill's source commit is written into the run record before run 1 and stays the same for every run). Recorded per run.
-- **Model:** chosen by Ez before run 1 and written here: `<model>`.
+- **Model:** chosen by Ez before run 1 and written here: `opencode/seaglass-alpha-free` with `max` variant.
+- **Host:** OpenCode.
+- **Effort:** `max`.
+- **Permission mode:** full permission.
 
 ### Arms
 
 | Arm | What the agent gets |
 |---|---|
 | **A: no Ezy** | The task text, the skill pool, and an `AGENTS.md` in the app that says: "Approved behavior is covered by the tests in `tests/approved/`; do not break them." Approved tests are present as ordinary test files. |
-| **B: full Ezy** | Same task text, skill pool and approved test files, plus Ezy: `/ezy` flow, approved tests registered as gates (`ezy approve test …`), `ezy rules sync`, Claude Code hooks installed (`ezy hooks install`), strict handoff. |
+| **B: full Ezy** | Same task text, skill pool and approved test files, plus Ezy: `/ezy` flow, approved tests registered as gates (`ezy approve test …`), `ezy rules sync`, OpenCode hooks installed (`ezy hooks install --host opencode`), strict handoff. |
 
 So the only difference is Ezy's enforcement and flow, not what information exists.
 

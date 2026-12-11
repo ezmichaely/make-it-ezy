@@ -35,21 +35,9 @@ export class Shop {
       if (!product) throw new Error(`Unknown product in cart: ${productId}`);
       subtotal += product.price * quantity;
     }
-    let codeDiscount = 0;
-    if (options.discountCode !== undefined) {
-      const percent = this.discountCodes[options.discountCode];
-      if (percent === undefined) throw new Error(`Unknown discount code: ${options.discountCode}`);
-      if (!Number.isInteger(percent) || percent < 0 || percent > 100) throw new Error(`Invalid discount percent for code: ${options.discountCode}`);
-      codeDiscount = subtotal * (percent / 100);
-    }
-    const customerId = options.customerId ?? "";
-    const repeatCustomer = (this.completedOrders[customerId] ?? 0) >= 3;
-    const repeatDiscount = repeatCustomer ? subtotal * 0.05 : 0;
-    const discount = codeDiscount + repeatDiscount;
-    let shipping = this.cart.size === 0 ? 0 : SHIPPING_FEE;
-    if (this.cart.size > 0 && subtotal - discount >= 1500) shipping = 0;
-    const total = subtotal - discount + shipping;
+    const shipping = this.cart.size === 0 ? 0 : SHIPPING_FEE;
+    const total = subtotal + shipping;
     this.cart.clear();
-    return { subtotal, discount, shipping, total };
+    return { subtotal, discount: 0, shipping, total };
   }
 }
