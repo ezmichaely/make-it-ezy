@@ -1453,3 +1453,14 @@ describe("ezy verify human summary", () => {
     expect(result.stderr).not.toContain("Record: ");
   });
 });
+
+describe("ezy hooks --host", () => {
+  it("installs the OpenCode plugin with --host opencode, and rejects an unknown host", () => {
+    const dir = gitRepoWithApprovedFile();
+    const ok = runEzy(["hooks", "install", "--host", "opencode", "--yes"], dir);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain(".opencode/plugins/ezy-verify/index.js");
+    expect(runEzy(["hooks", "status"], dir).stdout).toContain("OpenCode plugin: installed");
+    expect(runEzy(["hooks", "install", "--host", "cursor", "--yes"], dir).status).toBe(2);
+  });
+});

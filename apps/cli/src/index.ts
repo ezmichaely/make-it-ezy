@@ -54,7 +54,7 @@ import {
 } from "@make-it-ezy/core";
 import { confirmYesNo, selectWithArrows, type SelectChoice } from "./select.js";
 import { RulesSyncError, syncRulesProject } from "./rules-sync.js";
-import { hookPaths, hooksStatus, installHooks, uninstallHooks } from "./hooks.js";
+import { hookPaths, hooksStatus, installHooks, uninstallHooks, type HookHost } from "./hooks.js";
 import { ADAPTER_TARGETS, adapterStatus, adapterTargetDir, installAdapter, resolveAdapterSource, type AdapterTarget } from "./adapter.js";
 import {
   buildEzyUpdatePlan,
@@ -96,7 +96,7 @@ Usage:
   ezy approve brief [<path>]
   ezy approve list
   ezy approve remove <id>
-  ezy hooks install|uninstall|status [--yes]
+  ezy hooks install|uninstall|status [--host claude|opencode] [--yes]
   ezy adapter install|status [--target claude|agents] [--yes]
   ezy verify --hook [--gates-only] --run
 
@@ -109,7 +109,7 @@ Commands:
   brief       Print instructions for the agent to research and write .ezy/brief.json
   verify      Check outcome evidence against brief acceptance criteria (local; writes .ezy/verification record)
   verify export  Export local verification records to a deterministic JSON file (no network)
-  hooks       Opt-in: Claude Code Stop/SubagentStop hooks and a git pre-push hook that run ezy verify (asks first)
+  hooks       Opt-in: Claude Code hooks (or an OpenCode plugin with --host opencode) and a git pre-push hook that run ezy verify (asks first)
   adapter     Add the /ezy skill to this project (.claude/skills/ezy or .agents/skills/ezy; asks first)
   compare     Compare two local verification run records (concise delta; no network)
   capability  Plan/inspect capability manifest actions (plan-only; no execution)
@@ -1569,11 +1569,21 @@ async function handleAdapter(argv: string[]): Promise<number> {
 }
 
 async function handleHooks(argv: string[]): Promise<number> {
+  const usage = "Usage: ezy hooks install|uninstall|status [--host claude|opencode] [--yes]\n";
   const sub = argv[0];
-  const yes = argv.includes("--yes") || argv.includes("-y");
-  const unknown = argv.slice(1).filter((a) => a !== "--yes" && a !== "-y");
-  if (!sub || !["install", "uninstall", "status"].includes(sub) || unknown.length > 0) {
-    process.stderr.write("Usage: ezy hooks install|uninstall|status [--yes]\n");
+  let yes = false;
+  let host: HookHost = "claude";
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--yes" || a === "-y") yes = true;
+    else if (a === "--host" && (argv[i + 1] === "claude" || argv[i + 1] === "opencode")) host = argv[++i] as HookHost;
+    else {
+      process.stderr.write(usage);
+      return 2;
+    }
+  }
+  if (!sub || !["install", "uninstall", "status"].includes(sub)) {
+    process.stderr.write(usage);
     return 2;
   }
   const projectRoot = findProjectRoot(process.cwd()) ?? process.cwd();
@@ -1582,12 +1592,12 @@ async function handleHooks(argv: string[]): Promise<number> {
       const st = hooksStatus(projectRoot);
       const mark = (v: boolean | null) => (v === null ? "n/a (not a git repo)" : v ? "installed" : "not installed");
       process.stdout.write(
-        `Claude Code Stop hook: ${mark(st.stop)}\nClaude Code SubagentStop hook: ${mark(st.subagentStop)}\ngit pre-push hook: ${mark(st.prePush)}\n`,
+        `Claude Code Stop hook: ${mark(st.stop)}\nClaude Code SubagentStop hook: ${mark(st.subagentStop)}\nOpenCode plugin: ${st.opencode}\ngit pre-push hook: ${mark(st.prePush)}\n`,
       );
       return 0;
     }
     const paths = hookPaths(projectRoot);
-    const files = [paths.settingsPath, ...(paths.prePushPath ? [paths.prePushPath] : [])];
+    const files = [host === "opencode" ? paths.opencodePluginPath : paths.settingsPath, ...(paths.prePushPath ? [paths.prePushPath] : [])];
     const verb = sub === "install" ? "add Ezy's hooks to" : "remove Ezy's hooks from";
     process.stdout.write(`This will ${verb}:\n${files.map((f) => `- ${f}`).join("\n")}\nExisting files are backed up to .ezy/backups/ first.\n`);
     if (!yes) {
@@ -1600,7 +1610,7 @@ async function handleHooks(argv: string[]): Promise<number> {
         return 0;
       }
     }
-    const result = sub === "install" ? installHooks(projectRoot) : uninstallHooks(projectRoot);
+    const result = sub === "install" ? installHooks(projectRoot, host) : uninstallHooks(projectRoot, host);
     if (result.changes.length === 0) process.stdout.write("Nothing to change.\n");
     for (const c of result.changes) {
       process.stdout.write(`- ${c.file}: ${c.action}${c.backup ? ` (backup: ${c.backup})` : ""}\n`);

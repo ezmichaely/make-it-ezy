@@ -1,12 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join } from "node:path";
+import { OPENCODE_PLUGIN_MARK, OPENCODE_PLUGIN_SOURCE, opencodePluginPath } from "./opencode-plugin.js";
 
 /**
  * Opt-in hooks (decision F). Ezy adds two Claude Code hooks to the project's
  * `.claude/settings.json` and one block to the git `pre-push` hook. Everything it adds
  * is recognizable, so `uninstall` removes only Ezy's entries and keeps the rest.
+ * With `--host opencode`, an OpenCode plugin replaces the Claude Code hooks (see opencode-plugin.ts);
+ * the git pre-push block is the same for every host.
  */
+
+export type HookHost = "claude" | "opencode";
+export const HOOK_HOSTS: readonly HookHost[] = ["claude", "opencode"];
 
 export const EZY_STOP_COMMAND = 'cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --run';
 export const EZY_SUBAGENT_STOP_COMMAND = 'cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --gates-only --run';
@@ -122,12 +128,13 @@ function gitHooksDir(projectRoot: string): string | null {
   return isAbsolute(p) ? p : join(projectRoot, p);
 }
 
-export type HookPaths = { settingsPath: string; prePushPath: string | null; backupDir: string };
+export type HookPaths = { settingsPath: string; opencodePluginPath: string; prePushPath: string | null; backupDir: string };
 
 export function hookPaths(projectRoot: string): HookPaths {
   const hooksDir = gitHooksDir(projectRoot);
   return {
     settingsPath: join(projectRoot, ".claude", "settings.json"),
+    opencodePluginPath: opencodePluginPath(projectRoot),
     prePushPath: hooksDir ? join(hooksDir, "pre-push") : null,
     backupDir: join(projectRoot, ".ezy", "backups"),
   };
@@ -159,10 +166,25 @@ function parseSettings(path: string, raw: string | null): JsonObject {
 
 export type HooksChange = { file: string; action: string; backup?: string };
 
-export function installHooks(projectRoot: string): { changes: HooksChange[]; notes: string[] } {
+export function installHooks(projectRoot: string, host: HookHost = "claude"): { changes: HooksChange[]; notes: string[] } {
   const paths = hookPaths(projectRoot);
   const changes: HooksChange[] = [];
   const notes: string[] = [];
+
+  if (host === "opencode") {
+    const existing = readTextOrNull(paths.opencodePluginPath);
+    if (existing !== OPENCODE_PLUGIN_SOURCE) {
+      if (existing !== null && !existing.startsWith(OPENCODE_PLUGIN_MARK)) {
+        throw new Error(`${paths.opencodePluginPath} exists and was not written by Ezy`);
+      }
+      const bak = existing !== null ? backup(paths.opencodePluginPath, existing, paths.backupDir) : undefined;
+      mkdirSync(dirname(paths.opencodePluginPath), { recursive: true });
+      writeFileSync(paths.opencodePluginPath, OPENCODE_PLUGIN_SOURCE, "utf8");
+      changes.push({ file: paths.opencodePluginPath, action: existing === null ? "added the OpenCode plugin" : "updated the OpenCode plugin", ...(bak ? { backup: bak } : {}) });
+    }
+    installPrePush(paths, changes, notes);
+    return { changes, notes };
+  }
 
   const settingsRaw = readTextOrNull(paths.settingsPath);
   const settings = parseSettings(paths.settingsPath, settingsRaw);
@@ -173,7 +195,11 @@ export function installHooks(projectRoot: string): { changes: HooksChange[]; not
     writeFileSync(paths.settingsPath, JSON.stringify(nextSettings, null, 2) + "\n", "utf8");
     changes.push({ file: paths.settingsPath, action: "added Stop and SubagentStop hooks", ...(bak ? { backup: bak } : {}) });
   }
+  installPrePush(paths, changes, notes);
+  return { changes, notes };
+}
 
+function installPrePush(paths: HookPaths, changes: HooksChange[], notes: string[]): void {
   if (!paths.prePushPath) {
     notes.push("Not a git repository: the pre-push hook was skipped.");
   } else {
@@ -187,14 +213,20 @@ export function installHooks(projectRoot: string): { changes: HooksChange[]; not
       changes.push({ file: paths.prePushPath, action: "added the ezy pre-push block", ...(bak ? { backup: bak } : {}) });
     }
   }
-  return { changes, notes };
 }
 
-export function uninstallHooks(projectRoot: string): { changes: HooksChange[]; notes: string[] } {
+export function uninstallHooks(projectRoot: string, host: HookHost = "claude"): { changes: HooksChange[]; notes: string[] } {
   const paths = hookPaths(projectRoot);
   const changes: HooksChange[] = [];
 
-  const settingsRaw = readTextOrNull(paths.settingsPath);
+  const pluginRaw = host === "opencode" ? readTextOrNull(paths.opencodePluginPath) : null;
+  if (pluginRaw?.startsWith(OPENCODE_PLUGIN_MARK)) {
+    const bak = backup(paths.opencodePluginPath, pluginRaw, paths.backupDir);
+    unlinkSync(paths.opencodePluginPath);
+    changes.push({ file: paths.opencodePluginPath, action: "removed the OpenCode plugin", backup: bak });
+  }
+
+  const settingsRaw = host === "claude" ? readTextOrNull(paths.settingsPath) : null;
   if (settingsRaw !== null) {
     const settings = parseSettings(paths.settingsPath, settingsRaw);
     const next = removeEzyClaudeHooks(settings);
@@ -220,9 +252,17 @@ export function uninstallHooks(projectRoot: string): { changes: HooksChange[]; n
   return { changes, notes: [] };
 }
 
-export function hooksStatus(projectRoot: string): { stop: boolean; subagentStop: boolean; prePush: boolean | null } {
+export function hooksStatus(projectRoot: string): {
+  stop: boolean;
+  subagentStop: boolean;
+  opencode: "installed" | "outdated" | "not installed";
+  prePush: boolean | null;
+} {
   const paths = hookPaths(projectRoot);
   const claude = claudeHooksInstalled(parseSettings(paths.settingsPath, readTextOrNull(paths.settingsPath)));
+  const plugin = readTextOrNull(paths.opencodePluginPath);
+  const opencode =
+    plugin === OPENCODE_PLUGIN_SOURCE ? "installed" : plugin?.startsWith(OPENCODE_PLUGIN_MARK) ? "outdated" : "not installed";
   const prePush = paths.prePushPath ? prePushInstalled(readTextOrNull(paths.prePushPath)) : null;
-  return { ...claude, prePush };
+  return { ...claude, opencode, prePush };
 }

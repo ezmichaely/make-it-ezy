@@ -251,13 +251,14 @@ Minimal R20c+d planning surface (local, no auto-execution):
 
 ## `ezy hooks` (opt-in)
 
-`ezy hooks install|uninstall|status [--yes]`
+`ezy hooks install|uninstall|status [--host claude|opencode] [--yes]`
 
 - `install` adds two Claude Code hooks to the project's `.claude/settings.json` and a block to the git `pre-push` hook. It lists the files first and asks; without a terminal it refuses unless `--yes` is given (exit 2). Existing files are copied to `.ezy/backups/` before any change; other settings and hooks are kept; a `settings.json` that is not valid JSON is left untouched (exit 2).
   - `Stop`: `cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --run`.
   - `SubagentStop`: `cd "$CLAUDE_PROJECT_DIR" && ezy verify --hook --gates-only --run` (gates only).
   - `pre-push`: runs `ezy verify "pre-push check" --run` and blocks the push when it is FAIL (exit 1).
-- `uninstall` removes only Ezy's entries (a pre-push file that held only Ezy's block is deleted); `status` reports each hook. Installing twice changes nothing. The hooks call `ezy`, so it must be on `PATH`.
+- `--host opencode` (OpenCode 2.x plugin API) writes `.opencode/plugins/ezy-verify/index.js` instead of the Claude Code hooks; the pre-push block is the same. OpenCode has no hook that blocks stopping, so the plugin uses the `experimental.idle` session hook: before a session goes idle it runs `ezy verify --hook --run` (`--gates-only` for a subagent session, one with a `parentID`); if that exits 2, it sends the reasons to the session as a synthetic message, so the agent keeps working, at most 3 times per session. It waits while the session's own shell or subagent is still running, does nothing if `ezy` is not on `PATH`, and writes each session's token totals to `.ezy/opencode/<sessionID>.json`. It refuses to overwrite a file at that path that Ezy did not write. The default host is `claude`.
+- `uninstall` removes only Ezy's entries (a pre-push file that held only Ezy's block is deleted; with `--host opencode`, only the plugin file Ezy wrote); `status` reports each hook. Installing twice changes nothing. The hooks call `ezy`, so it must be on `PATH`.
 - `ezy verify --hook`: reads the hook JSON on stdin; if `stop_hook_active` is true it exits 0. With no brief and no anchored gates it exits 0. Otherwise PASS exits 0 and FAIL or UNCERTAIN exit 2 with the reasons on stderr; nothing is printed on stdout. The run record is still written. `--gates-only` (with `--hook` only) runs just the anchored gates.
 
 ## `ezy rules sync`
