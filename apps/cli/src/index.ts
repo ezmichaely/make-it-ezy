@@ -1203,9 +1203,11 @@ async function handleVerify(argv: string[]): Promise<number> {
   const gateNotes: string[] = [];
   const gateResults: { id: string; kind: string; path: string; passed: boolean; reason: string; origin: "ezy-executed" }[] = [];
   let anchoredGateCount = 0;
+  let gatesUnreadable: boolean;
   try {
     const anchored = readAnchoredGates(projectRoot, baseRef);
     anchoredGateCount = anchored.gatesFile?.gates.length ?? 0;
+    gatesUnreadable = anchored.note?.startsWith("Could not read anchored gates") ?? false;
     if (anchored.note) gateNotes.push(`gates: ${anchored.note}`);
     matchingBriefGate = anchored.gatesFile?.gates.find((g) => g.kind === "brief" && g.path === currentBriefRelPath);
     if (anchored.gatesFile && anchored.gatesFile.gates.length > 0) {
@@ -1221,9 +1223,11 @@ async function handleVerify(argv: string[]): Promise<number> {
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     gateNotes.push(`gates: error reading anchored gates: ${msg}`);
+    gatesUnreadable = true;
   }
-  // A Stop hook in a project with no brief and no gates has nothing to verify; let Claude stop.
-  if (hookMode && !brief && anchoredGateCount === 0) return 0;
+  // A Stop hook in a project with no brief and no gates has nothing to verify; let the agent stop.
+  // An unreadable gates file is not "no gates": breaking it must not switch the check off.
+  if (hookMode && !brief && anchoredGateCount === 0 && !gatesUnreadable) return 0;
   // Process gate results
   const gateFailedChecks: { id: string; passed: boolean; origin: "ezy-executed"; note?: string }[] = [];
   for (const gr of gateResults) {
@@ -1464,9 +1468,13 @@ async function handleVerify(argv: string[]): Promise<number> {
   if (hookMode) {
     // Claude Code parses a hook's stdout as JSON on exit 0, so hook mode prints nothing there.
     if (d === "PASS") return 0;
-    process.stderr.write(
-      `ezy verify: ${d}. Do not stop yet; fix this first:\n${finalResult.reasons.map((r) => `- ${r}`).join("\n")}\n`,
-    );
+    const hookReasons = gatesUnreadable
+      ? [
+          "The approved gates (.ezy/gates.json on the base branch) could not be read. Tell the person; do not edit that file yourself.",
+          ...finalResult.reasons,
+        ]
+      : finalResult.reasons;
+    process.stderr.write(`ezy verify: ${d}. Do not stop yet; fix this first:\n${hookReasons.map((r) => `- ${r}`).join("\n")}\n`);
     return 2;
   }
   process.stdout.write(JSON.stringify(record, null, 2) + "\n");

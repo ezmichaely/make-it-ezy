@@ -18,11 +18,45 @@ export const OPENCODE_PLUGIN_SOURCE = `${OPENCODE_PLUGIN_MARK} (added by \`ezy h
 // When a session is about to go idle, run \`ezy verify --hook --run\`. If it is not PASS, the agent gets
 // the reasons as a message and keeps working, at most 3 times per session. Subagent sessions check the
 // approved gates only. Each session's token totals are written to .ezy/opencode/<sessionID>.json.
-import { spawnSync } from "node:child_process";
+// The check runs as a child process without blocking: the hook runs inside OpenCode's server, and a
+// synchronous wait would freeze the UI and every session for as long as the checks take.
+// The cap of 3 is kept in memory, so it holds per session within one OpenCode process.
+import { spawn } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const MAX_NUDGES = 3;
+const TIMEOUT_MS = 600000;
+
+// Resolves { status, stderr }, or null when ezy cannot be started (for example, not on PATH).
+function runEzy(args, cwd) {
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value);
+    };
+    let child;
+    try {
+      child = spawn("ezy", args, { cwd, stdio: ["pipe", "ignore", "pipe"] });
+    } catch {
+      done(null);
+      return;
+    }
+    let stderr = "";
+    const timer = setTimeout(() => child.kill(), TIMEOUT_MS);
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", () => done(null));
+    child.on("close", (code) => done({ status: code, stderr }));
+    child.stdin.on("error", () => {});
+    child.stdin.end("{}");
+  });
+}
 
 function record(dir, info) {
   try {
@@ -52,8 +86,10 @@ export default {
       }
       if (info) record(dir, info);
       const args = info && info.parentID ? ["verify", "--hook", "--gates-only", "--run"] : ["verify", "--hook", "--run"];
-      const r = spawnSync("ezy", args, { cwd: dir, input: "{}", encoding: "utf8", timeout: 600000 });
-      if (r.error) return; // ezy is not on PATH: never break the session.
+      const r = await runEzy(args, dir);
+      if (!r) return; // ezy is not on PATH: never break the session.
+      // \`ezy verify --hook\` exits 0 (PASS, or nothing to check) or 2 (FAIL or UNCERTAIN, reasons on
+      // stderr); a contract test in the CLI pins this. Anything else is not a verdict, so no nudge.
       if (r.status !== 2) {
         nudges.delete(sessionID);
         return;

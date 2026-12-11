@@ -14,12 +14,16 @@ function gitProject(): string {
 }
 
 /** A fake `ezy` on PATH: logs its args and exits with the code in EZY_FAKE_STATUS. */
-function fakeEzy(status: number, stderr = "ezy verify: FAIL. Do not stop yet; fix this first:\n- Approved gate broken: file:a.txt (a.txt)"): string {
+function fakeEzy(
+  status: number,
+  stderr = "ezy verify: FAIL. Do not stop yet; fix this first:\n- Approved gate broken: file:a.txt (a.txt)",
+  sleepSec = 0,
+): string {
   const bin = mkdtempSync(join(tmpdir(), "ezy-oc-bin-"));
   const script = join(bin, "ezy");
   writeFileSync(
     script,
-    `#!/bin/sh\necho "$@" >> "${bin}/calls.log"\ncat > /dev/null\nprintf '%s' ${JSON.stringify(stderr)} >&2\nexit ${String(status)}\n`,
+    `#!/bin/sh\necho "$@" >> "${bin}/calls.log"\ncat > /dev/null\nsleep ${String(sleepSec)}\nprintf '%s' ${JSON.stringify(stderr)} >&2\nexit ${String(status)}\n`,
   );
   chmodSync(script, 0o755);
   return bin;
@@ -131,6 +135,25 @@ describe("the OpenCode plugin at runtime (fake OpenCode context, fake ezy)", () 
     await idle({ sessionID: "s1", background: [{ sessionID: "s1", kind: "shell" }] });
     expect(synthetic).toEqual([]);
     expect(existsSync(join(bin, "calls.log"))).toBe(false);
+  });
+
+  it("does not block OpenCode's event loop while ezy verify runs", async () => {
+    const dir = gitProject();
+    installHooks(dir, "opencode");
+    process.env.PATH = `${fakeEzy(2, "ezy verify: FAIL", 1)}:${String(PATH)}`;
+    const { idle, synthetic } = await loadPlugin(dir, { s1: { id: "s1" } });
+    let ticks = 0;
+    const timer = setInterval(() => {
+      ticks++;
+    }, 100);
+    try {
+      await idle({ sessionID: "s1", background: [] });
+    } finally {
+      clearInterval(timer);
+    }
+    // A 1 s check with a 100 ms interval: a blocking spawnSync gives 0 ticks.
+    expect(ticks).toBeGreaterThanOrEqual(5);
+    expect(synthetic).toHaveLength(1);
   });
 
   it("ezy missing from PATH → the session is left alone", async () => {
