@@ -75,7 +75,7 @@ describe("install / uninstall on disk", () => {
     const prePush = join(dir, ".git", "hooks", "pre-push");
     expect(readFileSync(prePush, "utf8")).toContain(PRE_PUSH_BEGIN);
     expect(statSync(prePush).mode & 0o111).not.toBe(0);
-    expect(hooksStatus(dir)).toEqual({ stop: true, subagentStop: true, prePush: true });
+    expect(hooksStatus(dir)).toEqual({ stop: true, subagentStop: true, opencode: "not installed", prePush: true });
   });
 
   it("preserves existing settings and pre-push, backs them up, and uninstall restores them", () => {
@@ -95,7 +95,7 @@ describe("install / uninstall on disk", () => {
     uninstallHooks(dir);
     expect(JSON.parse(readFileSync(join(dir, ".claude", "settings.json"), "utf8"))).toEqual(settings);
     expect(readFileSync(prePushPath, "utf8")).toBe("#!/bin/sh\necho mine\n");
-    expect(hooksStatus(dir)).toEqual({ stop: false, subagentStop: false, prePush: false });
+    expect(hooksStatus(dir)).toEqual({ stop: false, subagentStop: false, opencode: "not installed", prePush: false });
   });
 
   it("deletes a pre-push file that held only Ezy's block", () => {
