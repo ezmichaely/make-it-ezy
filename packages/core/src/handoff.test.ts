@@ -133,7 +133,7 @@ describe("buildHandoff", () => {
             id: "remote:example/skills/missing-skill",
             name: "missing-skill",
             source: "example/skills",
-            sourceKind: "remote",
+            sourceKind: "github",
             path: null,
             description: "fake",
             url: null,
@@ -248,9 +248,11 @@ describe("buildHandoff", () => {
         recommended: [
           {
             hit: {
+              id: "github:DietrichGebert/ponytail",
               name: "ponytail",
               source: "DietrichGebert/ponytail",
-              sourceKind: "remote",
+              sourceKind: "github",
+              path: null,
               description: "lazy senior",
               url: null,
               score: 9,

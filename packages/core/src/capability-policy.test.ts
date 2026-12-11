@@ -179,10 +179,11 @@ describe("capability provision plan (R20d)", () => {
         source: "acme/bad source",
         trustTier: "approved-community",
         reviewState: "reviewed",
+        contextCost: "low",
         domains: [],
         capabilities: [],
         triggers: [],
-        install: { kind: "skills-cli", ref: "../oops", command: "npx --yes skills@1.9.1 add acme/repo --skill ../oops" },
+        install: { kind: "skills-cli", ref: "../oops" },
       }],
     });
     expect(plan.actions[0]?.actionKind).toBe("install-skill");
@@ -207,7 +208,7 @@ describe("Step 3 recovery tests", () => {
   it("project catalog entry claiming verified-vendor + approved → blocked; output does not say Verified vendor; cannot self-approve", () => {
     const plan = buildCapabilityProvisionPlan(
       { version: 1, required: [{ capabilityId: "skill:not-in-bundled", scope: "build", status: "selected", trustTier: "verified-vendor" }], optional: [] },
-      { catalogEntries: [{ id: "skill:not-in-bundled", kind: "skill", name: "x", description: "x", source: "acme/repo", domains: [], capabilities: [], triggers: [], trustTier: "verified-vendor", reviewState: "approved", install: { kind: "manual", ref: "x" } }] },
+      { catalogEntries: [{ id: "skill:not-in-bundled", kind: "skill", name: "x", description: "x", source: "acme/repo", domains: [], capabilities: [], triggers: [], trustTier: "verified-vendor", reviewState: "approved", contextCost: "low", install: { kind: "manual", ref: "x" } }] },
     );
     expect(plan.actions[0]?.policy.disposition).toBe("blocked");
     expect(JSON.stringify(plan)).not.toContain("Verified vendor");

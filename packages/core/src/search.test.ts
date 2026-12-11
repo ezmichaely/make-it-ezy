@@ -183,8 +183,8 @@ description: Create distinctive frontend interfaces
       installedLocally: false,
       url: null,
     };
-    const good = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "available" as const, hits: [hit] }) };
-    const empty = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "available" as const, hits: [] }) };
+    const good = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "available" as const, hits: [hit], error: null }) };
+    const empty = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "available" as const, hits: [], error: null }) };
     const failing = { name: "fake" as const, discover: async () => ({ source: "fake" as const, state: "error" as const, hits: [], error: "boom" }) };
 
     const first = await searchSkills("x skill", { cwd: root, sources: [good] });

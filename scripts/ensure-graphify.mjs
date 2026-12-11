@@ -1,6 +1,16 @@
 import { spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
+/**
+ * Minimal injectable runner: the part of spawnSync these helpers use.
+ * @typedef {(cmd: string, args: string[], opts?: { stdio?: "ignore" | "inherit" }) => { status: number | null }} Runner
+ */
+
+/**
+ * @param {string} command
+ * @param {string[]} args
+ * @param {Runner} [run]
+ */
 export function commandSucceeds(command, args, run = spawnSync) {
   try {
     const r = run(command, args, { stdio: "ignore" });
@@ -10,10 +20,17 @@ export function commandSucceeds(command, args, run = spawnSync) {
   }
 }
 
+/**
+ * @param {Runner} [run]
+ */
 export function hasGraphify(run = spawnSync) {
   return commandSucceeds("graphify", ["--version"], run);
 }
 
+/**
+ * @param {Runner} [run]
+ * @param {(line: string) => void} [log]
+ */
 export function ensureGraphify(run = spawnSync, log = console.log) {
   if (hasGraphify(run)) {
     log("graphify CLI already on PATH");

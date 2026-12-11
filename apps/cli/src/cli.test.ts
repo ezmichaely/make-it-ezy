@@ -448,8 +448,8 @@ describe("ezy CLI", () => {
     expect(record.scriptRuns.build).toEqual({ found: false, ran: false, passed: null });
     expect(record.condition).toBeNull();
     expect(record.git).toBeNull();
-    expect((record as { timeBudgetMs: number | null }).timeBudgetMs).toBeNull();
-    expect((record as { tokenUsage: unknown }).tokenUsage).toEqual({
+    expect((record as unknown as { timeBudgetMs: number | null }).timeBudgetMs).toBeNull();
+    expect((record as unknown as { tokenUsage: unknown }).tokenUsage).toEqual({
       inputTokens: null,
       outputTokens: null,
       totalTokens: null,

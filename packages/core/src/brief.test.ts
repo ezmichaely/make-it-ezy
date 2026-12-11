@@ -67,7 +67,7 @@ describe("parseBrief", () => {
     if (!r1.ok) return;
     expect(r1.brief.requirements[0]?.check).toBeUndefined();
 
-    (b.requirements as Record<string, unknown>[])[0].check = {
+    (b.requirements as Record<string, unknown>[])[0]!.check = {
       command: ["pnpm", "vitest", "run", "tests/login.test.ts"],
     };
     const r2 = parseBrief(b);

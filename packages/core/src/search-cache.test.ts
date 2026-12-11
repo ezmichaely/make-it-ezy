@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { cachedHits, loadSearchCache, SEARCH_CACHE_TTL_MS, type SearchCache } from "./search-cache.js";
 
-const hit = { id: "r:o/r/demo", name: "demo", source: "o/r", description: "Demo", score: 1 };
+const hit = { id: "r:o/r/demo", name: "demo", source: "o/r", description: "Demo", score: 1, sourceKind: "github" as const, path: null, installs: null, installedLocally: false, url: null };
 
 function cacheAt(at: string): SearchCache {
   return { version: 1, queries: { demo: { updatedAt: at, sources: { github: { at, hits: [hit] } } } } };

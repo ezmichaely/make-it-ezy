@@ -33,7 +33,7 @@ describe("adapter conformance (Step 15)", () => {
     const indexContent = readFileSync(join(repoRoot, "apps/cli/src/index.ts"), "utf8");
     const helpMatch = /const HELP = `([\s\S]*?)`;/.exec(indexContent);
     expect(helpMatch).toBeTruthy();
-    const helpText = helpMatch![1];
+    const helpText = helpMatch![1] ?? "";
     const skillContent = readFileSync(join(repoRoot, "skills/ezy/SKILL.md"), "utf8");
 
     const helpCmds = extractHelpUsageCommands(helpText);
