@@ -1091,6 +1091,44 @@ describe("ezy CLI", () => {
     expect(result.stdout).toBe("");
   });
 
+  it("verify --hook does not let the agent stop when the base branch's gates.json cannot be read", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ezy-hook-badgates-"));
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: dir });
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "badgates" }));
+    mkdirSync(join(dir, ".ezy"), { recursive: true });
+    writeFileSync(join(dir, ".ezy", "gates.json"), JSON.stringify({ version: 1, gates: "broken" }));
+    spawnSync("git", ["add", "-A"], { cwd: dir });
+    spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "gates"], { cwd: dir });
+    const result = runEzyWithInput(["verify", "--hook", "--run"], dir, "{}");
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain("The approved gates (.ezy/gates.json on the base branch) could not be read");
+  });
+
+  it("verify --hook exits only 0 or 2 (the contract the OpenCode plugin and Claude Code rely on)", () => {
+    const broken = gitRepoWithApprovedFile();
+    writeFileSync(join(broken, "approved.txt"), "changed\n");
+    const empty = mkdtempSync(join(tmpdir(), "ezy-hook-contract-"));
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: empty });
+    writeFileSync(join(empty, "package.json"), "{}");
+    const badBrief = mkdtempSync(join(tmpdir(), "ezy-hook-badbrief-"));
+    spawnSync("git", ["init", "-q", "-b", "main"], { cwd: badBrief });
+    mkdirSync(join(badBrief, ".ezy"), { recursive: true });
+    writeFileSync(join(badBrief, ".ezy", "brief.json"), "{bad");
+    const cases: [string, string[]][] = [
+      [broken, ["verify", "--hook", "--run"]],
+      [broken, ["verify", "--hook", "--gates-only", "--run"]],
+      [gitRepoWithApprovedFile(), ["verify", "--hook", "--run"]],
+      [gitRepoWithApprovedFile(), ["verify", "--hook", "--no-run"]],
+      [empty, ["verify", "--hook", "--run"]],
+      [badBrief, ["verify", "--hook", "--run"]],
+    ];
+    for (const [dir, args] of cases) {
+      const r = runEzyWithInput(args, dir, "{}");
+      expect([0, 2], `${args.join(" ")} in ${dir}`).toContain(r.status);
+      expect(r.stdout).toBe("");
+    }
+  });
+
   it("verify --hook exits 2 on UNCERTAIN (gates not run)", () => {
     const dir = gitRepoWithApprovedFile();
     const result = runEzyWithInput(["verify", "--hook", "--no-run"], dir, "{}");
@@ -1451,5 +1489,16 @@ describe("ezy verify human summary", () => {
     expect(result.status).toBe(2);
     expect(result.stdout).toBe("");
     expect(result.stderr).not.toContain("Record: ");
+  });
+});
+
+describe("ezy hooks --host", () => {
+  it("installs the OpenCode plugin with --host opencode, and rejects an unknown host", () => {
+    const dir = gitRepoWithApprovedFile();
+    const ok = runEzy(["hooks", "install", "--host", "opencode", "--yes"], dir);
+    expect(ok.status).toBe(0);
+    expect(ok.stdout).toContain(".opencode/plugins/ezy-verify/index.js");
+    expect(runEzy(["hooks", "status"], dir).stdout).toContain("OpenCode plugin: installed");
+    expect(runEzy(["hooks", "install", "--host", "cursor", "--yes"], dir).status).toBe(2);
   });
 });
